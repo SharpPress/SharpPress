@@ -4,7 +4,7 @@ using SharpPress.Models;
 using SharpPress.Plugins;
 using SharpPress.Services;
 
-[assembly: PluginApiVersion(1)]
+[assembly: PluginApiVersion(2)]
 
 namespace SamplePlugin
 {
@@ -105,6 +105,14 @@ namespace SamplePlugin
 
         private void RegisterServices(IPluginContext context)
         {
+            var greeter = new SampleGreeter(() => context.Settings.Get<SampleSettings>());
+            context.Plugins.Provide<ISampleGreeter>(greeter);
+            context.Plugins.Handle("sample.greet", payload =>
+            {
+                var request = System.Text.Json.JsonSerializer.Deserialize<GreetRequest>(System.Text.Json.JsonSerializer.Serialize(payload), new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                return Task.FromResult<object?>(greeter.Greet(request?.Name ?? "friend"));
+            });
+
             context.Services.Decorate<IEmailService>(inner => new CountingEmailService(inner));
             context.Services.Decorate<ICacheService>(inner => new CountingCacheService(inner));
 

@@ -3,29 +3,29 @@
 
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Tags";
+    ViewData["Title"] = T["core.admin.nav.tags"];
 }
 
 <header class="page-header">
-    <h1>Tags</h1>
+    <h1>@T["core.admin.nav.tags"]</h1>
 </header>
 
 <form method="post" asp-page-handler="Create" class="card inline-form">
     <div class="field">
-        <label for="tag-name">Name</label>
-        <input asp-for="NewTag.Name" id="tag-name" required />
+        <label for="tag-name">@T["core.admin.common.name"]</label>
+        <input asp-for="NewTag.Name" id="tag-name" required dir="auto" />
     </div>
     <div class="field">
-        <label for="tag-slug">Web address (optional)</label>
-        <input asp-for="NewTag.Slug" id="tag-slug" />
+        <label for="tag-slug">@T["core.admin.common.slugOptional"]</label>
+        <input asp-for="NewTag.Slug" id="tag-slug" dir="auto" />
     </div>
-    <button type="submit" class="btn btn-primary">Add tag</button>
+    <button type="submit" class="btn btn-primary">@T["core.admin.tags.add"]</button>
 </form>
 
 @if (!Model.Tags.Any())
 {
     <div class="empty">
-        <p>No tags yet. Add one above to label your posts.</p>
+        <p>@T["core.admin.tags.empty"]</p>
     </div>
 }
 else
@@ -34,21 +34,21 @@ else
         <table class="table-stack">
             <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Web address</th>
-                    <th>Actions</th>
+                    <th>@T["core.admin.common.name"]</th>
+                    <th>@T["core.admin.common.slug"]</th>
+                    <th>@T["core.admin.common.actions"]</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var tag in Model.Tags)
                 {
                     <tr>
-                        <td class="cell-title">@tag.Name</td>
-                        <td data-label="Web address" class="cell-muted">/@tag.Slug</td>
+                        <td class="cell-title" dir="auto">@tag.Name</td>
+                        <td data-label="@T["core.admin.common.slug"]" class="cell-muted" dir="auto">/@tag.Slug</td>
                         <td>
                             <div class="actions">
-                                <form method="post" asp-page-handler="Delete" asp-route-id="@tag.Id" data-confirm="Delete the tag &quot;@tag.Name&quot;? This cannot be undone.">
-                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@tag.Id" data-confirm="@T.Get("core.admin.tags.confirmDelete", new { name = tag.Name })">
+                                    <button type="submit" class="btn btn-danger">@T["core.admin.common.delete"]</button>
                                 </form>
                             </div>
                         </td>

@@ -15,7 +15,7 @@
     }
     @if (Model.Menu("primary").Count > 0)
     {
-        <nav class="site-nav" aria-label="Main">
+        <nav class="site-nav" aria-label="@Model.T("theme.nav.main")">
             <ul>
                 @foreach (var item in Model.Menu("primary"))
                 {
@@ -35,8 +35,17 @@
             </ul>
         </nav>
     }
+    @if (Model.Languages.Count > 1)
+    {
+        <nav class="site-languages" aria-label="@Model.T("theme.nav.languages")">
+            @foreach (var language in Model.Languages)
+            {
+                <a href="@language.Url" lang="@language.Code" hreflang="@language.Code" aria-current="@(language.IsCurrent ? "true" : null)">@language.Name</a>
+            }
+        </nav>
+    }
     @if (Model.IsOn("showThemeToggle"))
     {
-        <button type="button" class="btn" data-theme-toggle>Light / dark</button>
+        <button type="button" class="btn" data-theme-toggle>@Model.T("theme.toggle")</button>
     }
 </header>

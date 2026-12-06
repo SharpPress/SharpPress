@@ -20,6 +20,7 @@ namespace SharpPress.Pages
         public string SuccessMessage { get; set; }
         public string ErrorMessage { get; set; }
 
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
 
         public RegisterModel(FeatherDatabase _database, IAuthenticationService authentication, Logger _logger, ServerConfig serverConfig)
         {
@@ -60,26 +61,26 @@ namespace SharpPress.Pages
                 var user = await database.GetByColumn<User>("Email", Input.Email);
                 if (user != null)
                 {
-                    ErrorMessage = "An account with this email already exists.";
+                    ErrorMessage = T["core.auth.emailTaken"];
                     return Page();
                 }
 
                 var userNamed = await database.GetByColumn<User>("Username", Input.Username);
                 if (userNamed != null)
                 {
-                    ErrorMessage = "That username is already taken.";
+                    ErrorMessage = T["core.auth.usernameTaken"];
                     return Page();
                 }
 
                 if (Input.Username.Contains(" "))
                 {
-                    ErrorMessage = "Usernames cannot contain spaces.";
+                    ErrorMessage = T["core.auth.usernameSpaces"];
                     return Page();
                 }
 
                 if (Input.Password != Input.ConfirmPassword)
                 {
-                    ErrorMessage = "The passwords do not match.";
+                    ErrorMessage = T["core.auth.passwordsDiffer"];
                     return Page();
                 }
 
@@ -105,11 +106,11 @@ namespace SharpPress.Pages
                 };
                 Response.Cookies.Append("X-Access-Token", token, cookieOptions);
 
-                return Redirect(string.IsNullOrWhiteSpace(return_url) ? "/" : return_url);
+                return !string.IsNullOrWhiteSpace(return_url) && Url.IsLocalUrl(return_url) ? LocalRedirect(return_url) : Redirect("/");
             }
             catch (Exception ex)
             {
-                ModelState.AddModelError(string.Empty, "That email or username already exists.");
+                ModelState.AddModelError(string.Empty, T["core.auth.accountExists"]);
                 logger.LogError($"OnPostRegister Error: {ex.Message}");
                 return Page();
             }
@@ -117,23 +118,27 @@ namespace SharpPress.Pages
 
         public class InputModel
         {
-            [Required]
+            [Required(ErrorMessage = "core.validation.required")]
+            [Display(Name = "core.auth.username")]
             public string Username { get; set; }
 
-            [Required]
-            [EmailAddress]
+            [Required(ErrorMessage = "core.validation.required")]
+            [EmailAddress(ErrorMessage = "core.validation.email")]
+            [Display(Name = "core.auth.email")]
             public string Email { get; set; }
 
-            [Required]
+            [Required(ErrorMessage = "core.validation.required")]
             [DataType(DataType.Password)]
+            [Display(Name = "core.auth.password")]
             public string Password { get; set; }
 
-            [Required]
+            [Required(ErrorMessage = "core.validation.required")]
             [DataType(DataType.Password)]
-            [Compare("Password", ErrorMessage = "The passwords do not match.")]
+            [Compare("Password", ErrorMessage = "core.auth.passwordsDiffer")]
+            [Display(Name = "core.auth.repeatPassword")]
             public string ConfirmPassword { get; set; }
 
-            [Range(typeof(bool), "true", "true", ErrorMessage = "Accept the terms and conditions to create an account.")]
+            [Range(typeof(bool), "true", "true", ErrorMessage = "core.auth.acceptTermsRequired")]
             public bool AcceptTerms { get; set; }
         }
     }

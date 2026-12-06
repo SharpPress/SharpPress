@@ -84,7 +84,7 @@ namespace SharpPress.Services.Themes
                 var id = manifest.Manifest!.Id;
                 if (id == ThemeManager.DefaultThemeId)
                 {
-                    result.Errors.Add("The built-in default theme cannot be replaced. Give your theme another id.");
+                    result.Errors.Add("core.admin.themes.cannotReplaceDefault");
                     return result;
                 }
 
@@ -168,7 +168,7 @@ namespace SharpPress.Services.Themes
                 total += entry.Length;
                 if (total > MaxExtractedBytes)
                 {
-                    errors.Add("The package is too large once unpacked.");
+                    errors.Add("core.admin.themes.tooLarge");
                     return null;
                 }
 
@@ -205,13 +205,13 @@ namespace SharpPress.Services.Themes
         {
             var theme = _themes.Find(themeId);
             if (theme == null)
-                return new[] { "That theme is not installed." };
+                return new[] { "core.admin.themes.notInstalled" };
             if (theme.IsBuiltIn)
-                return new[] { "The built-in default theme cannot be deleted." };
+                return new[] { "core.admin.themes.cannotDeleteDefault" };
             if (string.Equals(_themes.ActiveId, theme.Id, StringComparison.OrdinalIgnoreCase))
-                return new[] { "Activate another theme before deleting this one." };
+                return new[] { "core.admin.themes.deleteActive" };
             if (_themes.Themes.Any(other => string.Equals(other.Manifest?.Parent, theme.Id, StringComparison.OrdinalIgnoreCase)))
-                return new[] { "Another installed theme uses this one as its parent." };
+                return new[] { "core.admin.themes.isParent" };
 
             Directory.Delete(theme.Directory, true);
             _themes.Reload();

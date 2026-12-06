@@ -23,6 +23,14 @@ namespace SharpPress.Services
         public bool Enabled { get; init; }
         public bool Running { get; init; }
         public string? Error { get; init; }
+        public IReadOnlyList<PluginRequirement> Requirements { get; init; } = Array.Empty<PluginRequirement>();
+        public IReadOnlyList<string> WaitingFor { get; init; } = Array.Empty<string>();
+        public IReadOnlyList<string> Dependents { get; init; } = Array.Empty<string>();
+    }
+
+    internal sealed class OwnerHolder
+    {
+        public string? Name { get; set; }
     }
 
     internal sealed class PluginRecord
@@ -44,6 +52,9 @@ namespace SharpPress.Services
         public PluginContext? HostContext { get; set; }
         public PluginScope? Scope { get; set; }
         public SemaphoreSlim Gate { get; } = new(1, 1);
+        public IReadOnlyList<PluginRequirement> Requirements { get; set; } = Array.Empty<PluginRequirement>();
+        public List<string> WaitingFor { get; } = new();
+        public HashSet<string> BoundTo { get; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     public class PluginManager
@@ -55,6 +66,7 @@ namespace SharpPress.Services
         private readonly IAdminMenuService _adminMenuService;
         private readonly PluginActionDescriptorChangeProvider _changeProvider;
         private readonly PluginStateService _pluginStateService;
+        private readonly PluginInterop _interop;
 
         private readonly SemaphoreSlim _lifecycle = new(1, 1);
         private readonly ConcurrentDictionary<string, PluginRecord> _records = new(StringComparer.OrdinalIgnoreCase);
@@ -71,8 +83,11 @@ namespace SharpPress.Services
             IServiceScopeFactory scopeFactory,
             IAdminMenuService adminMenuService,
             PluginActionDescriptorChangeProvider changeProvider,
-            PluginStateService pluginStateService)
+            PluginStateService pluginStateService,
+            PluginInterop interop)
         {
+            _interop = interop;
+            _interop.UseRunningPlugins(() => _records.Values.Where(r => r.Running).ToDictionary(r => r.Name, r => r.Version, StringComparer.OrdinalIgnoreCase));
             _logger = logger;
             _eventBus = eventBus;
             _serviceProvider = serviceProvider;
@@ -458,7 +473,7 @@ namespace SharpPress.Services
 
             if (record == null)
             {
-                if (discarded != null) await WaitForCollectionAsync(discarded, Path.GetFileName(path));
+                if (discarded != null) VerifyCollectionLater(discarded, Path.GetFileName(path));
                 return new PluginLoadResult(false, error ?? "Unknown error.");
             }
 
@@ -469,9 +484,27 @@ namespace SharpPress.Services
                 return new PluginLoadResult(true, "Registered (disabled).", record.Name);
             }
 
+            var unmet = PluginDependencies.Unmet(record.Requirements, RunningVersion);
+            record.WaitingFor.Clear();
+            if (unmet.Count > 0)
+            {
+                record.WaitingFor.AddRange(unmet.Select(item => item.Requirement.Describe()));
+                record.Error = null;
+                await ReleaseContextAsync(record);
+                var waiting = $"Waiting for {string.Join(", ", record.WaitingFor)}.";
+                _logger.Log($"⏳ Plugin '{record.Name}' is waiting for {string.Join(", ", record.WaitingFor)}");
+                return new PluginLoadResult(true, waiting, record.Name);
+            }
+
             var started = await StartLockedAsync(record);
             if (!started.Success && !keepFailed)
                 _records.TryRemove(record.Name, out _);
+
+            if (started.Success)
+            {
+                _interop.NotifyChanged();
+                await RetryWaitingLockedAsync();
+            }
 
             return started;
         }
@@ -493,7 +526,8 @@ namespace SharpPress.Services
                     catch { symbols = null; }
                 }
 
-                context = new PluginLoadContext(path, $"{Path.GetFileNameWithoutExtension(path)}:{hash[..8]}");
+                var owner = new OwnerHolder();
+                context = new PluginLoadContext(path, $"{Path.GetFileNameWithoutExtension(path)}:{hash[..8]}", requested => ResolveShared(owner, requested));
                 var assembly = context.LoadMain(bytes, symbols);
 
                 var versionAttribute = assembly.GetCustomAttribute<PluginApiVersionAttribute>();
@@ -541,8 +575,10 @@ namespace SharpPress.Services
                     Context = context,
                     Assembly = assembly,
                     Instance = plugin,
-                    AssemblyKey = assembly.FullName
+                    AssemblyKey = assembly.FullName,
+                    Requirements = PluginDependencies.Read(assembly)
                 };
+                owner.Name = name;
 
                 if (record.AssemblyKey != null) _assemblyToPlugin[record.AssemblyKey] = name;
                 _records[name] = record;
@@ -642,6 +678,10 @@ namespace SharpPress.Services
 
         private async Task StopLockedAsync(PluginRecord record, bool callUnload)
         {
+            var wasRunning = record.Running;
+            if (wasRunning)
+                await StopDependentsLockedAsync(record);
+
             await record.Gate.WaitAsync();
             try
             {
@@ -665,7 +705,10 @@ namespace SharpPress.Services
                 record.Gate.Release();
             }
 
+            record.BoundTo.Clear();
             await ReleaseContextAsync(record);
+            if (wasRunning)
+                _interop.NotifyChanged();
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -717,11 +760,18 @@ namespace SharpPress.Services
             _records.TryRemove(record.Name, out _);
         }
 
-        private async Task ReleaseContextAsync(PluginRecord record)
+        private Task ReleaseContextAsync(PluginRecord record)
         {
             var weak = DetachContext(record, out var assemblyWeak);
             if (weak != null)
-                await WaitForCollectionAsync(weak, record.Name, assemblyWeak);
+                VerifyCollectionLater(weak, record.Name, assemblyWeak);
+            return Task.CompletedTask;
+        }
+
+        private void VerifyCollectionLater(WeakReference weak, string label, WeakReference? assemblyWeak = null)
+        {
+            using (ExecutionContext.SuppressFlow())
+                _ = Task.Run(() => WaitForCollectionAsync(weak, label, assemblyWeak));
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -753,14 +803,19 @@ namespace SharpPress.Services
 
         private async Task<bool> WaitForCollectionAsync(WeakReference weak, string label, WeakReference? assemblyWeak = null)
         {
-            for (var attempt = 0; attempt < 15; attempt++)
+            for (var attempt = 0; attempt < 30; attempt++)
             {
+                await Task.Delay(Math.Min(50 + attempt * 25, 400));
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 GC.Collect();
 
-                if (!weak.IsAlive) return true;
-                await Task.Delay(100);
+                if (!weak.IsAlive)
+                {
+                    if (_serviceProvider.GetRequiredService<ServerConfig>().DebugMode)
+                        _logger.Log($"♻️ Plugin '{label}' was fully released from memory");
+                    return true;
+                }
             }
 
             _logger.LogWarning($"Plugin '{label}' was unloaded but something still references its assemblies; memory will be reclaimed once those references are released.");
@@ -902,7 +957,7 @@ namespace SharpPress.Services
             return ex.Message;
         }
 
-        private static PluginInfo ToInfo(PluginRecord record) => new()
+        private PluginInfo ToInfo(PluginRecord record) => new()
         {
             Name = record.Name,
             Version = record.Version,
@@ -911,8 +966,72 @@ namespace SharpPress.Services
             FilePath = record.FilePath,
             Enabled = record.Enabled,
             Running = record.Running,
-            Error = record.Error
+            Error = record.Error,
+            Requirements = record.Requirements,
+            WaitingFor = record.WaitingFor.ToList(),
+            Dependents = DependentsOf(record.Name, includeOptional: false)
         };
+
+        public string? RunningVersion(string pluginName)
+            => _records.TryGetValue(pluginName, out var record) && record.Running ? record.Version : null;
+
+        public IReadOnlyList<string> DependentsOf(string pluginName, bool includeOptional)
+            => PluginDependencies.Dependents(pluginName, _records.Values.Select(r => (r.Name, r.Requirements, (IReadOnlyCollection<string>)r.BoundTo)).ToList(), includeOptional);
+
+        private Assembly? ResolveShared(OwnerHolder owner, AssemblyName requested)
+        {
+            if (owner.Name == null || !_records.TryGetValue(owner.Name, out var record))
+                return null;
+
+            foreach (var requirement in record.Requirements)
+            {
+                if (_records.TryGetValue(requirement.Name, out var dependency)
+                    && dependency.Running
+                    && dependency.Assembly is { } assembly
+                    && string.Equals(assembly.GetName().Name, requested.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    record.BoundTo.Add(dependency.Name);
+                    return assembly;
+                }
+            }
+
+            return null;
+        }
+
+        private async Task RetryWaitingLockedAsync()
+        {
+            bool progress;
+            do
+            {
+                progress = false;
+                foreach (var waiting in _records.Values.Where(r => r.Enabled && !r.Running && r.WaitingFor.Count > 0).ToList())
+                {
+                    if (PluginDependencies.Unmet(waiting.Requirements, RunningVersion).Count > 0)
+                        continue;
+
+                    var result = await ReloadRecordLockedAsync(waiting);
+                    if (result.Success && RunningVersion(waiting.Name) != null)
+                        progress = true;
+                }
+            }
+            while (progress);
+        }
+
+        private async Task StopDependentsLockedAsync(PluginRecord record)
+        {
+            var dependents = DependentsOf(record.Name, includeOptional: false);
+            foreach (var name in dependents.Reverse())
+            {
+                if (!_records.TryGetValue(name, out var dependent) || !dependent.Running)
+                    continue;
+
+                _logger.Log($"⏸️ Stopping '{dependent.Name}' because it depends on '{record.Name}'");
+                await StopLockedAsync(dependent, callUnload: true);
+                dependent.WaitingFor.Clear();
+                dependent.WaitingFor.Add(record.Name);
+                dependent.Error = null;
+            }
+        }
 
         private void StartWatcher(string root)
         {

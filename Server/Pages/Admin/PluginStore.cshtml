@@ -2,25 +2,25 @@
 @model SharpPress.Pages.PluginStoreModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Plugin store";
+    ViewData["Title"] = T["core.admin.store.title"];
 }
 
 <header class="page-header">
-    <h1>Plugin store</h1>
-    <a href="/admin/plugins" class="btn">Back to plugins</a>
+    <h1>@T["core.admin.store.title"]</h1>
+    <a href="/admin/plugins" class="btn">@T["core.admin.store.back"]</a>
 </header>
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
 {
     <div class="alert alert-danger" role="alert">
-        <p>@Model.ErrorMessage</p>
-        <a href="/admin/plugins/store">Reload the store</a>
+        <p dir="auto">@Model.ErrorMessage</p>
+        <a href="/admin/plugins/store">@T["core.admin.store.reload"]</a>
     </div>
 }
 else if (!Model.Plugins.Any())
 {
     <div class="empty">
-        <p>The store has no plugins right now. Try again later, or upload a plugin file from the Plugins page.</p>
+        <p>@T["core.admin.store.empty"]</p>
     </div>
 }
 else
@@ -29,23 +29,43 @@ else
         @foreach (var plugin in Model.Plugins)
         {
             <article class="media-card media-body store-card">
-                <h2 class="card-title">@plugin.Name</h2>
-                <p class="field-help">Version @plugin.Version by @plugin.Author</p>
-                <p>@plugin.Description</p>
-                <div class="actions">
-                    @if (Model.IncompatiblePlugins.Contains(plugin))
+                <div class="store-head">
+                    @if (SharpPress.Pages.PluginStoreModel.IsSafeImage(plugin.Icon))
                     {
-                        <span class="badge badge-warning">Needs SharpPress @plugin.MinVersion</span>
-                    }
-                    else if (Model.InstalledPlugins.Contains(plugin))
-                    {
-                        <span class="badge badge-success">Installed</span>
+                        <img class="store-icon" src="@plugin.Icon" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
                     }
                     else
                     {
-                        <form method="post" asp-page-handler="Install" data-busy>
+                        <span class="store-icon store-icon-letter" aria-hidden="true">@(string.IsNullOrEmpty(plugin.Name) ? "?" : plugin.Name[..1].ToUpperInvariant())</span>
+                    }
+                    <h2 class="card-title">@plugin.Name</h2>
+                </div>
+                <p class="field-help">@T.Get("core.admin.store.byline", new { version = plugin.Version, author = plugin.Author })</p>
+                <p dir="auto">@plugin.Description</p>
+                @if (plugin.Requires.Count > 0)
+                {
+                    <p class="plugin-deps">
+                        <span class="field-help">@T["core.admin.plugins.needs"]</span>
+                        @foreach (var dependency in plugin.Requires)
+                        {
+                            <span class="badge" dir="ltr">@dependency.Name@(dependency.MinVersion != null ? " " + dependency.MinVersion + "+" : "")@(dependency.Optional ? " (" + T["core.admin.plugins.optional"] + ")" : "")</span>
+                        }
+                    </p>
+                }
+                <div class="actions">
+                    @if (Model.IncompatiblePlugins.Contains(plugin))
+                    {
+                        <span class="badge badge-warning">@T.Get("core.admin.store.needs", new { version = plugin.MinVersion })</span>
+                    }
+                    else if (Model.InstalledPlugins.Contains(plugin))
+                    {
+                        <span class="badge badge-success">@T["core.admin.store.installed"]</span>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Install" data-busy="@T["core.admin.store.installing"]">
                             <input type="hidden" name="id" value="@plugin.Id" />
-                            <button type="submit" class="btn btn-primary" aria-label="Install @plugin.Name">Install</button>
+                            <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.store.installNamed", new { name = plugin.Name })">@T["core.admin.store.install"]</button>
                         </form>
                     }
                 </div>
@@ -58,7 +78,7 @@ else
 <script>
     document.querySelectorAll("form[data-busy]").forEach(form => form.addEventListener("submit", () => {
         const button = form.querySelector("button");
-        button.textContent = "Installing…";
+        button.textContent = form.dataset.busy;
         button.disabled = true;
     }));
 </script>

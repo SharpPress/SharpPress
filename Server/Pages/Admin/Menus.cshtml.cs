@@ -27,7 +27,10 @@ namespace SharpPress.Pages.Admin
         public List<MenuRow> Rows { get; private set; } = new();
         public List<(string Group, string Label, string Url)> Suggestions { get; private set; } = new();
 
-        public static string LocationLabel(string location) => ThemeManager.LayoutLabel(location);
+        public static string LocationLabel(SharpPress.Localization.ITranslator t, string location)
+            => t.Has("core.admin.menus.location." + location) ? t["core.admin.menus.location." + location] : ThemeManager.LayoutLabel(location);
+
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
 
         public async Task<IActionResult> OnGetAsync(string? location)
         {
@@ -58,9 +61,9 @@ namespace SharpPress.Pages.Admin
 
             var errors = _menus.Save(location, rows);
             if (errors.Count > 0)
-                TempData["FlashError"] = string.Join(" ", errors.Take(5));
+                TempData["FlashError"] = string.Join(" ", errors.Take(5).Select(error => error.In(T)));
             else
-                TempData["Flash"] = $"The {LocationLabel(location).ToLowerInvariant()} menu was saved.";
+                TempData["Flash"] = T.Get("core.admin.menus.saved", new { name = LocationLabel(T, location) });
 
             return RedirectToPage(new { location });
         }
@@ -71,11 +74,11 @@ namespace SharpPress.Pages.Admin
 
         private async Task LoadSuggestionsAsync()
         {
-            Suggestions.Add(("Site", "Home", "/"));
+            Suggestions.Add(("core.admin.menus.groupSite", "core.admin.menus.home", "/"));
             foreach (var post in (await _posts.GetPublishedPostsAsync()).OrderBy(post => post.Title).Take(200))
-                Suggestions.Add((post.Type == PostType.Page ? "Pages" : "Posts", post.Title, HomeRoute.LinkFor(post)));
+                Suggestions.Add((post.Type == PostType.Page ? "core.admin.menus.groupPages" : "core.admin.nav.posts", post.Title, HomeRoute.LinkFor(post)));
             foreach (var category in (await _taxonomy.GetAllCategoriesAsync()).OrderBy(category => category.Name))
-                Suggestions.Add(("Categories", category.Name, $"/category/{category.Slug}"));
+                Suggestions.Add(("core.admin.nav.categories", category.Name, $"/category/{category.Slug}"));
         }
 
         private async Task<bool> IsAdminAsync()

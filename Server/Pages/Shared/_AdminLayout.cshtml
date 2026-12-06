@@ -2,44 +2,45 @@
 @inject IAdminMenuService adminMenuService
 
 @{
-    var title = ViewData["Title"] ?? "Admin";
+    var title = ViewData["Title"] ?? T["core.admin.nav.admin"];
+    var culture = System.Globalization.CultureInfo.CurrentUICulture;
     var username = (await userService.GetUserAsync(User))?.Username ?? "";
     var currentPath = Context.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
 
-    var dashboard = (Name: "Dashboard", Icon: @"<svg viewBox=""0 0 24 24""><path d=""M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"" /></svg>", Url: "/admin");
+    var dashboard = (Name: T["core.admin.nav.dashboard"], Icon: @"<svg viewBox=""0 0 24 24""><path d=""M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"" /></svg>", Url: "/admin");
 
     var content = new List<(string Name, string Icon, string Url)>
     {
-        ("Posts", @"<svg viewBox=""0 0 24 24""><path d=""M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"" /><path d=""M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"" /></svg>", "/admin/posts"),
-        ("Media", @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""18"" height=""18"" rx=""2"" /><circle cx=""8.5"" cy=""8.5"" r=""1.5"" /><polyline points=""21 15 16 10 5 21"" /></svg>", "/admin/media"),
-        ("Categories", @"<svg viewBox=""0 0 24 24""><path d=""M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"" /></svg>", "/admin/categories"),
-        ("Tags", @"<svg viewBox=""0 0 24 24""><path d=""M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"" /><path d=""M7 7h.01"" /></svg>", "/admin/tags")
+        (T["core.admin.nav.posts"], @"<svg viewBox=""0 0 24 24""><path d=""M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"" /><path d=""M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"" /></svg>", "/admin/posts"),
+        (T["core.admin.nav.media"], @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""18"" height=""18"" rx=""2"" /><circle cx=""8.5"" cy=""8.5"" r=""1.5"" /><polyline points=""21 15 16 10 5 21"" /></svg>", "/admin/media"),
+        (T["core.admin.nav.categories"], @"<svg viewBox=""0 0 24 24""><path d=""M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"" /></svg>", "/admin/categories"),
+        (T["core.admin.nav.tags"], @"<svg viewBox=""0 0 24 24""><path d=""M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"" /><path d=""M7 7h.01"" /></svg>", "/admin/tags")
     };
 
-    var plugins = adminMenuService.GetItems().OrderBy(i => i.Order).Select(i => (Name: i.Name, Icon: i.IconSvg, Url: i.Url)).ToList();
-    plugins.Add(("Manage plugins", @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""7"" height=""7"" /><rect x=""14"" y=""3"" width=""7"" height=""7"" /><rect x=""3"" y=""14"" width=""7"" height=""7"" /><path d=""M17.5 14v7M14 17.5h7"" /></svg>", "/admin/plugins"));
+    var plugins = adminMenuService.GetItems().OrderBy(i => i.Order).Select(i => (Name: T[i.Name], Icon: i.IconSvg, Url: i.Url)).ToList();
+    plugins.Add((T["core.admin.nav.managePlugins"], @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""7"" height=""7"" /><rect x=""14"" y=""3"" width=""7"" height=""7"" /><rect x=""3"" y=""14"" width=""7"" height=""7"" /><path d=""M17.5 14v7M14 17.5h7"" /></svg>", "/admin/plugins"));
 
     var appearance = new List<(string Name, string Icon, string Url)>
     {
-        ("Themes", @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""4"" width=""18"" height=""14"" rx=""2"" /><path d=""M3 9h18M8 21h8M12 18v3"" /></svg>", "/admin/appearance/themes"),
-        ("Menus", @"<svg viewBox=""0 0 24 24""><path d=""M4 6h16M4 12h10M4 18h13"" /></svg>", "/admin/appearance/menus"),
-        ("Widgets", @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""8"" height=""8"" rx=""1"" /><rect x=""13"" y=""3"" width=""8"" height=""5"" rx=""1"" /><rect x=""13"" y=""10"" width=""8"" height=""11"" rx=""1"" /><rect x=""3"" y=""13"" width=""8"" height=""8"" rx=""1"" /></svg>", "/admin/appearance/widgets"),
-        ("Customize", @"<svg viewBox=""0 0 24 24""><circle cx=""12"" cy=""12"" r=""9"" /><path d=""M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z"" /><circle cx=""7.5"" cy=""11.5"" r=""1"" /><circle cx=""10.5"" cy=""7.5"" r=""1"" /><circle cx=""15.5"" cy=""7.5"" r=""1"" /></svg>", "/admin/appearance/customize")
+        (T["core.admin.nav.themes"], @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""4"" width=""18"" height=""14"" rx=""2"" /><path d=""M3 9h18M8 21h8M12 18v3"" /></svg>", "/admin/appearance/themes"),
+        (T["core.admin.nav.menus"], @"<svg viewBox=""0 0 24 24""><path d=""M4 6h16M4 12h10M4 18h13"" /></svg>", "/admin/appearance/menus"),
+        (T["core.admin.nav.widgets"], @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""8"" height=""8"" rx=""1"" /><rect x=""13"" y=""3"" width=""8"" height=""5"" rx=""1"" /><rect x=""13"" y=""10"" width=""8"" height=""11"" rx=""1"" /><rect x=""3"" y=""13"" width=""8"" height=""8"" rx=""1"" /></svg>", "/admin/appearance/widgets"),
+        (T["core.admin.nav.customize"], @"<svg viewBox=""0 0 24 24""><circle cx=""12"" cy=""12"" r=""9"" /><path d=""M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z"" /><circle cx=""7.5"" cy=""11.5"" r=""1"" /><circle cx=""10.5"" cy=""7.5"" r=""1"" /><circle cx=""15.5"" cy=""7.5"" r=""1"" /></svg>", "/admin/appearance/customize")
     };
 
     var site = new List<(string Name, string Icon, string Url)>
     {
-        ("Users", @"<svg viewBox=""0 0 24 24""><path d=""M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"" /><circle cx=""9"" cy=""7"" r=""4"" /><path d=""M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"" /></svg>", "/admin/users"),
-        ("Settings", @"<svg viewBox=""0 0 24 24""><path d=""M4 6h16M4 12h16M4 18h16"" /><circle cx=""9"" cy=""6"" r=""2"" /><circle cx=""15"" cy=""12"" r=""2"" /><circle cx=""8"" cy=""18"" r=""2"" /></svg>", "/admin/settings")
+        (T["core.admin.nav.users"], @"<svg viewBox=""0 0 24 24""><path d=""M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"" /><circle cx=""9"" cy=""7"" r=""4"" /><path d=""M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"" /></svg>", "/admin/users"),
+        (T["core.admin.nav.settings"], @"<svg viewBox=""0 0 24 24""><path d=""M4 6h16M4 12h16M4 18h16"" /><circle cx=""9"" cy=""6"" r=""2"" /><circle cx=""15"" cy=""12"" r=""2"" /><circle cx=""8"" cy=""18"" r=""2"" /></svg>", "/admin/settings")
     };
 
     var groups = new[]
     {
         (Label: (string?)null, Items: new List<(string Name, string Icon, string Url)> { dashboard }),
-        (Label: (string?)"Content", Items: content),
-        (Label: (string?)"Appearance", Items: appearance),
-        (Label: (string?)"Plugins", Items: plugins),
-        (Label: (string?)"Site", Items: site)
+        (Label: (string?)T["core.admin.nav.groupContent"], Items: content),
+        (Label: (string?)T["core.admin.nav.groupAppearance"], Items: appearance),
+        (Label: (string?)T["core.admin.nav.groupPlugins"], Items: plugins),
+        (Label: (string?)T["core.admin.nav.groupSite"], Items: site)
     };
 
     bool IsCurrent(string url)
@@ -50,7 +51,7 @@
 }
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@(string.IsNullOrEmpty(culture.Name) ? "en" : culture.Name)" dir="@(culture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -65,7 +66,7 @@
     <div class="shell">
         <aside class="sidebar" id="sidebar">
             <div class="brand">SharpPress</div>
-            <nav aria-label="Admin">
+            <nav aria-label="@T["core.admin.nav.admin"]">
                 @foreach (var group in groups)
                 {
                     <div class="nav-group">
@@ -87,17 +88,17 @@
                     </div>
                 }
             </nav>
-            <a href="/" class="menu-item sidebar-end">View site</a>
+            <a href="/" class="menu-item sidebar-end">@T["core.admin.nav.viewSite"]</a>
         </aside>
 
         <div class="backdrop" data-menu-close></div>
 
         <main class="main-content">
             <header class="top-bar">
-                <button type="button" class="btn menu-toggle" data-menu-toggle aria-controls="sidebar" aria-expanded="false">Menu</button>
-                <button type="button" class="btn" data-theme-toggle>Light / dark</button>
+                <button type="button" class="btn menu-toggle" data-menu-toggle aria-controls="sidebar" aria-expanded="false">@T["core.admin.nav.menu"]</button>
+                <button type="button" class="btn" data-theme-toggle>@T["core.theme.toggle"]</button>
                 <span class="user-name" id="user-name">@username</span>
-                <a href="/logout" class="btn" id="logout-btn">Sign out</a>
+                <a href="/logout" class="btn" id="logout-btn">@T["core.admin.nav.signOut"]</a>
             </header>
 
             <div class="content">
@@ -116,11 +117,11 @@
 
     <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title">
         <form method="dialog">
-            <h2 id="confirm-title">Please confirm</h2>
+            <h2 id="confirm-title">@T["core.admin.confirm.title"]</h2>
             <p data-confirm-message></p>
             <div class="actions">
-                <button class="btn" value="cancel">Cancel</button>
-                <button class="btn btn-danger" value="confirm">Confirm</button>
+                <button class="btn" value="cancel">@T["core.admin.confirm.cancel"]</button>
+                <button class="btn btn-danger" value="confirm">@T["core.admin.confirm.confirm"]</button>
             </div>
         </form>
     </dialog>

@@ -142,6 +142,8 @@ namespace SharpPress.Models
         public string AdminEmail { get; set; }
         public string Timezone { get; set; }
         public string FooterText { get; set; }
+        public string DefaultLanguage { get; set; } = "en";
+        public List<string> EnabledLanguages { get; set; } = new() { "en" };
     }
 
     public class SecuritySettings

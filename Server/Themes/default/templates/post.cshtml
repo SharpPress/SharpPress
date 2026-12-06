@@ -11,7 +11,7 @@
                 }
                 @if (!string.IsNullOrEmpty(post.Author))
                 {
-                    <span> by @post.Author</span>
+                    <span> @Model.T("theme.post.by", new { author = post.Author })</span>
                 }
             </p>
             @if (!string.IsNullOrEmpty(post.Excerpt))
@@ -29,7 +29,7 @@
         </div>
 
         <footer class="article-footer">
-            <a href="/">Back to home</a>
+            <a href="/">@Model.T("theme.post.back")</a>
         </footer>
     </article>
 }

@@ -150,6 +150,21 @@
     margin-bottom: var(--space-2);
 }
 
+.theme-default .site-languages {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.theme-default .site-languages a {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.theme-default .site-languages a[aria-current="true"] {
+    color: var(--text-strong);
+    font-weight: 600;
+}
+
 .theme-default.header-centered .site-bar {
     flex-direction: column;
     text-align: center;

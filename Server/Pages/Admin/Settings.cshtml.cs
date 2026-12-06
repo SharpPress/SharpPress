@@ -12,8 +12,22 @@ namespace SharpPress.Pages
         private readonly IUserService _userService;
         private readonly IEventBus _eventBus;
 
-        public SettingsModel(ConfigManager configManager, IUserService userService, IEventBus eventBus)
+        private readonly SharpPress.Services.Localization.TranslationRegistry _translations;
+
+        public IReadOnlyList<string> AvailableLanguages => _translations.AvailableCultures();
+
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
+
+        public static string LanguageName(string code)
         {
+            var info = System.Globalization.CultureInfo.GetCultureInfo(code);
+            var native = info.TextInfo.ToTitleCase(info.NativeName);
+            return string.Equals(native, info.EnglishName, StringComparison.OrdinalIgnoreCase) ? native : $"{native} ({info.EnglishName})";
+        }
+
+        public SettingsModel(ConfigManager configManager, IUserService userService, IEventBus eventBus, SharpPress.Services.Localization.TranslationRegistry translations)
+        {
+            _translations = translations;
             _configManager = configManager;
             _userService = userService;
             _eventBus = eventBus;
@@ -45,6 +59,9 @@ namespace SharpPress.Pages
             Input.EnableCache = s?.Advanced?.EnableCache ?? true;
             Input.MaintenanceMode = s?.Advanced?.MaintenanceMode ?? false;
             Input.CustomCss = s?.Advanced?.CustomCss ?? "";
+            var languages = SharpPress.Middlewares.CultureMiddleware.Options(_configManager.Config);
+            Input.DefaultLanguage = languages.Default;
+            Input.EnabledLanguages = languages.Enabled.ToList();
 
             return Page();
         }
@@ -58,6 +75,16 @@ namespace SharpPress.Pages
             ActiveTab = activeTab;
             ModelState.Clear();
 
+            var available = AvailableLanguages;
+            var defaultLanguage = available.FirstOrDefault(code => string.Equals(code, Input.DefaultLanguage, StringComparison.OrdinalIgnoreCase)) ?? SharpPress.Services.Localization.TranslationRegistry.DefaultCulture;
+            var enabledLanguages = (Input.EnabledLanguages ?? new List<string>())
+                .Select(code => available.FirstOrDefault(item => string.Equals(item, code, StringComparison.OrdinalIgnoreCase)))
+                .Where(code => code != null)
+                .Select(code => code!)
+                .Prepend(defaultLanguage)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             var newSettings = new SiteSettings
             {
                 General = new GeneralSettings
@@ -66,7 +93,9 @@ namespace SharpPress.Pages
                     SiteDescription = Input.SiteDescription ?? "",
                     AdminEmail = Input.AdminEmail ?? "",
                     Timezone = Input.Timezone ?? "UTC",
-                    FooterText = Input.FooterText ?? ""
+                    FooterText = Input.FooterText ?? "",
+                    DefaultLanguage = defaultLanguage,
+                    EnabledLanguages = enabledLanguages
                 },
                 Security = new SecuritySettings
                 {
@@ -86,7 +115,7 @@ namespace SharpPress.Pages
             var saving = new SettingsSavingEvent(newSettings);
             if (!await _eventBus.PublishCancellableAsync(saving))
             {
-                TempData["ErrorMessage"] = saving.CancelReason ?? "Saving the settings was cancelled by a plugin.";
+                TempData["ErrorMessage"] = saving.CancelReason ?? T["core.admin.settings.cancelled"];
                 return RedirectToPage("/Admin/Settings", new { tab = activeTab });
             }
 
@@ -95,7 +124,7 @@ namespace SharpPress.Pages
 
             await _configManager.SaveConfig();
             await _eventBus.PublishAsync(new SettingsUpdatedEvent(newSettings, user.Username));
-            TempData["SuccessMessage"] = "Settings updated successfully.";
+            TempData["SuccessMessage"] = T["core.admin.settings.saved"];
 
             return RedirectToPage("/Admin/Settings", new { tab = activeTab });
         }
@@ -115,6 +144,8 @@ namespace SharpPress.Pages
             public bool EnableCache { get; set; }
             public bool MaintenanceMode { get; set; }
             public string CustomCss { get; set; }
+            public string DefaultLanguage { get; set; } = "en";
+            public List<string> EnabledLanguages { get; set; } = new();
         }
     }
 }

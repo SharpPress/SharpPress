@@ -44,8 +44,11 @@ namespace SharpPress.Pages
             if (config.SetupStep >= 4)
                 return RedirectToPage("/Login");
 
-            if (Step < 1 || Step > config.SetupStep)
+            if (!Request.Query.ContainsKey("step") || Step < 1 || Step > config.SetupStep)
                 Step = config.SetupStep;
+
+            if (Step < 2 && _configManager.DatabaseFromEnvironment)
+                Step = 2;
 
             Step1.Host = config.MySQL_Config.host;
             Step1.Port = config.MySQL_Config.port;
@@ -68,6 +71,9 @@ namespace SharpPress.Pages
             if (config.SetupStep >= 4)
                 return RedirectToPage("/Login");
 
+            if (_configManager.DatabaseFromEnvironment)
+                return Redirect("/setup?step=2");
+
             if (!IsValidFor("Step1."))
             {
                 Step = 1;
@@ -86,7 +92,7 @@ namespace SharpPress.Pages
             }
             catch (Exception ex)
             {
-                ErrorMessage = $"Could not connect to MySQL: {ex.Message}";
+                ErrorMessage = T.Get("core.setup.step1.failed", new { error = ex.Message });
                 Step = 1;
                 return Page();
             }
@@ -121,21 +127,21 @@ namespace SharpPress.Pages
 
             if (Step2.Password != Step2.ConfirmPassword)
             {
-                ErrorMessage = "Passwords do not match.";
+                ErrorMessage = T["core.auth.passwordsDiffer"];
                 Step = 2;
                 return Page();
             }
 
             if (await _database.GetByColumn<User>("Username", Step2.Username) != null)
             {
-                ErrorMessage = "That username is already taken.";
+                ErrorMessage = T["core.auth.usernameTaken"];
                 Step = 2;
                 return Page();
             }
 
             if (await _database.GetByColumn<User>("Email", Step2.Email) != null)
             {
-                ErrorMessage = "That email is already in use.";
+                ErrorMessage = T["core.auth.emailTaken"];
                 Step = 2;
                 return Page();
             }
@@ -160,7 +166,9 @@ namespace SharpPress.Pages
                     SiteDescription = Step2.SiteDescription ?? "",
                     AdminEmail = Step2.Email,
                     Timezone = "UTC",
-                    FooterText = ""
+                    FooterText = "",
+                    DefaultLanguage = SetupLanguage(),
+                    EnabledLanguages = new List<string> { SetupLanguage() }
                 },
                 Security = config.SiteSettings?.Security ?? new SecuritySettings(),
                 Advanced = config.SiteSettings?.Advanced ?? new AdvancedSettings()
@@ -204,7 +212,9 @@ namespace SharpPress.Pages
                     SiteDescription = config.SiteSettings?.General?.SiteDescription ?? "",
                     AdminEmail = config.SiteSettings?.General?.AdminEmail ?? "",
                     Timezone = string.IsNullOrWhiteSpace(Step3.Timezone) ? "UTC" : Step3.Timezone,
-                    FooterText = config.SiteSettings?.General?.FooterText ?? ""
+                    FooterText = config.SiteSettings?.General?.FooterText ?? "",
+                    DefaultLanguage = config.SiteSettings?.General?.DefaultLanguage ?? SetupLanguage(),
+                    EnabledLanguages = config.SiteSettings?.General?.EnabledLanguages ?? new List<string> { SetupLanguage() }
                 },
                 Security = new SecuritySettings
                 {
@@ -224,6 +234,14 @@ namespace SharpPress.Pages
             return Redirect("/Admin");
         }
 
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
+
+        private static string SetupLanguage()
+        {
+            var name = System.Globalization.CultureInfo.CurrentUICulture.Name;
+            return SharpPress.Services.Localization.TranslationRegistry.IsValidCultureName(name) ? name : SharpPress.Services.Localization.TranslationRegistry.DefaultCulture;
+        }
+
         private async Task<bool> AdminExistsAsync()
         {
             return await _database.Query<User>().Where(u => (int)u.Roles >= (int)UserRole.Admin).FirstOrDefaultAsync() != null;
@@ -240,17 +258,17 @@ namespace SharpPress.Pages
 
         public class DatabaseInput
         {
-            [Required(ErrorMessage = "Host is required")]
+            [Required(ErrorMessage = "core.setup.step1.hostRequired")]
             public string Host { get; set; } = "localhost";
 
-            [Required]
-            [Range(1, 65535)]
+            [Required(ErrorMessage = "core.setup.step1.portInvalid")]
+            [Range(1, 65535, ErrorMessage = "core.setup.step1.portInvalid")]
             public int Port { get; set; } = 3306;
 
-            [Required(ErrorMessage = "Database name is required")]
+            [Required(ErrorMessage = "core.setup.step1.databaseRequired")]
             public string Database { get; set; } = "sharppress";
 
-            [Required(ErrorMessage = "Username is required")]
+            [Required(ErrorMessage = "core.setup.step1.userRequired")]
             public string Username { get; set; } = "root";
 
             [DataType(DataType.Password)]
@@ -259,36 +277,36 @@ namespace SharpPress.Pages
 
         public class AdminInput
         {
-            [Required(ErrorMessage = "Site name is required")]
-            [StringLength(100, MinimumLength = 2)]
+            [Required(ErrorMessage = "core.setup.step2.siteNameRequired")]
+            [StringLength(100, MinimumLength = 2, ErrorMessage = "core.setup.step2.siteNameLength")]
             public string SiteName { get; set; } = "";
 
-            [StringLength(300)]
+            [StringLength(300, ErrorMessage = "core.setup.step2.descriptionLength")]
             public string? SiteDescription { get; set; }
 
-            [Required(ErrorMessage = "Username is required")]
-            [StringLength(48, MinimumLength = 3)]
+            [Required(ErrorMessage = "core.auth.usernameRequired")]
+            [StringLength(48, MinimumLength = 3, ErrorMessage = "core.setup.step2.usernameLength")]
             public string Username { get; set; } = "";
 
-            [Required(ErrorMessage = "Email is required")]
-            [EmailAddress]
+            [Required(ErrorMessage = "core.auth.emailRequired")]
+            [EmailAddress(ErrorMessage = "core.validation.email")]
             public string Email { get; set; } = "";
 
-            [Required(ErrorMessage = "Password is required")]
-            [StringLength(100, MinimumLength = 8)]
+            [Required(ErrorMessage = "core.auth.passwordRequired")]
+            [StringLength(100, MinimumLength = 8, ErrorMessage = "core.setup.step2.passwordHelp")]
             [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,}$",
-                ErrorMessage = "Password must contain at least one uppercase letter, one lowercase letter, one digit and one special character")]
+                ErrorMessage = "core.setup.step2.passwordHelp")]
             [DataType(DataType.Password)]
             public string Password { get; set; } = "";
 
-            [Required(ErrorMessage = "Please confirm the password")]
+            [Required(ErrorMessage = "core.auth.confirmRequired")]
             [DataType(DataType.Password)]
             public string ConfirmPassword { get; set; } = "";
         }
 
         public class SiteInput
         {
-            [Required(ErrorMessage = "Site address is required")]
+            [Required(ErrorMessage = "core.setup.step3.siteUrlRequired")]
             public string SiteUrl { get; set; } = "";
 
             public string Timezone { get; set; } = "UTC";

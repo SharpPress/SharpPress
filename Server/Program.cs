@@ -105,7 +105,9 @@ namespace SharpPress
                 options.Filters.Add<PluginEnabledFilter>();
             });
 
-            builder.Services.AddRazorPages();
+            builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizerFactory, SharpPress.Services.Localization.RegistryStringLocalizerFactory>();
+            builder.Services.AddRazorPages().AddDataAnnotationsLocalization(options =>
+                options.DataAnnotationLocalizerProvider = (type, factory) => factory.Create(type));
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("DynamicPolicy", policyBuilder =>
@@ -142,6 +144,7 @@ namespace SharpPress
             builder.Services.AddOverridable<IUserService, UserService>();
             builder.Services.AddSingleton<WebSocketServer>();
             builder.Services.AddOverridable<IValidationService, ValidationService>();
+            builder.Services.AddSingleton<PluginInterop>();
             builder.Services.AddSingleton<PluginManager>();
             builder.Services.AddSingleton<PluginEndpointDataSource>();
             builder.Services.AddSingleton<RazorCacheCleaner>();
@@ -159,7 +162,10 @@ namespace SharpPress
             builder.Services.AddSingleton<ThemePages>();
             builder.Services.AddSingleton<ThemePreviewStore>();
             builder.Services.AddSingleton<ThemeInstaller>();
+            builder.Services.AddSingleton<ThemeStore>();
             builder.Services.AddSingleton<MenuStore>();
+            builder.Services.AddSingleton<SharpPress.Services.Localization.TranslationRegistry>();
+            builder.Services.AddSingleton<SharpPress.Localization.ITranslator>(provider => provider.GetRequiredService<SharpPress.Services.Localization.TranslationRegistry>().For());
             builder.Services.AddSingleton<WidgetRegistry>();
             builder.Services.AddSingleton<WidgetStore>();
             builder.Services.AddSingleton<SystemStats>();
@@ -219,6 +225,10 @@ namespace SharpPress
             var app = builder.Build();
             var serviceProvider = app.Services;
 
+            var database = serviceProvider.GetRequiredService<FeatherDatabase>();
+            await PrepareDatabase(database, logger);
+            await configManager.AttachDatabaseAsync(database);
+
             app.UseCors("DynamicPolicy");
 
             app.UseAuthentication();
@@ -229,6 +239,7 @@ namespace SharpPress
             app.UseForwardedHeaders();
             app.UseStaticFiles();
             app.UseMiddleware<ThemeAssetMiddleware>();
+            app.UseMiddleware<CultureMiddleware>();
             app.UseMiddleware<SetupRedirectMiddleware>();
             app.UseMiddleware<UserControlMiddleware>();
             app.UsePluginRoutes();
@@ -241,6 +252,7 @@ namespace SharpPress
             var env = serviceProvider.GetRequiredService<IWebHostEnvironment>();
 
             pluginManager.Initialize(applicationPartManager, env);
+            serviceProvider.GetRequiredService<ThemeManager>().PluginVersion = pluginManager.RunningVersion;
 
             await pluginManager.LoadPluginsAsync();
             serviceProvider.GetRequiredService<ThemeManager>().StartWatching();
@@ -276,9 +288,6 @@ namespace SharpPress
                     await pluginManager.UpdateLoadedPluginsAsync();
                 }
             });
-
-            var database = serviceProvider.GetRequiredService<FeatherDatabase>();
-            await PrepareDatabase(database, logger);
 
             serviceProvider.GetRequiredService<IScheduler>().Every("core:publish-scheduled-posts", TimeSpan.FromMinutes(1), async _ =>
             {

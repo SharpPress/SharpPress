@@ -32,6 +32,8 @@ namespace SharpPress.Pages
 
         public IReadOnlyList<string> Layouts => _themes.LayoutsFor();
 
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
+
         [BindProperty]
         public Post Post { get; set; } = new();
 
@@ -84,7 +86,7 @@ namespace SharpPress.Pages
 
             if (string.IsNullOrWhiteSpace(Post.Title))
             {
-                ModelState.AddModelError("Post.Title", "Title is required");
+                ModelState.AddModelError("Post.Title", T["core.admin.posts.titleRequired"]);
                 AllCategories = await _taxonomyService.GetAllCategoriesAsync();
                 AllTags = await _taxonomyService.GetAllTagsAsync();
                 MediaItems = await _mediaService.GetAllAsync();
@@ -139,7 +141,7 @@ namespace SharpPress.Pages
             else
                 await _postService.SetPostTagsAsync(Post.Id, new List<int>());
 
-            TempData["Flash"] = "Post saved.";
+            TempData["Flash"] = T["core.admin.posts.saved"];
             return RedirectToPage("/Admin/Posts");
         }
     }

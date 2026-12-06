@@ -3,32 +3,32 @@
 @inject SharpPress.Services.PluginManager pluginManager
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Plugins";
+    ViewData["Title"] = T["core.admin.nav.groupPlugins"];
     var plugins = pluginManager.GetLoadedPlugins();
 }
 
 <header class="page-header">
-    <h1>Plugins</h1>
-    <a href="/admin/plugins/store" class="btn">Browse the store</a>
+    <h1>@T["core.admin.nav.groupPlugins"]</h1>
+    <a href="/admin/plugins/store" class="btn">@T["core.admin.plugins.browse"]</a>
 </header>
 
 @if (!string.IsNullOrEmpty(Model.StatusMessage))
 {
-    <div class="alert @(Model.StatusIsError ? "alert-danger" : "alert-success")" role="status">@Model.StatusMessage</div>
+    <div class="alert @(Model.StatusIsError ? "alert-danger" : "alert-success")" role="status" dir="auto">@Model.StatusMessage</div>
 }
 
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="card inline-form">
     <div class="field">
-        <label for="plugin-file">Add a plugin from your computer (.dll)</label>
+        <label for="plugin-file">@T["core.admin.plugins.uploadLabel"]</label>
         <input type="file" id="plugin-file" name="pluginFile" accept=".dll" required />
     </div>
-    <button type="submit" class="btn btn-primary">Upload plugin</button>
+    <button type="submit" class="btn btn-primary">@T["core.admin.plugins.upload"]</button>
 </form>
 
 @if (plugins.Count == 0)
 {
     <div class="empty">
-        <p>No plugins installed. Upload one above or pick one from the store.</p>
+        <p>@T["core.admin.plugins.empty"]</p>
     </div>
 }
 else
@@ -37,11 +37,11 @@ else
         <table class="table-stack">
             <thead>
                 <tr>
-                    <th>Plugin</th>
-                    <th>Version</th>
-                    <th>Author</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                    <th>@T["core.admin.plugins.plugin"]</th>
+                    <th>@T["core.admin.common.version"]</th>
+                    <th>@T["core.admin.posts.author"]</th>
+                    <th>@T["core.admin.posts.status"]</th>
+                    <th>@T["core.admin.common.actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -55,27 +55,53 @@ else
                         <td>
                             <div>
                                 <p class="cell-title">@info.Name</p>
-                                <p class="field-help">@(string.IsNullOrEmpty(info.Description) ? "No description" : info.Description)</p>
+                                <p class="field-help" dir="auto">@(string.IsNullOrEmpty(info.Description) ? T["core.admin.plugins.noDescription"] : T[info.Description])</p>
                                 @if (failed)
                                 {
-                                    <p class="error-text">@info.Error</p>
+                                    <p class="error-text" dir="ltr">@info.Error</p>
+                                }
+                                @if (info.Requirements.Count > 0)
+                                {
+                                    <p class="plugin-deps">
+                                        <span class="field-help">@T["core.admin.plugins.needs"]</span>
+                                        @foreach (var requirement in info.Requirements)
+                                        {
+                                            var met = SharpPress.Services.PluginDependencies.Satisfies(pluginManager.RunningVersion(requirement.Name), requirement.MinVersion);
+                                            <span class="badge @(met ? "badge-success" : requirement.Optional ? "" : "badge-danger")" dir="ltr">@requirement.Describe()@(requirement.Optional ? " (" + T["core.admin.plugins.optional"] + ")" : "")</span>
+                                        }
+                                    </p>
+                                }
+                                @if (info.Dependents.Count > 0)
+                                {
+                                    <p class="field-help">@T.Get("core.admin.plugins.usedBy", new { names = string.Join(", ", info.Dependents) })</p>
                                 }
                             </div>
                         </td>
-                        <td data-label="Version" class="cell-muted">@info.Version</td>
-                        <td data-label="Author" class="cell-muted">@(info.Author ?? "Unknown")</td>
-                        <td data-label="Status">
-                            <span class="badge @(failed ? "badge-danger" : enabled ? "badge-success" : "")">@(failed ? "Failed" : enabled ? "On" : "Off")</span>
+                        <td data-label="@T["core.admin.common.version"]" class="cell-muted" dir="ltr">@info.Version</td>
+                        <td data-label="@T["core.admin.posts.author"]" class="cell-muted">@(info.Author ?? T["core.admin.common.unknown"])</td>
+                        <td data-label="@T["core.admin.posts.status"]">
+                            @if (info.Enabled && !info.Running && info.WaitingFor.Count > 0)
+                            {
+                                <span class="badge badge-warning">@T.Get("core.admin.plugins.waiting", new { names = string.Join(", ", info.WaitingFor) })</span>
+                            }
+                            else
+                            {
+                                <span class="badge @(failed ? "badge-danger" : enabled ? "badge-success" : "")">@(failed ? T["core.admin.plugins.failed"] : enabled ? T["core.admin.plugins.on"] : T["core.admin.plugins.off"])</span>
+                            }
                         </td>
                         <td>
                             <div class="actions">
-                                <form method="post" asp-page-handler="@(enabled ? "Disable" : "Enable")">
+                                @{
+                                    var alsoStops = info.Dependents.Count > 0 ? " " + T.Get("core.admin.plugins.alsoStops", new { names = string.Join(", ", info.Dependents) }) : "";
+                                    var isOn = info.Enabled;
+                                }
+                                <form method="post" asp-page-handler="@(isOn ? "Disable" : "Enable")" data-confirm="@(isOn && alsoStops.Length > 0 ? T.Get("core.admin.plugins.confirmDisable", new { name = info.Name }) + alsoStops : null)">
                                     <input type="hidden" name="name" value="@info.Name" />
-                                    <button type="submit" class="btn">@(enabled ? "Turn off" : "Turn on")</button>
+                                    <button type="submit" class="btn">@(isOn ? T["core.admin.plugins.turnOff"] : T["core.admin.plugins.turnOn"])</button>
                                 </form>
-                                <form method="post" asp-page-handler="Remove" data-confirm="Remove the plugin &quot;@info.Name&quot; and delete its files?">
+                                <form method="post" asp-page-handler="Remove" data-confirm="@(T.Get("core.admin.plugins.confirmRemove", new { name = info.Name }) + alsoStops)">
                                     <input type="hidden" name="name" value="@info.Name" />
-                                    <button type="submit" class="btn btn-danger">Remove</button>
+                                    <button type="submit" class="btn btn-danger">@T["core.admin.plugins.remove"]</button>
                                 </form>
                             </div>
                         </td>

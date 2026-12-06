@@ -58,6 +58,9 @@ namespace SharpPress.Middlewares
 
             context.Response.ContentType = contentType;
             context.Response.Headers.CacheControl = "public, max-age=300";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            if (path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
             await context.Response.SendFileAsync(path);
         }
     }

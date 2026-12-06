@@ -1,39 +1,45 @@
 using System.Net;
+using SharpPress.Localization;
 
 namespace SharpPress.Helpers
 {
     public static class StatusPages
     {
-        public static string Banned(string supportEmail)
-            => Render("Account suspended", "Your account has been suspended. Contact support if you think this is a mistake.", Contact(supportEmail));
+        public static string Banned(ITranslator t, string supportEmail)
+            => Render(t, t["core.status.banned.title"], t["core.status.banned.text"], Contact(t, supportEmail));
 
-        public static string Maintenance(string supportEmail)
-            => Render("Down for maintenance", "The site is being updated. Please try again shortly.", Contact(supportEmail));
+        public static string Maintenance(ITranslator t, string supportEmail)
+            => Render(t, t["core.status.maintenance.title"], t["core.status.maintenance.text"], Contact(t, supportEmail));
 
-        public static string NotFound()
-            => Render("Page not found", "The page you are looking for does not exist or has moved.", "<a href=\"/\">Go to the home page</a>");
+        public static string NotFound(ITranslator t)
+            => Render(t, t["core.status.notFound.title"], t["core.status.notFound.text"], $"<a href=\"/\">{WebUtility.HtmlEncode(t["core.status.notFound.home"])}</a>");
 
-        private static string Contact(string supportEmail)
-            => $"<a href=\"mailto:{WebUtility.HtmlEncode(supportEmail)}\">Contact support</a>";
+        private static string Contact(ITranslator t, string supportEmail)
+            => $"<a href=\"mailto:{WebUtility.HtmlEncode(supportEmail)}\">{WebUtility.HtmlEncode(t["core.status.contact"])}</a>";
 
-        private static string Render(string title, string message, string link)
-            => $"""
+        private static string Render(ITranslator t, string title, string message, string link)
+        {
+            var lang = string.IsNullOrEmpty(t.Culture.Name) ? "en" : t.Culture.Name;
+            var dir = t.IsRightToLeft ? "rtl" : "ltr";
+            var safeTitle = WebUtility.HtmlEncode(title);
+            return $"""
                 <!DOCTYPE html>
-                <html lang="en">
+                <html lang="{lang}" dir="{dir}">
                 <head>
                     <meta charset="utf-8">
                     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                    <title>{title}</title>
+                    <title>{safeTitle}</title>
                     <link rel="stylesheet" href="/assets/app.css">
                 </head>
                 <body>
                     <main class="status-page">
-                        <h1>{title}</h1>
-                        <p>{message}</p>
+                        <h1>{safeTitle}</h1>
+                        <p>{WebUtility.HtmlEncode(message)}</p>
                         <p>{link}</p>
                     </main>
                 </body>
                 </html>
                 """;
+        }
     }
 }

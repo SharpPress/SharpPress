@@ -23,9 +23,11 @@ namespace SharpPress.Services
 
         private readonly string _pluginDirectory;
         private readonly AssemblyDependencyResolver? _resolver;
+        private readonly Func<AssemblyName, Assembly?>? _shared;
 
-        public PluginLoadContext(string pluginPath, string name) : base(name, isCollectible: true)
+        public PluginLoadContext(string pluginPath, string name, Func<AssemblyName, Assembly?>? shared = null) : base(name, isCollectible: true)
         {
+            _shared = shared;
             _pluginDirectory = Path.GetDirectoryName(Path.GetFullPath(pluginPath)) ?? AppContext.BaseDirectory;
             try { _resolver = new AssemblyDependencyResolver(pluginPath); }
             catch { _resolver = null; }
@@ -43,6 +45,9 @@ namespace SharpPress.Services
         {
             var name = assemblyName.Name;
             if (name == null || IsShared(name)) return null;
+
+            if (_shared?.Invoke(assemblyName) is { } fromDependency)
+                return fromDependency;
 
             var path = _resolver?.ResolveAssemblyToPath(assemblyName);
             if (path == null)

@@ -1,5 +1,10 @@
+@inject SharpPress.Services.Localization.TranslationRegistry Translations
+@{
+    var culture = System.Globalization.CultureInfo.CurrentUICulture;
+    var languages = Translations.AvailableCultures();
+}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@(string.IsNullOrEmpty(culture.Name) ? "en" : culture.Name)" dir="@(culture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,7 +19,17 @@
 <body>
     <header class="site-bar">
         <a href="/" class="brand">SharpPress</a>
-        <button type="button" class="btn" data-theme-toggle>Light / dark</button>
+        @if (languages.Count > 1)
+        {
+            <nav class="language-links" aria-label="@T["core.language.switch"]">
+                @foreach (var code in languages)
+                {
+                    var info = System.Globalization.CultureInfo.GetCultureInfo(code);
+                    <a href="?lang=@code" lang="@code" aria-current="@(string.Equals(code, culture.Name, StringComparison.OrdinalIgnoreCase) ? "true" : null)">@info.TextInfo.ToTitleCase(info.NativeName)</a>
+                }
+            </nav>
+        }
+        <button type="button" class="btn" data-theme-toggle>@T["core.theme.toggle"]</button>
     </header>
 
     <main class="site-main">

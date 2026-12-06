@@ -15,8 +15,50 @@ namespace SharpPress.Services.Themes
         private readonly WidgetStore _widgets;
         private readonly Logger _logger;
 
-        public ThemePages(ThemeManager themes, ThemeSettingsStore settings, ThemeRenderer renderer, IFilterPipeline filters, ServerConfig config, ThemePreviewStore previews, MenuStore menus, WidgetStore widgets, Logger logger)
+        private readonly SharpPress.Services.Localization.TranslationRegistry _translations;
+        private readonly Dictionary<string, IDisposable> _themeCatalogs = new(StringComparer.OrdinalIgnoreCase);
+
+        public static string CatalogOwner(string themeId) => "theme:" + themeId;
+
+        public void SyncThemeCatalogs()
         {
+            lock (_themeCatalogs)
+            {
+                foreach (var registration in _themeCatalogs.Values)
+                    registration.Dispose();
+                _themeCatalogs.Clear();
+
+                foreach (var theme in _themes.Themes)
+                {
+                    var directory = System.IO.Path.Combine(theme.Directory, "lang");
+                    if (Directory.Exists(directory))
+                        _themeCatalogs[theme.Id] = _translations.Register(CatalogOwner(theme.Id), directory);
+                }
+            }
+        }
+
+        public SharpPress.Localization.ITranslator TranslatorFor(string themeId)
+            => _translations.For(_themes.Chain(themeId).Select(theme => CatalogOwner(theme.Id)).ToArray());
+
+        public IReadOnlyList<(string Code, string Name, string Url, bool IsCurrent)> LanguageLinks(string path, string current)
+        {
+            var options = SharpPress.Middlewares.CultureMiddleware.Options(_config);
+            if (options.Enabled.Count < 2)
+                return Array.Empty<(string, string, string, bool)>();
+
+            return options.Enabled.Select(code =>
+            {
+                var info = System.Globalization.CultureInfo.GetCultureInfo(code);
+                var name = info.TextInfo.ToTitleCase(info.NativeName);
+                var url = string.Equals(code, options.Default, StringComparison.OrdinalIgnoreCase) ? $"{path}?lang={code}" : $"/{code}{(path == "/" ? "/" : path)}";
+                return (code, name, url, string.Equals(code, current, StringComparison.OrdinalIgnoreCase));
+            }).ToList();
+        }
+
+        public ThemePages(ThemeManager themes, ThemeSettingsStore settings, ThemeRenderer renderer, IFilterPipeline filters, ServerConfig config, ThemePreviewStore previews, MenuStore menus, WidgetStore widgets, Logger logger, SharpPress.Services.Localization.TranslationRegistry translations)
+        {
+            _translations = translations;
+            themes.Changed += SyncThemeCatalogs;
             _widgets = widgets;
             _logger = logger;
             _menus = menus;
@@ -26,6 +68,7 @@ namespace SharpPress.Services.Themes
             _renderer = renderer;
             _filters = filters;
             _config = config;
+            SyncThemeCatalogs();
         }
 
         public const string LayoutMetaKey = "_layout";
@@ -53,10 +96,17 @@ namespace SharpPress.Services.Themes
                 : context.Request.Path.Value ?? "/";
             var general = _config.SiteSettings?.General;
             var version = $"{AppVersion.Version.Major}.{AppVersion.Version.Minor}.{AppVersion.Version.Patch}";
+            var culture = System.Globalization.CultureInfo.CurrentUICulture;
+            var lang = string.IsNullOrEmpty(culture.Name) ? SharpPress.Services.Localization.TranslationRegistry.DefaultCulture : culture.Name;
 
             return new ThemeView
             {
                 ThemeId = themeId,
+                Translator = TranslatorFor(themeId),
+                PluginVersion = _themes.PluginVersion,
+                Lang = lang,
+                Dir = culture.TextInfo.IsRightToLeft ? "rtl" : "ltr",
+                Languages = LanguageLinks(path, lang),
                 Site = new ThemeSite
                 {
                     Name = string.IsNullOrWhiteSpace(general?.SiteName) ? "SharpPress" : general.SiteName,
@@ -108,7 +158,8 @@ namespace SharpPress.Services.Themes
 
         public async Task WriteNotFoundAsync(HttpContext context)
         {
-            var view = Create(context, "Page not found");
+            var view = Create(context, string.Empty);
+            view.Title = view.T("theme.notFound.title");
             view.Template = "404";
             view.StatusCode = 404;
             await WriteAsync(context, view);

@@ -45,10 +45,12 @@ namespace SharpPress.Tests
         [Fact]
         public void StatusPagesUseTheSharedStylesheetAndEncodeTheAddress()
         {
-            var pages = new[] { StatusPages.Banned("a@b.co"), StatusPages.Maintenance("a@b.co"), StatusPages.NotFound() };
+            var t = new SharpPress.Services.Localization.TranslationRegistry().For();
+            var pages = new[] { StatusPages.Banned(t, "a@b.co"), StatusPages.Maintenance(t, "a@b.co"), StatusPages.NotFound(t) };
 
             Assert.All(pages, page => Assert.Contains("/assets/app.css", page));
-            Assert.DoesNotContain("\"><script>", StatusPages.Banned("\"><script>"));
+            Assert.All(pages, page => Assert.DoesNotContain("core.status", page));
+            Assert.DoesNotContain("\"><script>", StatusPages.Banned(t, "\"><script>"));
         }
     }
 }

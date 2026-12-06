@@ -43,20 +43,69 @@ namespace SharpPress.Services
 
         public void Purge(Assembly assembly)
         {
+            var visited = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
+            Guard("type descriptors", () => System.ComponentModel.TypeDescriptor.Refresh(assembly));
+            Guard("update handlers", () => RunUpdateHandlers(assembly));
+            Guard("static caches", () => PurgeStatics(assembly, visited));
+            Guard("Newtonsoft attribute caches", () => PurgeGenericStatics(assembly, visited));
+
+            foreach (var root in Roots().Reverse())
+                Guard(root.GetType().Name, () => PurgeGraph(root, assembly, visited, MaxDepth));
+        }
+
+        private static readonly Type[] SerializationAttributes =
+        {
+            typeof(System.Runtime.Serialization.DataContractAttribute),
+            typeof(System.Runtime.Serialization.DataMemberAttribute),
+            typeof(NonSerializedAttribute),
+            typeof(SerializableAttribute)
+        };
+
+        private static void PurgeGenericStatics(Assembly target, Dictionary<object, int> visited)
+        {
+            var newtonsoft = typeof(Newtonsoft.Json.JsonConvert).Assembly;
+            var getter = newtonsoft.GetType("Newtonsoft.Json.Serialization.CachedAttributeGetter`1");
+            if (getter == null)
+                return;
+
+            var attributeTypes = newtonsoft.GetTypes()
+                .Where(type => typeof(Attribute).IsAssignableFrom(type))
+                .Concat(SerializationAttributes)
+                .Append(typeof(Attribute));
+
+            foreach (var attributeType in attributeTypes)
+            {
+                Type closed;
+                try
+                {
+                    closed = getter.MakeGenericType(attributeType);
+                }
+                catch (ArgumentException)
+                {
+                    continue;
+                }
+
+                foreach (var field in closed.GetFields(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public))
+                {
+                    object? value;
+                    try { value = field.GetValue(null); }
+                    catch (TargetInvocationException) { continue; }
+                    catch (FieldAccessException) { continue; }
+
+                    PurgeGraph(value, target, visited, MaxDepth);
+                }
+            }
+        }
+
+        private void Guard(string label, Action action)
+        {
             try
             {
-                System.ComponentModel.TypeDescriptor.Refresh(assembly);
-                RunUpdateHandlers(assembly);
-
-                var visited = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
-                PurgeStatics(assembly, visited);
-
-                foreach (var root in Roots())
-                    PurgeGraph(root, assembly, visited, MaxDepth);
+                action();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                _logger.LogWarning($"Could not purge Razor caches: {ex.Message}");
+                _logger.LogWarning($"Could not purge Razor caches ({label}): {ex.Message}");
             }
         }
 
@@ -236,10 +285,17 @@ namespace SharpPress.Services
             if (dictionary.IsFixedSize || dictionary.IsReadOnly) return;
 
             var stale = new List<object>();
-            foreach (DictionaryEntry entry in dictionary)
+            try
             {
-                if (References(entry.Key, assembly, 3) || References(entry.Value, assembly, 3))
-                    stale.Add(entry.Key);
+                foreach (DictionaryEntry entry in dictionary)
+                {
+                    if (References(entry.Key, assembly, 3) || References(entry.Value, assembly, 3))
+                        stale.Add(entry.Key);
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                return;
             }
 
             foreach (var key in stale)
@@ -274,10 +330,20 @@ namespace SharpPress.Services
                 return References(task.GetType().GetProperty("Result")?.GetValue(task), assembly, depth - 1);
             }
 
-            if (value is IEnumerable enumerable)
+            if (value is IEnumerable)
             {
-                foreach (var item in enumerable)
-                    if (References(item, assembly, depth - 1)) return true;
+                if (value is not ICollection collection)
+                    return false;
+
+                try
+                {
+                    foreach (var item in collection)
+                        if (References(item, assembly, depth - 1)) return true;
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+                {
+                    return false;
+                }
 
                 return false;
             }

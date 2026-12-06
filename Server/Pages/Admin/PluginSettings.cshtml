@@ -4,14 +4,14 @@
 @model SharpPress.Pages.PluginSettingsModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = Model.Section?.Title ?? "Plugin settings";
+    ViewData["Title"] = Model.Section != null ? T[Model.Section.Title] : T["core.admin.plugins.settings"];
 }
 
 @if (Model.Section != null && Model.Values != null)
 {
     <div class="form-page">
         <header class="page-header">
-            <h1>@Model.Section.Title</h1>
+            <h1>@T[Model.Section.Title]</h1>
         </header>
 
         <form method="post" class="card">
@@ -20,7 +20,7 @@
                 var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
                 var display = property.GetCustomAttributes(typeof(DisplayAttribute), true).FirstOrDefault() as DisplayAttribute;
                 var dataType = property.GetCustomAttributes(typeof(DataTypeAttribute), true).FirstOrDefault() as DataTypeAttribute;
-                var label = display?.Name ?? property.Name;
+                var label = T[display?.Name ?? property.Name];
                 var value = property.GetValue(Model.Values);
                 var id = "setting-" + property.Name;
 
@@ -60,7 +60,7 @@
                 </div>
             }
 
-            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="submit" class="btn btn-primary">@T["core.admin.common.save"]</button>
         </form>
     </div>
 }

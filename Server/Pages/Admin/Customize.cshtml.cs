@@ -28,6 +28,10 @@ namespace SharpPress.Pages.Admin
         public string PreviewToken { get; private set; } = string.Empty;
         public IEnumerable<string> Fonts => ThemeSettingsStore.FontStacks.Keys;
 
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
+
+        public SharpPress.Localization.ITranslator ThemeT => HttpContext.RequestServices.GetRequiredService<ThemePages>().TranslatorFor(Theme?.Id ?? _themes.Active.Id);
+
         public async Task<IActionResult> OnGetAsync()
         {
             if (!await IsAdminAsync())
@@ -64,9 +68,9 @@ namespace SharpPress.Pages.Admin
             var themeId = _themes.Active.Id;
             var errors = _settings.Save(themeId, Submitted(themeId));
             if (errors.Count > 0)
-                TempData["FlashError"] = $"Check these values: {string.Join(", ", errors)}.";
+                TempData["FlashError"] = T.Get("core.admin.customize.checkValues", new { fields = string.Join(", ", errors.Select(error => ThemeT[error])) });
             else
-                TempData["Flash"] = "Theme settings saved.";
+                TempData["Flash"] = T["core.admin.customize.saved"];
 
             return RedirectToPage();
         }
@@ -77,7 +81,7 @@ namespace SharpPress.Pages.Admin
                 return RedirectToPage("/Login");
 
             _settings.Reset(_themes.Active.Id);
-            TempData["Flash"] = "Theme settings were reset to the theme defaults.";
+            TempData["Flash"] = T["core.admin.customize.reset"];
             return RedirectToPage();
         }
 

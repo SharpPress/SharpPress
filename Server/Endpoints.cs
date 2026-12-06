@@ -605,7 +605,7 @@ namespace SharpPress
             }
             catch (Exception) when (!context.Response.HasStarted)
             {
-                await context.Response.WriteAsync(SharpPress.Helpers.StatusPages.NotFound());
+                await context.Response.WriteAsync(SharpPress.Helpers.StatusPages.NotFound(context.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()));
             }
         }
 

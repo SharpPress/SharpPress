@@ -19,6 +19,7 @@ namespace SharpPress.Services
         public IPluginScheduler Scheduler { get; }
         public IPluginDatabase Database { get; }
         public IPluginMeta PostMeta { get; }
+        public IPluginDirectory Plugins { get; }
         public CancellationToken PluginStopping => _scope.Token;
         public string DataDirectory => PluginPaths.DataDirectoryFor(_pluginName);
         public string PluginDirectory { get; }
@@ -56,6 +57,10 @@ namespace SharpPress.Services
                 pluginName,
                 (name, url) => RegisterAdminMenuItem(name, SettingsIcon, url, 90));
             _scope.OnDispose(() => registry.RemoveOwner(pluginName));
+
+            var interop = serviceProvider.GetRequiredService<PluginInterop>();
+            Plugins = new PluginDirectory(interop, pluginName, registration => _scope.OnDispose(registration.Dispose));
+            _scope.OnDispose(() => interop.RemoveOwner(pluginName));
         }
 
         public void RegisterAdminMenuItem(string name, string iconSvg, string url, int order = 0)

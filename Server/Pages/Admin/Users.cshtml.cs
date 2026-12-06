@@ -69,7 +69,7 @@ namespace SharpPress.Pages
                 return NotFound();
 
             if (user.HasRole(UserRole.Admin))
-                return new JsonResult(new { success = false, message = "Cannot ban admin users" });
+                return new JsonResult(new { success = false, message = T["core.admin.users.cannotBanAdmin"] });
 
             user.Roles = UserRole.Banned;
             user.UpdatedAt = DateTime.UtcNow;
@@ -78,7 +78,7 @@ namespace SharpPress.Pages
             _userService.InvalidateUserCache(user.Username);
             _logger.Log($"User '{user.Username}' (UUID: {user.UUID}) was banned by {admin.Username}");
 
-            return new JsonResult(new { success = true, message = $"User {user.Username} has been banned" });
+            return new JsonResult(new { success = true, message = T.Get("core.admin.users.banned", new { name = user.Username }) });
         }
 
         public async Task<IActionResult> OnPostUnbanUser([FromForm] string uuid)
@@ -98,7 +98,7 @@ namespace SharpPress.Pages
             _userService.InvalidateUserCache(user.Username);
             _logger.Log($"User '{user.Username}' (UUID: {user.UUID}) was unbanned by {admin.Username}");
 
-            return new JsonResult(new { success = true, message = $"User {user.Username} has been unbanned" });
+            return new JsonResult(new { success = true, message = T.Get("core.admin.users.unbanned", new { name = user.Username }) });
         }
 
         public async Task<IActionResult> OnPostLockUser([FromForm] string uuid, [FromForm] int minutes = 60)
@@ -118,7 +118,7 @@ namespace SharpPress.Pages
             _userService.InvalidateUserCache(user.Username);
             _logger.Log($"User '{user.Username}' (UUID: {user.UUID}) was locked for {minutes} minutes by {admin.Username}");
 
-            return new JsonResult(new { success = true, message = $"User {user.Username} locked for {minutes} minutes" });
+            return new JsonResult(new { success = true, message = T.Plural("core.admin.users.lockedFor", minutes, new { name = user.Username }) });
         }
 
         public async Task<IActionResult> OnPostUnlockUser([FromForm] string uuid)
@@ -139,7 +139,7 @@ namespace SharpPress.Pages
             _userService.InvalidateUserCache(user.Username);
             _logger.Log($"User '{user.Username}' (UUID: {user.UUID}) was unlocked by {admin.Username}");
 
-            return new JsonResult(new { success = true, message = $"User {user.Username} has been unlocked" });
+            return new JsonResult(new { success = true, message = T.Get("core.admin.users.unlocked", new { name = user.Username }) });
         }
 
         public async Task<IActionResult> OnPostChangeRole([FromForm] string uuid, [FromForm] UserRole newRole)
@@ -160,7 +160,7 @@ namespace SharpPress.Pages
             _userService.InvalidateUserCache(user.Username);
             _logger.Log($"User '{user.Username}' (UUID: {user.UUID}) role changed from {oldRole} to {newRole} by {admin.Username}");
 
-            return new JsonResult(new { success = true, message = $"User role changed to {newRole}" });
+            return new JsonResult(new { success = true, message = T.Get("core.admin.users.roleChanged", new { role = newRole }) });
         }
 
         public async Task<IActionResult> OnPostResetPassword([FromForm] string uuid)
@@ -184,7 +184,7 @@ namespace SharpPress.Pages
             return new JsonResult(new
             {
                 success = true,
-                message = $"Password reset link generated for {user.Username}",
+                message = T.Get("core.admin.users.resetCreated", new { name = user.Username }),
                 resetToken = user.PasswordResetToken
             });
         }
@@ -207,7 +207,7 @@ namespace SharpPress.Pages
             _userService.InvalidateUserCache(user.Username);
             _logger.Log($"2FA disabled for user '{user.Username}' (UUID: {user.UUID}) by {admin.Username}");
 
-            return new JsonResult(new { success = true, message = $"2FA disabled for {user.Username}" });
+            return new JsonResult(new { success = true, message = T.Get("core.admin.users.twoFactorDisabled", new { name = user.Username }) });
         }
 
         public async Task<IActionResult> OnPostDeleteUser([FromForm] string uuid)
@@ -221,14 +221,16 @@ namespace SharpPress.Pages
                 return NotFound();
 
             if (user.HasRole(UserRole.Admin))
-                return new JsonResult(new { success = false, message = "Cannot delete admin users" });
+                return new JsonResult(new { success = false, message = T["core.admin.users.cannotDeleteAdmin"] });
 
             var username = user.Username;
             await _database.Delete<User>(user.Id);
             _userService.InvalidateUserCache(username);
             _logger.Log($"User '{username}' (UUID: {user.UUID}) was deleted by {admin.Username}");
 
-            return new JsonResult(new { success = true, message = $"User {username} has been deleted" });
+            return new JsonResult(new { success = true, message = T.Get("core.admin.users.deleted", new { name = username }) });
         }
+
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
     }
 }

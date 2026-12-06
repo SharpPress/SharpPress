@@ -39,38 +39,46 @@ namespace SharpPress.Pages.Admin
         }
 
         public Task<IActionResult> OnPostAddAsync(string region, string type)
-            => Run(region, () => _store.Add(region, type), "Widget added.");
+            => Run(region, () => _store.Add(region, type, _registry.Find(type) is { } found ? T[found.Name] : null), "core.admin.widgets.added");
 
         public Task<IActionResult> OnPostSaveAsync(string region, string id, string? title)
         {
             var settings = Request.Form.Keys
                 .Where(key => key.StartsWith("setting.", StringComparison.Ordinal))
                 .ToDictionary(key => key["setting.".Length..], key => Request.Form[key].ToString());
-            return Run(region, () => _store.Update(region, id, title ?? string.Empty, settings), "Widget saved.");
+            return Run(region, () => _store.Update(region, id, title ?? string.Empty, settings), "core.admin.widgets.saved");
         }
 
         public Task<IActionResult> OnPostMoveAsync(string region, string id, int offset)
             => Run(region, () => _store.Move(region, id, Math.Sign(offset)), null);
 
         public Task<IActionResult> OnPostRemoveAsync(string region, string id)
-            => Run(region, () => _store.Remove(region, id), "Widget removed.");
+            => Run(region, () => _store.Remove(region, id), "core.admin.widgets.removed");
 
-        private async Task<IActionResult> Run(string region, Func<string?> action, string? success)
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
+
+        private Dictionary<string, object?> TranslateField(object args)
+            => args.GetType().GetProperties().ToDictionary(property => property.Name, property => property.GetValue(args) is string text ? (object?)T[text] : property.GetValue(args));
+
+        public static string RegionLabel(SharpPress.Localization.ITranslator t, string region)
+            => t.Has("core.admin.widgets.region." + region) ? t["core.admin.widgets.region." + region] : ThemeManager.LayoutLabel(region);
+
+        private async Task<IActionResult> Run(string region, Func<SharpPress.Services.Localization.LocalizedText?> action, string? success)
         {
             if (!await IsAdminAsync())
                 return RedirectToPage("/Login");
 
             if (!_store.Regions().Contains(region, StringComparer.OrdinalIgnoreCase))
             {
-                TempData["FlashError"] = "The active theme has no region with that name.";
+                TempData["FlashError"] = T["core.admin.widgets.noRegion"];
                 return RedirectToPage();
             }
 
             var error = action();
             if (error != null)
-                TempData["FlashError"] = error;
+                TempData["FlashError"] = new SharpPress.Services.Localization.LocalizedText(error.Key, error.Args is { } args ? TranslateField(args) : null).In(T);
             else if (success != null)
-                TempData["Flash"] = success;
+                TempData["Flash"] = T[success];
 
             return Redirect($"/admin/appearance/widgets#region-{region}");
         }

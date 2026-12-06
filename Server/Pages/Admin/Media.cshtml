@@ -3,37 +3,37 @@
 
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Media";
+    ViewData["Title"] = T["core.admin.nav.media"];
 }
 
 <header class="page-header">
-    <h1>Media</h1>
+    <h1>@T["core.admin.nav.media"]</h1>
 </header>
 
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="card inline-form" id="upload-form">
     <div class="field">
-        <label for="upload-files">Choose files, or drop them on this box</label>
+        <label for="upload-files">@T["core.admin.media.choose"]</label>
         <input type="file" id="upload-files" name="uploadedFiles" multiple required accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.csv" />
     </div>
-    <button type="submit" class="btn btn-primary">Upload</button>
+    <button type="submit" class="btn btn-primary">@T["core.admin.common.upload"]</button>
 </form>
 
 @if (!Model.MediaItems.Any())
 {
     <div class="empty">
-        <p>No files yet. Choose a file above and press Upload.</p>
+        <p>@T["core.admin.media.empty"]</p>
     </div>
 }
 else
 {
     <div class="field">
-        <label for="media-filter">Show</label>
+        <label for="media-filter">@T["core.admin.media.show"]</label>
         <select id="media-filter">
-            <option value="all">All files</option>
-            <option value="image">Images</option>
-            <option value="video">Videos</option>
-            <option value="audio">Audio</option>
-            <option value="document">Documents</option>
+            <option value="all">@T["core.admin.media.all"]</option>
+            <option value="image">@T["core.admin.media.images"]</option>
+            <option value="video">@T["core.admin.media.videos"]</option>
+            <option value="audio">@T["core.admin.media.audio"]</option>
+            <option value="document">@T["core.admin.media.documents"]</option>
         </select>
     </div>
 
@@ -48,15 +48,15 @@ else
                 }
                 else
                 {
-                    <div class="media-preview file-preview">@media.MediaType</div>
+                    <div class="media-preview file-preview">@T["core.admin.media.kind." + media.MediaType]</div>
                 }
                 <div class="media-body">
-                    <p class="cell-title">@media.FileName</p>
-                    <p class="field-help">@(media.FileSize < 1024 * 1024 ? $"{media.FileSize / 1024} KB" : $"{media.FileSize / 1024.0 / 1024.0:F1} MB")</p>
+                    <p class="cell-title" dir="auto">@media.FileName</p>
+                    <p class="field-help">@(media.FileSize < 1024 * 1024 ? T.Get("core.admin.media.kilobytes", new { value = media.FileSize / 1024 }) : T.Get("core.admin.media.megabytes", new { value = Math.Round(media.FileSize / 1024.0 / 1024.0, 1) }))</p>
                     <div class="actions">
-                        <a class="btn" href="/media/@media.FilePath" target="_blank" rel="noopener">Open</a>
-                        <form method="post" asp-page-handler="Delete" asp-route-id="@media.Id" data-confirm="Delete the file &quot;@media.FileName&quot;? This cannot be undone.">
-                            <button type="submit" class="btn btn-danger">Delete</button>
+                        <a class="btn" href="/media/@media.FilePath" target="_blank" rel="noopener">@T["core.admin.common.open"]</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@media.Id" data-confirm="@T.Get("core.admin.media.confirmDelete", new { name = media.FileName })">
+                            <button type="submit" class="btn btn-danger">@T["core.admin.common.delete"]</button>
                         </form>
                     </div>
                 </div>

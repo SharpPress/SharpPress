@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SharpPress.Models;
@@ -28,14 +27,6 @@ namespace SharpPress.Pages
         public int ActivePlugins { get; private set; }
 
         public string Uptime => $"{Snapshot.Uptime.Days:D2}:{Snapshot.Uptime.Hours:D2}:{Snapshot.Uptime.Minutes:D2}:{Snapshot.Uptime.Seconds:D2}";
-
-        public string Cpu => Snapshot.CpuLimit is { } limit
-            ? $"{Snapshot.CpuPercent.ToString("F1", CultureInfo.InvariantCulture)}% of {limit.ToString("0.##", CultureInfo.InvariantCulture)} CPU"
-            : $"{Snapshot.CpuPercent.ToString("F1", CultureInfo.InvariantCulture)}%";
-
-        public string Memory => Snapshot.MemoryLimitMB is { } limit
-            ? $"{Snapshot.MemoryUsedMB:F0} of {limit:F0} MB{(Snapshot.IsContainer ? "" : " (this app)")}"
-            : $"{Snapshot.MemoryUsedMB:F0} MB";
 
         public async Task<IActionResult> OnGet()
         {

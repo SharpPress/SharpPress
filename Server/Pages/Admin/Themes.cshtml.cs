@@ -30,7 +30,21 @@ namespace SharpPress.Pages.Admin
 
         public IReadOnlyList<string> ProblemsFor(InstalledTheme theme) => _themes.ProblemsFor(theme.Id);
 
+        public SharpPress.Localization.ITranslator TranslatorFor(string themeId)
+            => HttpContext.RequestServices.GetRequiredService<ThemePages>().TranslatorFor(themeId);
+
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
+
         public bool HasScreenshot(InstalledTheme theme) => System.IO.File.Exists(Path.Combine(theme.Directory, "assets", "screenshot.png"));
+
+        public static string? IconUrl(InstalledTheme theme)
+        {
+            var icon = theme.Manifest?.Icon;
+            if (icon == null || !ThemeManifestReader.IsValidIconPath(icon) || !System.IO.File.Exists(Path.Combine(theme.Directory, icon)))
+                return null;
+
+            return $"/theme-assets/{theme.Id}/{icon}";
+        }
 
         public async Task<IActionResult> OnGetAsync()
         {
@@ -49,9 +63,9 @@ namespace SharpPress.Pages.Admin
 
             var problems = await _installer.ActivateAsync(id);
             if (problems.Count > 0)
-                TempData["FlashError"] = $"The theme was not activated: {string.Join(" ", problems)}";
+                TempData["FlashError"] = T.Get("core.admin.themes.notActivated", new { reason = string.Join(" ", problems.Select(problem => T[problem])) });
             else
-                TempData["Flash"] = $"{_themes.Find(id)?.Name ?? id} is now the active theme.";
+                TempData["Flash"] = T.Get("core.admin.themes.activated", new { name = TranslatorFor(id)[_themes.Find(id)?.Name ?? id] });
 
             return RedirectToPage();
         }
@@ -63,7 +77,7 @@ namespace SharpPress.Pages.Admin
 
             if (_themes.ProblemsFor(id).Count > 0)
             {
-                TempData["FlashError"] = "This theme has problems and cannot be previewed.";
+                TempData["FlashError"] = T["core.admin.themes.cannotPreview"];
                 return RedirectToPage();
             }
 
@@ -78,16 +92,16 @@ namespace SharpPress.Pages.Admin
 
             if (package == null || package.Length == 0 || !package.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {
-                TempData["FlashError"] = "Choose a theme .zip file to upload.";
+                TempData["FlashError"] = T["core.admin.themes.chooseZip"];
                 return RedirectToPage();
             }
 
             await using var stream = package.OpenReadStream();
             var result = await _installer.InstallAsync(stream);
             if (result.Succeeded)
-                TempData["Flash"] = $"{_themes.Find(result.ThemeId)?.Name ?? result.ThemeId} was installed. Activate it when you are ready.";
+                TempData["Flash"] = T.Get("core.admin.themes.installed", new { name = TranslatorFor(result.ThemeId!)[_themes.Find(result.ThemeId)?.Name ?? result.ThemeId!] });
             else
-                TempData["FlashError"] = $"The theme was not installed: {string.Join(" ", result.Errors.Take(5))}";
+                TempData["FlashError"] = T.Get("core.admin.themes.notInstalledReason", new { reason = string.Join(" ", result.Errors.Take(5).Select(error => T[error])) });
 
             return RedirectToPage();
         }
@@ -99,9 +113,9 @@ namespace SharpPress.Pages.Admin
 
             var problems = _installer.Delete(id);
             if (problems.Count > 0)
-                TempData["FlashError"] = string.Join(" ", problems);
+                TempData["FlashError"] = string.Join(" ", problems.Select(problem => T[problem]));
             else
-                TempData["Flash"] = "The theme was deleted.";
+                TempData["Flash"] = T["core.admin.themes.deleted"];
 
             return RedirectToPage();
         }

@@ -92,12 +92,20 @@ namespace SharpPress.Services.Themes
                 return _themes.TryGetValue(id, out var theme) ? theme : null;
         }
 
+        public Func<string, string?> PluginVersion { get; set; } = _ => null;
+
+        public IReadOnlyList<SharpPress.Services.PluginRequirement> RequirementsOf(InstalledTheme theme)
+            => SharpPress.Services.PluginDependencies.FromMap(theme.Manifest?.Requires, theme.Manifest?.Suggests);
+
+        public IReadOnlyList<SharpPress.Services.UnmetRequirement> UnmetFor(string themeId)
+            => Chain(themeId).SelectMany(theme => SharpPress.Services.PluginDependencies.Unmet(RequirementsOf(theme), PluginVersion)).ToList();
+
         public InstalledTheme Active
         {
             get
             {
                 var active = Find(ActiveId);
-                if (active is { IsValid: true })
+                if (active is { IsValid: true } && UnmetFor(active.Id).Count == 0)
                     return active;
 
                 return Find(DefaultThemeId) ?? throw new InvalidOperationException("The default theme is missing.");
@@ -146,7 +154,7 @@ namespace SharpPress.Services.Themes
         {
             var chain = new List<InstalledTheme>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var current = Find(id ?? ActiveId) ?? Active;
+            var current = id != null ? Find(id) ?? Active : Active;
 
             while (current is { IsValid: true } && seen.Add(current.Id))
             {
@@ -191,6 +199,16 @@ namespace SharpPress.Services.Themes
                 }
 
                 parentId = parent.Manifest!.Parent;
+            }
+
+            if (problems.Count == 0)
+            {
+                foreach (var unmet in UnmetFor(theme.Id))
+                {
+                    problems.Add(unmet.InstalledVersion == null
+                        ? $"Needs the plugin {unmet.Requirement.Describe()}, which is not installed or turned on."
+                        : $"Needs the plugin {unmet.Requirement.Describe()}, but version {unmet.InstalledVersion} is running.");
+                }
             }
 
             return problems;

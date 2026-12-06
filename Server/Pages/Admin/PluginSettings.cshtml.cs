@@ -57,13 +57,13 @@ namespace SharpPress.Pages
                 }
                 catch (Exception)
                 {
-                    TempData["FlashError"] = $"'{property.Name}' has an invalid value.";
+                    TempData["FlashError"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>().Get("core.admin.plugins.invalidValue", new { name = property.Name });
                     return RedirectToPage(new { name });
                 }
             }
 
             _store.Save(name, values);
-            TempData["Flash"] = "Settings saved.";
+            TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.settings.saved"];
             return RedirectToPage(new { name });
         }
 

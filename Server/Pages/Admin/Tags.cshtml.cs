@@ -41,7 +41,7 @@ namespace SharpPress.Pages
             if (!string.IsNullOrWhiteSpace(NewTag.Name))
             {
                 await _taxonomyService.CreateTagAsync(NewTag);
-                TempData["Flash"] = "Tag added.";
+                TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.tags.added"];
             }
             return RedirectToPage();
         }
@@ -53,7 +53,7 @@ namespace SharpPress.Pages
                 return RedirectToPage("/Login");
 
             await _taxonomyService.DeleteTagAsync(id);
-            TempData["Flash"] = "Tag deleted.";
+            TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.tags.deleted"];
             return RedirectToPage();
         }
     }

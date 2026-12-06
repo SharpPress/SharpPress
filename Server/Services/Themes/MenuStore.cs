@@ -57,9 +57,9 @@ namespace SharpPress.Services.Themes
             }
         }
 
-        public IReadOnlyList<string> Save(string location, IReadOnlyList<MenuRow> rows)
+        public IReadOnlyList<SharpPress.Services.Localization.LocalizedText> Save(string location, IReadOnlyList<MenuRow> rows)
         {
-            var errors = new List<string>();
+            var errors = new List<SharpPress.Services.Localization.LocalizedText>();
             var items = new List<MenuItem>();
             foreach (var row in rows.Take(MaxItems + 1))
             {
@@ -69,9 +69,9 @@ namespace SharpPress.Services.Themes
                     continue;
 
                 if (label.Length == 0 || label.Length > 100)
-                    errors.Add($"Every link needs a name of up to 100 characters ({url}).");
+                    errors.Add(new("core.admin.menus.needsName", new { url }));
                 else if (!IsSafeUrl(url) || url.Length > 500)
-                    errors.Add($"'{label}' needs an address that starts with /, #, http://, https://, mailto: or tel:.");
+                    errors.Add(new("core.admin.menus.badUrl", new { label }));
                 else if (row.IsChild && items.Count > 0)
                     items[^1].Children.Add(new MenuItem { Label = label, Url = url });
                 else
@@ -79,7 +79,7 @@ namespace SharpPress.Services.Themes
             }
 
             if (rows.Count > MaxItems)
-                errors.Add($"A menu can have at most {MaxItems} links.");
+                errors.Add(new("core.admin.menus.tooMany", new { count = MaxItems }));
 
             if (errors.Count > 0)
                 return errors;

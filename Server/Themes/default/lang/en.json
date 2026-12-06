@@ -1,0 +1,25 @@
+{
+  "theme": {
+    "home": {
+      "empty": "Nothing has been published yet.",
+      "dashboard": "Dashboard",
+      "signIn": "Sign in"
+    },
+    "post": {
+      "by": "by {author}",
+      "back": "Back to home"
+    },
+    "notFound": {
+      "title": "Page not found",
+      "text": "The page you are looking for does not exist or has moved.",
+      "home": "Go to the home page"
+    },
+    "nav": {
+      "main": "Main",
+      "footer": "Footer",
+      "languages": "Languages",
+      "skip": "Skip to content"
+    },
+    "toggle": "Light / dark"
+  }
+}

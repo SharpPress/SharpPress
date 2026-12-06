@@ -40,24 +40,14 @@ jobs:
       - name: Build
         run: dotnet build Server/SharpPress.csproj -c Release --nologo
 
-      - name: Write config
-        working-directory: Server
-        run: |
-          cat > config.json <<'EOF'
-          {
-            "SetupStep": 2,
-            "MySQL_Config": {
-              "host": "127.0.0.1",
-              "port": 3306,
-              "database_name": "sharppress",
-              "database_username": "root",
-              "database_password": "root"
-            }
-          }
-          EOF
-
       - name: Start server
         working-directory: Server
+        env:
+          SHARPPRESS_DB_HOST: 127.0.0.1
+          SHARPPRESS_DB_PORT: 3306
+          SHARPPRESS_DB_NAME: sharppress
+          SHARPPRESS_DB_USER: root
+          SHARPPRESS_DB_PASSWORD: root
         run: |
           HTTP_PORT=8080 nohup dotnet bin/Release/net8.0/SharpPress.dll > server.log 2>&1 &
           echo $! > server.pid

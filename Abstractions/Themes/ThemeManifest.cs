@@ -75,11 +75,20 @@ namespace SharpPress.Themes
         [JsonPropertyName("description")]
         public string? Description { get; set; }
 
+        [JsonPropertyName("icon")]
+        public string? Icon { get; set; }
+
         [JsonPropertyName("minHostVersion")]
         public string? MinHostVersion { get; set; }
 
         [JsonPropertyName("parent")]
         public string? Parent { get; set; }
+
+        [JsonPropertyName("requires")]
+        public Dictionary<string, string> Requires { get; set; } = new();
+
+        [JsonPropertyName("suggests")]
+        public Dictionary<string, string> Suggests { get; set; } = new();
 
         [JsonPropertyName("regions")]
         public List<string> Regions { get; set; } = new();

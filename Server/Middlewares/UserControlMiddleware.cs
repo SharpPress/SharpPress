@@ -7,8 +7,7 @@ namespace SharpPress.Middlewares
 {
     public class UserControlMiddleware
     {
-        private readonly string _bannedPage = "";
-        private readonly string _maintenancePage = "";
+        private readonly string _supportEmail;
 
         private readonly IAuthenticationService _authService;
         private readonly RequestDelegate _next;
@@ -22,12 +21,10 @@ namespace SharpPress.Middlewares
             _authService = authenticationService;
 
             var domain = config.PanelDomain.Replace("https://", "").Replace("http://", "").TrimEnd('/');
-            var supportEmail = config.SiteSettings?.General?.AdminEmail ?? $"support@{domain}";
-            _bannedPage = StatusPages.Banned(supportEmail);
-            _maintenancePage = StatusPages.Maintenance(supportEmail);
+            _supportEmail = config.SiteSettings?.General?.AdminEmail ?? $"support@{domain}";
         }
 
-        public async Task InvokeAsync(HttpContext context, FeatherDatabase database, ServerConfig config, IUserService userService)
+        public async Task InvokeAsync(HttpContext context, FeatherDatabase database, ServerConfig config, IUserService userService, SharpPress.Localization.ITranslator translator)
         {
             _isMaintenanceMode = config.SiteSettings?.Advanced?.MaintenanceMode ?? false;
             var user = await userService.GetUserAsync(context.User);
@@ -41,7 +38,7 @@ namespace SharpPress.Middlewares
                 {
                     context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
                     context.Response.ContentType = "text/html; charset=utf-8";
-                    await context.Response.WriteAsync(_maintenancePage);
+                    await context.Response.WriteAsync(StatusPages.Maintenance(translator, _supportEmail));
                     return;
                 }
             }
@@ -61,7 +58,7 @@ namespace SharpPress.Middlewares
                 {
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
                     context.Response.ContentType = "text/html; charset=utf-8";
-                    await context.Response.WriteAsync(_bannedPage);
+                    await context.Response.WriteAsync(StatusPages.Banned(translator, _supportEmail));
                     return;
                 }
 

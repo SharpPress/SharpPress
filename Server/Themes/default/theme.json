@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "author": "SharpPress",
   "description": "A clean, readable theme with a header, an optional sidebar and a footer.",
+  "icon": "assets/icon.svg",
   "regions": [ "header", "sidebar", "footer" ],
   "menus": [ "primary", "footer" ],
   "layouts": [ "default", "full-width" ],

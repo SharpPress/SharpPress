@@ -526,6 +526,22 @@ legend {
     max-width: 760px;
 }
 
+.language-links {
+    display: flex;
+    gap: var(--space-3);
+    margin-inline-start: auto;
+}
+
+.language-links a {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.language-links a[aria-current="true"] {
+    color: var(--text-strong);
+    font-weight: 600;
+}
+
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -921,6 +937,49 @@ legend {
 
 .store-card .actions {
     margin-top: auto;
+}
+
+.plugin-deps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+}
+
+.store-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.store-head .card-title {
+    margin: 0;
+}
+
+.store-icon {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius);
+    object-fit: cover;
+    background: var(--surface-alt);
+}
+
+.store-icon-letter {
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+    font-size: 1.25rem;
+    color: var(--accent);
+}
+
+.theme-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius);
+    object-fit: cover;
+    background: var(--surface-alt);
 }
 
 .section-nav {

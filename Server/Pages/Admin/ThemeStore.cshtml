@@ -1,0 +1,100 @@
+@page "/admin/appearance/themes/store"
+@using SharpPress.Services.Themes
+@model SharpPress.Pages.Admin.ThemeStoreModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = T["core.admin.themeStore.title"];
+}
+
+<header class="page-header">
+    <h1>@T["core.admin.themeStore.title"]</h1>
+    <a href="/admin/appearance/themes" class="btn">@T["core.admin.themeStore.back"]</a>
+</header>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@Model.ErrorMessage</p>
+        <a href="/admin/appearance/themes/store">@T["core.admin.store.reload"]</a>
+    </div>
+}
+else if (Model.Themes.Count == 0)
+{
+    <div class="empty">
+        <p>@T["core.admin.themeStore.empty"]</p>
+    </div>
+}
+else
+{
+    <ul class="theme-grid">
+        @foreach (var theme in Model.Themes)
+        {
+            var state = Model.StateOf(theme);
+
+            <li class="card theme-card">
+                @if (ThemeStore.IsHttps(theme.Screenshot))
+                {
+                    <img src="@theme.Screenshot" alt="" class="theme-shot" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                }
+                else
+                {
+                    <div class="theme-shot theme-shot-empty" aria-hidden="true">@theme.Name</div>
+                }
+
+                <div class="theme-info">
+                    <h2>
+                        @if (ThemeStore.IsHttps(theme.Icon))
+                        {
+                            <img class="theme-icon" src="@theme.Icon" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                        }
+                        else
+                        {
+                            <span class="theme-icon store-icon-letter" aria-hidden="true">@theme.Name[..1].ToUpperInvariant()</span>
+                        }
+                        @theme.Name
+                    </h2>
+                    <p class="field-help">@T.Get("core.admin.store.byline", new { version = theme.Version, author = theme.Author })</p>
+                    <p dir="auto">@theme.Description</p>
+                    @if (theme.Requires.Count > 0)
+                    {
+                        <p class="plugin-deps">
+                            <span class="field-help">@T["core.admin.plugins.needs"]</span>
+                            @foreach (var requirement in theme.Requires)
+                            {
+                                <span class="badge @(Model.HasPlugin(requirement.Key, requirement.Value) ? "badge-success" : "badge-warning")" dir="ltr">@requirement.Key@(string.IsNullOrWhiteSpace(requirement.Value) || requirement.Value == "*" ? "" : " " + requirement.Value + "+")</span>
+                            }
+                        </p>
+                    }
+                </div>
+
+                <div class="theme-actions">
+                    @switch (state)
+                    {
+                        case StoreThemeState.Incompatible:
+                            <span class="badge badge-warning">@T.Get("core.admin.store.needs", new { version = theme.MinVersion })</span>
+                            break;
+                        case StoreThemeState.Installed:
+                            <span class="badge badge-success">@T["core.admin.store.installed"]</span>
+                            break;
+                        default:
+                            <form method="post" asp-page-handler="Install" data-busy="@T["core.admin.store.installing"]">
+                                <input type="hidden" name="id" value="@theme.Id" />
+                                <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.store.installNamed", new { name = theme.Name })">@(state == StoreThemeState.UpdateAvailable ? T["core.admin.themeStore.update"] : T["core.admin.store.install"])</button>
+                            </form>
+                            break;
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@section Scripts {
+<script>
+    document.querySelectorAll("form[data-busy]").forEach(form => form.addEventListener("submit", () => {
+        const button = form.querySelector("button");
+        button.textContent = form.dataset.busy;
+        button.disabled = true;
+    }));
+</script>
+}

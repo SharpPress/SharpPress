@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using SharpPress.Helpers;
 using SharpPress.Models;
+using SharpPress.Services.Localization;
 
 namespace SharpPress.Services.Themes
 {
@@ -92,20 +93,20 @@ namespace SharpPress.Services.Themes
             yield return new WidgetType
             {
                 Id = "text",
-                Name = "Text",
-                Fields = new[] { new WidgetField("text", "Text", WidgetFieldType.Textarea) },
+                Name = "core.widgets.text.name",
+                Fields = new[] { new WidgetField("text", "core.widgets.text.text", WidgetFieldType.Textarea) },
                 Render = context => Task.FromResult(Paragraphs(context.Get("text")))
             };
 
             yield return new WidgetType
             {
                 Id = "image",
-                Name = "Image",
+                Name = "core.widgets.image.name",
                 Fields = new[]
                 {
-                    new WidgetField("src", "Image address", WidgetFieldType.Url),
-                    new WidgetField("alt", "Description for screen readers", WidgetFieldType.Text),
-                    new WidgetField("link", "Link to (optional)", WidgetFieldType.Url)
+                    new WidgetField("src", "core.widgets.image.src", WidgetFieldType.Url),
+                    new WidgetField("alt", "core.widgets.image.alt", WidgetFieldType.Text),
+                    new WidgetField("link", "core.widgets.image.link", WidgetFieldType.Url)
                 },
                 Render = context =>
                 {
@@ -122,8 +123,8 @@ namespace SharpPress.Services.Themes
             yield return new WidgetType
             {
                 Id = "menu",
-                Name = "Menu",
-                Fields = new[] { new WidgetField("location", "Menu", WidgetFieldType.Text, "footer") },
+                Name = "core.widgets.menu.name",
+                Fields = new[] { new WidgetField("location", "core.widgets.menu.location", WidgetFieldType.Text, "footer") },
                 Render = context =>
                 {
                     var items = context.View.Menu(context.Get("location"));
@@ -140,8 +141,8 @@ namespace SharpPress.Services.Themes
             yield return new WidgetType
             {
                 Id = "recent-posts",
-                Name = "Recent posts",
-                Fields = new[] { new WidgetField("count", "How many", WidgetFieldType.Number, "5") },
+                Name = "core.widgets.recent.name",
+                Fields = new[] { new WidgetField("count", "core.widgets.recent.count", WidgetFieldType.Number, "5") },
                 Render = async context =>
                 {
                     var count = int.TryParse(context.Get("count"), out var parsed) ? Math.Clamp(parsed, 1, 20) : 5;
@@ -189,32 +190,32 @@ namespace SharpPress.Services.Themes
             }
         }
 
-        public string? Add(string region, string type)
+        public LocalizedText? Add(string region, string type, string? title = null)
         {
             if (_registry.Find(type) is not { } widgetType)
-                return "That widget type is not available.";
+                return new("core.admin.widgets.typeMissing");
 
             return Change(region, widgets =>
             {
                 if (widgets.Count >= MaxPerRegion)
-                    return $"A region can hold at most {MaxPerRegion} widgets.";
+                    return new LocalizedText("core.admin.widgets.tooMany", new { count = MaxPerRegion });
 
                 widgets.Add(new WidgetInstance
                 {
                     Type = widgetType.Id,
-                    Title = widgetType.Name,
+                    Title = title ?? widgetType.Name,
                     Settings = widgetType.Fields.ToDictionary(field => field.Key, field => field.Default)
                 });
                 return null;
             });
         }
 
-        public string? Update(string region, string id, string title, IReadOnlyDictionary<string, string> settings)
+        public LocalizedText? Update(string region, string id, string title, IReadOnlyDictionary<string, string> settings)
             => Change(region, widgets =>
             {
                 var widget = widgets.FirstOrDefault(item => item.Id == id);
                 if (widget == null)
-                    return "That widget no longer exists.";
+                    return new LocalizedText("core.admin.widgets.gone");
 
                 var type = _registry.Find(widget.Type);
                 widget.Title = title.Trim().Length > 100 ? title.Trim()[..100] : title.Trim();
@@ -222,16 +223,16 @@ namespace SharpPress.Services.Themes
                 {
                     var value = settings.TryGetValue(field.Key, out var submitted) ? submitted.Trim() : string.Empty;
                     if (field.Type == WidgetFieldType.Url && value.Length > 0 && !MenuStore.IsSafeUrl(value))
-                        return $"'{field.Label}' must start with /, #, http:// or https://.";
-                    if (field.Type == WidgetFieldType.Number && value.Length > 0 && !double.TryParse(value, out _))
-                        return $"'{field.Label}' must be a number.";
+                        return new LocalizedText("core.admin.widgets.badUrl", new { field = field.Label });
+                    if (field.Type == WidgetFieldType.Number && value.Length > 0 && !double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
+                        return new LocalizedText("core.admin.widgets.notNumber", new { field = field.Label });
                     widget.Settings[field.Key] = value.Length > 10000 ? value[..10000] : value;
                 }
 
                 return null;
             });
 
-        public string? Move(string region, string id, int offset)
+        public LocalizedText? Move(string region, string id, int offset)
             => Change(region, widgets =>
             {
                 var index = widgets.FindIndex(item => item.Id == id);
@@ -243,14 +244,14 @@ namespace SharpPress.Services.Themes
                 return null;
             });
 
-        public string? Remove(string region, string id)
+        public LocalizedText? Remove(string region, string id)
             => Change(region, widgets =>
             {
                 widgets.RemoveAll(item => item.Id == id);
                 return null;
             });
 
-        private string? Change(string region, Func<List<WidgetInstance>, string?> change)
+        private LocalizedText? Change(string region, Func<List<WidgetInstance>, LocalizedText?> change)
         {
             lock (_gate)
             {

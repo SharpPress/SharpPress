@@ -3,7 +3,7 @@
 
 @{
     Layout = "_AdminLayout";
-    var heading = Model.Post.Id == 0 ? "New post" : "Edit post";
+    var heading = Model.Post.Id == 0 ? T["core.admin.posts.new"] : T["core.admin.posts.edit"];
     ViewData["Title"] = heading;
     var errors = ViewData.ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(m => !string.IsNullOrEmpty(m)).ToList();
 }
@@ -16,10 +16,10 @@
     @if (errors.Any())
     {
         <div class="alert alert-danger" role="alert">
-            <p>The post was not saved.</p>
+            <p>@T["core.admin.posts.notSaved"]</p>
             @foreach (var error in errors)
             {
-                <p>@error</p>
+                <p dir="auto">@error</p>
             }
         </div>
     }
@@ -28,97 +28,97 @@
         <input type="hidden" asp-for="Post.Id" />
 
         <div class="field">
-            <label for="post-title">Title</label>
-            <input asp-for="Post.Title" id="post-title" required />
+            <label for="post-title">@T["core.admin.posts.title"]</label>
+            <input asp-for="Post.Title" id="post-title" required dir="auto" />
         </div>
 
         <div class="field">
-            <label for="post-slug">Web address</label>
-            <input asp-for="Post.Slug" id="post-slug" />
-            <p class="field-help">Filled in from the title. Leave empty to create it automatically.</p>
+            <label for="post-slug">@T["core.admin.posts.slug"]</label>
+            <input asp-for="Post.Slug" id="post-slug" dir="auto" />
+            <p class="field-help">@T["core.admin.posts.slugHelp"]</p>
         </div>
 
         <div class="field-row">
             <div class="field">
-                <label for="post-type">Type</label>
+                <label for="post-type">@T["core.admin.posts.type"]</label>
                 <select name="Post.Type" id="post-type">
                     @foreach (PostType type in Enum.GetValues(typeof(PostType)))
                     {
-                        <!option value="@((int)type)" selected="@(Model.Post.Type == type)">@type</!option>
+                        <!option value="@((int)type)" selected="@(Model.Post.Type == type)">@T["core.admin.postType." + type]</!option>
                     }
                 </select>
             </div>
             <div class="field">
-                <label for="Post_Status">Status</label>
+                <label for="Post_Status">@T["core.admin.posts.status"]</label>
                 <select name="Post.Status" id="Post_Status">
                     @foreach (PostStatus status in Enum.GetValues(typeof(PostStatus)))
                     {
-                        <!option value="@((int)status)" selected="@(Model.Post.Status == status)">@status</!option>
+                        <!option value="@((int)status)" selected="@(Model.Post.Status == status)">@T["core.admin.postStatus." + status]</!option>
                     }
                 </select>
             </div>
         </div>
 
         <div class="field" id="scheduled-group" hidden="@(Model.Post.Status != PostStatus.Scheduled)">
-            <label for="post-scheduled">Publish on</label>
-            <input id="post-scheduled" name="Post.ScheduledAt" type="datetime-local" value="@(Model.Post.ScheduledAt?.ToString("yyyy-MM-ddTHH:mm"))" />
+            <label for="post-scheduled">@T["core.admin.posts.publishOn"]</label>
+            <input id="post-scheduled" name="Post.ScheduledAt" type="datetime-local" value="@(Model.Post.ScheduledAt?.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture))" />
         </div>
 
         <div class="field">
-            <label for="post-excerpt">Short summary</label>
-            <textarea asp-for="Post.Excerpt" id="post-excerpt" rows="3"></textarea>
+            <label for="post-excerpt">@T["core.admin.posts.excerpt"]</label>
+            <textarea asp-for="Post.Excerpt" id="post-excerpt" rows="3" dir="auto"></textarea>
         </div>
 
         <div class="field">
-            <span id="content-label">Content</span>
-            <div class="editor-toolbar" role="toolbar" aria-label="Formatting">
-                <button type="button" class="btn" data-command="bold">Bold</button>
-                <button type="button" class="btn" data-command="italic">Italic</button>
-                <button type="button" class="btn" data-command="underline">Underline</button>
-                <button type="button" class="btn" data-command="formatBlock" data-value="H2">Heading</button>
-                <button type="button" class="btn" data-command="formatBlock" data-value="H3">Subheading</button>
-                <button type="button" class="btn" data-command="formatBlock" data-value="P">Paragraph</button>
-                <button type="button" class="btn" data-command="insertUnorderedList">Bullets</button>
-                <button type="button" class="btn" data-command="insertOrderedList">Numbers</button>
-                <button type="button" class="btn" data-command="formatBlock" data-value="BLOCKQUOTE">Quote</button>
-                <button type="button" class="btn" id="insert-link">Link</button>
-                <button type="button" class="btn" id="open-media">Image</button>
+            <span id="content-label">@T["core.admin.posts.content"]</span>
+            <div class="editor-toolbar" role="toolbar" aria-label="@T["core.admin.editor.formatting"]">
+                <button type="button" class="btn" data-command="bold">@T["core.admin.editor.bold"]</button>
+                <button type="button" class="btn" data-command="italic">@T["core.admin.editor.italic"]</button>
+                <button type="button" class="btn" data-command="underline">@T["core.admin.editor.underline"]</button>
+                <button type="button" class="btn" data-command="formatBlock" data-value="H2">@T["core.admin.editor.heading"]</button>
+                <button type="button" class="btn" data-command="formatBlock" data-value="H3">@T["core.admin.editor.subheading"]</button>
+                <button type="button" class="btn" data-command="formatBlock" data-value="P">@T["core.admin.editor.paragraph"]</button>
+                <button type="button" class="btn" data-command="insertUnorderedList">@T["core.admin.editor.bullets"]</button>
+                <button type="button" class="btn" data-command="insertOrderedList">@T["core.admin.editor.numbers"]</button>
+                <button type="button" class="btn" data-command="formatBlock" data-value="BLOCKQUOTE">@T["core.admin.editor.quote"]</button>
+                <button type="button" class="btn" id="insert-link" data-prompt="@T["core.admin.editor.linkPrompt"]">@T["core.admin.editor.link"]</button>
+                <button type="button" class="btn" id="open-media">@T["core.admin.editor.image"]</button>
             </div>
-            <div class="editor-area" id="editor-content" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="content-label">@Html.Raw(Model.Post.Content)</div>
+            <div class="editor-area" id="editor-content" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="content-label" dir="auto">@Html.Raw(Model.Post.Content)</div>
             <input type="hidden" asp-for="Post.Content" id="post-content-hidden" />
         </div>
 
         <div class="field">
-            <label for="post-image">Featured image address</label>
-            <input asp-for="Post.FeaturedImage" id="post-image" />
+            <label for="post-image">@T["core.admin.posts.image"]</label>
+            <input asp-for="Post.FeaturedImage" id="post-image" dir="ltr" />
         </div>
 
         @if (Model.Layouts.Count > 1)
         {
             Model.Meta.TryGetValue(SharpPress.Services.Themes.ThemePages.LayoutMetaKey, out var chosenLayout);
             <div class="field">
-                <label for="post-layout">Layout</label>
+                <label for="post-layout">@T["core.admin.posts.layout"]</label>
                 <select id="post-layout" name="Meta[@SharpPress.Services.Themes.ThemePages.LayoutMetaKey]">
-                    <option value="">Theme default</option>
+                    <option value="">@T["core.admin.posts.layoutDefault"]</option>
                     @foreach (var layout in Model.Layouts)
                     {
                         <option value="@layout" selected="@(layout == chosenLayout)">@SharpPress.Services.Themes.ThemeManager.LayoutLabel(layout)</option>
                     }
                 </select>
-                <p class="field-help">Layouts come from the active theme.</p>
+                <p class="field-help">@T["core.admin.posts.layoutHelp"]</p>
             </div>
         }
 
         @if (Model.AllCategories.Any())
         {
             <fieldset class="field">
-                <legend>Categories</legend>
+                <legend>@T["core.admin.nav.categories"]</legend>
                 <div class="checks">
                     @foreach (var category in Model.AllCategories)
                     {
                         <label class="check">
                             <input type="checkbox" name="SelectedCategoryIds" value="@category.Id" checked="@Model.SelectedCategoryIds.Contains(category.Id)" />
-                            @category.Name
+                            <span dir="auto">@category.Name</span>
                         </label>
                     }
                 </div>
@@ -128,13 +128,13 @@
         @if (Model.AllTags.Any())
         {
             <fieldset class="field">
-                <legend>Tags</legend>
+                <legend>@T["core.admin.nav.tags"]</legend>
                 <div class="checks">
                     @foreach (var tag in Model.AllTags)
                     {
                         <label class="check">
                             <input type="checkbox" name="SelectedTagIds" value="@tag.Id" checked="@Model.SelectedTagIds.Contains(tag.Id)" />
-                            @tag.Name
+                            <span dir="auto">@tag.Name</span>
                         </label>
                     }
                 </div>
@@ -151,51 +151,51 @@
                 {
                     <label class="check">
                         <input type="checkbox" name="Meta[@field.Key]" value="true" checked="@(metaValue == "true")" />
-                        @field.Label
+                        @T[field.Label]
                     </label>
                 }
                 else if (field.Type == SharpPress.Services.MetaFieldType.TextArea)
                 {
-                    <label for="@fieldId">@field.Label</label>
-                    <textarea id="@fieldId" name="Meta[@field.Key]">@metaValue</textarea>
+                    <label for="@fieldId">@T[field.Label]</label>
+                    <textarea id="@fieldId" name="Meta[@field.Key]" dir="auto">@metaValue</textarea>
                 }
                 else
                 {
-                    <label for="@fieldId">@field.Label</label>
-                    <input id="@fieldId" type="@(field.Type == SharpPress.Services.MetaFieldType.Number ? "number" : field.Type == SharpPress.Services.MetaFieldType.Url ? "url" : "text")" name="Meta[@field.Key]" value="@metaValue" />
+                    <label for="@fieldId">@T[field.Label]</label>
+                    <input id="@fieldId" type="@(field.Type == SharpPress.Services.MetaFieldType.Number ? "number" : field.Type == SharpPress.Services.MetaFieldType.Url ? "url" : "text")" name="Meta[@field.Key]" value="@metaValue" dir="auto" />
                 }
                 @if (!string.IsNullOrEmpty(field.Description))
                 {
-                    <p class="field-help">@field.Description</p>
+                    <p class="field-help">@T[field.Description]</p>
                 }
             </div>
         }
 
         <div class="actions">
-            <button type="submit" class="btn btn-primary">Save</button>
-            <a href="/admin/posts" class="btn">Cancel</a>
+            <button type="submit" class="btn btn-primary">@T["core.admin.common.save"]</button>
+            <a href="/admin/posts" class="btn">@T["core.admin.confirm.cancel"]</a>
         </div>
     </form>
 </div>
 
 <dialog class="dialog dialog-wide" id="media-dialog" aria-labelledby="media-title">
-    <h2 id="media-title">Choose an image</h2>
+    <h2 id="media-title">@T["core.admin.editor.chooseImage"]</h2>
     <div class="media-grid">
         @foreach (var media in Model.MediaItems.Where(m => m.MediaType == "image"))
         {
             var preview = string.IsNullOrEmpty(media.ThumbnailPath) ? "/media/" + media.FilePath : "/media/thumbnails/" + media.ThumbnailPath;
             <button type="button" class="media-tile" data-url="/media/@media.FilePath" data-alt="@media.AltText">
                 <img src="@preview" alt="@media.AltText" />
-                <span>@media.FileName</span>
+                <span dir="auto">@media.FileName</span>
             </button>
         }
     </div>
     @if (!Model.MediaItems.Any(m => m.MediaType == "image"))
     {
-        <p class="field-help">No images yet. Upload one on the Media page first.</p>
+        <p class="field-help">@T["core.admin.editor.noImages"]</p>
     }
     <form method="dialog" class="actions">
-        <button class="btn">Close</button>
+        <button class="btn">@T["core.admin.common.close"]</button>
     </form>
 </dialog>
 
@@ -208,6 +208,7 @@
         const slug = document.getElementById("post-slug");
         const status = document.getElementById("Post_Status");
         const media = document.getElementById("media-dialog");
+        const linkButton = document.getElementById("insert-link");
         let slugFollowsTitle = !slug.value;
         let range = null;
 
@@ -229,8 +230,8 @@
             document.execCommand(button.dataset.command, false, button.dataset.value ?? null);
         }));
 
-        document.getElementById("insert-link").addEventListener("click", () => {
-            const url = prompt("Link address");
+        linkButton.addEventListener("click", () => {
+            const url = prompt(linkButton.dataset.prompt);
             if (!url) return;
             restore();
             document.execCommand("createLink", false, url);
@@ -256,7 +257,7 @@
         title.addEventListener("input", () => {
             if (!slugFollowsTitle) return;
             slug.value = title.value.toLowerCase()
-                .replace(/[^a-z0-9\s-]/g, "")
+                .replace(/[^\p{L}\p{N}\s-]/gu, "")
                 .replace(/[\s-]+/g, "-")
                 .replace(/^-+|-+$/g, "");
         });

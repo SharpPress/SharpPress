@@ -20,6 +20,7 @@
 		<ProjectReference Include="..\..\Server\SharpPress.csproj" />
 		<ProjectReference Include="..\..\Abstractions\SharpPress.Abstractions.csproj" />
 		<ProjectReference Include="..\..\Samples\SamplePlugin\SamplePlugin.csproj" />
+		<ProjectReference Include="..\..\Samples\SampleAddon\SampleAddon.csproj" />
 	</ItemGroup>
 
 </Project>

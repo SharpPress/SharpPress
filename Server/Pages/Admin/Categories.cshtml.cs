@@ -43,7 +43,7 @@ namespace SharpPress.Pages
             if (!string.IsNullOrWhiteSpace(NewCategory.Name))
             {
                 await _taxonomyService.CreateCategoryAsync(NewCategory);
-                TempData["Flash"] = "Category added.";
+                TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.categories.added"];
             }
             return RedirectToPage();
         }
@@ -55,7 +55,7 @@ namespace SharpPress.Pages
                 return RedirectToPage("/Login");
 
             await _taxonomyService.DeleteCategoryAsync(id);
-            TempData["Flash"] = "Category deleted.";
+            TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.categories.deleted"];
             return RedirectToPage();
         }
     }

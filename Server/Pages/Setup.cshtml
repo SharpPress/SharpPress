@@ -2,106 +2,106 @@
 @model SharpPress.Pages.SetupModel
 @{
     Layout = "_PlainLayout";
-    ViewData["Title"] = "Setup";
+    ViewData["Title"] = T["core.setup.title"];
 
     var heading = Model.Step switch
     {
-        1 => "Connect the database",
-        2 => "Create your account",
-        _ => "Finish your site"
+        1 => T["core.setup.step1.heading"],
+        2 => T["core.setup.step2.heading"],
+        _ => T["core.setup.step3.heading"]
     };
 }
 
 <div class="card narrow">
-    <p class="steps">Step @Model.Step of 3</p>
+    <p class="steps">@T.Get("core.setup.progress", new { step = Model.Step, total = 3 })</p>
     <h1>@heading</h1>
 
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
-        <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+        <div class="alert alert-danger" role="alert" dir="auto">@Model.ErrorMessage</div>
     }
 
     @if (Model.Step == 1)
     {
         <form method="post" asp-page-handler="Step1">
             <div class="field">
-                <label asp-for="Step1.Host">Database server</label>
-                <input asp-for="Step1.Host" required />
+                <label asp-for="Step1.Host">@T["core.setup.step1.host"]</label>
+                <input asp-for="Step1.Host" required dir="ltr" />
                 <span asp-validation-for="Step1.Host" class="error-text"></span>
             </div>
             <div class="field">
-                <label asp-for="Step1.Port">Port</label>
-                <input asp-for="Step1.Port" required />
+                <label asp-for="Step1.Port">@T["core.setup.step1.port"]</label>
+                <input asp-for="Step1.Port" required dir="ltr" />
                 <span asp-validation-for="Step1.Port" class="error-text"></span>
             </div>
             <div class="field">
-                <label asp-for="Step1.Database">Database name</label>
-                <input asp-for="Step1.Database" required />
+                <label asp-for="Step1.Database">@T["core.setup.step1.database"]</label>
+                <input asp-for="Step1.Database" required dir="ltr" />
                 <span asp-validation-for="Step1.Database" class="error-text"></span>
-                <p class="field-help">Created automatically if it does not exist.</p>
+                <p class="field-help">@T["core.setup.step1.databaseHelp"]</p>
             </div>
             <div class="field">
-                <label asp-for="Step1.Username">Database user</label>
-                <input asp-for="Step1.Username" required autocomplete="off" />
+                <label asp-for="Step1.Username">@T["core.setup.step1.user"]</label>
+                <input asp-for="Step1.Username" required autocomplete="off" dir="ltr" />
                 <span asp-validation-for="Step1.Username" class="error-text"></span>
             </div>
             <div class="field">
-                <label asp-for="Step1.Password">Database password</label>
+                <label asp-for="Step1.Password">@T["core.setup.step1.password"]</label>
                 <input asp-for="Step1.Password" type="password" autocomplete="new-password" />
                 <span asp-validation-for="Step1.Password" class="error-text"></span>
             </div>
-            <button type="submit" class="btn btn-primary btn-block">Connect and continue</button>
+            <button type="submit" class="btn btn-primary btn-block">@T["core.setup.step1.submit"]</button>
         </form>
     }
     else if (Model.Step == 2)
     {
         <form method="post" asp-page-handler="Step2">
             <div class="field">
-                <label asp-for="Step2.SiteName">Site name</label>
-                <input asp-for="Step2.SiteName" required />
+                <label asp-for="Step2.SiteName">@T["core.setup.step2.siteName"]</label>
+                <input asp-for="Step2.SiteName" required dir="auto" />
                 <span asp-validation-for="Step2.SiteName" class="error-text"></span>
             </div>
             <div class="field">
-                <label asp-for="Step2.SiteDescription">Site description (optional)</label>
-                <textarea asp-for="Step2.SiteDescription" rows="2"></textarea>
+                <label asp-for="Step2.SiteDescription">@T["core.setup.step2.siteDescription"]</label>
+                <textarea asp-for="Step2.SiteDescription" rows="2" dir="auto"></textarea>
                 <span asp-validation-for="Step2.SiteDescription" class="error-text"></span>
             </div>
             <div class="field">
-                <label asp-for="Step2.Username">Your username</label>
-                <input asp-for="Step2.Username" required autocomplete="username" />
+                <label asp-for="Step2.Username">@T["core.setup.step2.username"]</label>
+                <input asp-for="Step2.Username" required autocomplete="username" dir="auto" />
                 <span asp-validation-for="Step2.Username" class="error-text"></span>
             </div>
             <div class="field">
-                <label asp-for="Step2.Email">Your email</label>
-                <input asp-for="Step2.Email" required autocomplete="email" />
+                <label asp-for="Step2.Email">@T["core.setup.step2.email"]</label>
+                <input asp-for="Step2.Email" required autocomplete="email" dir="ltr" />
                 <span asp-validation-for="Step2.Email" class="error-text"></span>
             </div>
             <div class="field">
-                <label asp-for="Step2.Password">Password</label>
+                <label asp-for="Step2.Password">@T["core.auth.password"]</label>
                 <input asp-for="Step2.Password" required autocomplete="new-password" />
                 <span asp-validation-for="Step2.Password" class="error-text"></span>
-                <p class="field-help">At least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.</p>
+                <p class="field-help">@T["core.setup.step2.passwordHelp"]</p>
             </div>
             <div class="field">
-                <label asp-for="Step2.ConfirmPassword">Repeat password</label>
+                <label asp-for="Step2.ConfirmPassword">@T["core.auth.repeatPassword"]</label>
                 <input asp-for="Step2.ConfirmPassword" required autocomplete="new-password" />
                 <span asp-validation-for="Step2.ConfirmPassword" class="error-text"></span>
-                <label class="check"><input type="checkbox" data-show-password="Step2_Password Step2_ConfirmPassword" /> Show passwords</label>
+                <label class="check"><input type="checkbox" data-show-password="Step2_Password Step2_ConfirmPassword" /> @T["core.auth.showPasswords"]</label>
             </div>
-            <button type="submit" class="btn btn-primary btn-block">Create account and continue</button>
+            <button type="submit" class="btn btn-primary btn-block">@T["core.setup.step2.submit"]</button>
         </form>
     }
     else
     {
         <form method="post" asp-page-handler="Step3">
             <div class="field">
-                <label asp-for="Step3.SiteUrl">Site address</label>
-                <input asp-for="Step3.SiteUrl" placeholder="https://example.com" required />
+                <label asp-for="Step3.SiteUrl">@T["core.setup.step3.siteUrl"]</label>
+                <input asp-for="Step3.SiteUrl" placeholder="https://example.com" required dir="ltr" />
                 <span asp-validation-for="Step3.SiteUrl" class="error-text"></span>
-                <p class="field-help">Used for links in feeds, the sitemap and emails.</p>
+                <p class="field-help">@T["core.setup.step3.siteUrlHelp"]</p>
             </div>
             <div class="field">
-                <label asp-for="Step3.Timezone">Time zone</label>
+                <label asp-for="Step3.Timezone">@T["core.setup.step3.timezone"]</label>
                 <select asp-for="Step3.Timezone">
                     <option value="UTC">UTC</option>
                     <option value="EST">EST</option>
@@ -109,10 +109,10 @@
                 </select>
             </div>
             <div class="field">
-                <label class="check"><input type="checkbox" asp-for="Step3.AllowRegistration" /> Let visitors create accounts</label>
-                <label class="check"><input type="checkbox" asp-for="Step3.ForceHttps" /> Always use HTTPS</label>
+                <label class="check"><input type="checkbox" asp-for="Step3.AllowRegistration" /> @T["core.setup.step3.allowRegistration"]</label>
+                <label class="check"><input type="checkbox" asp-for="Step3.ForceHttps" /> @T["core.setup.step3.forceHttps"]</label>
             </div>
-            <button type="submit" class="btn btn-primary btn-block">Finish setup</button>
+            <button type="submit" class="btn btn-primary btn-block">@T["core.setup.step3.submit"]</button>
         </form>
     }
 </div>

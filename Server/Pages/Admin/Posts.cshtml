@@ -3,19 +3,19 @@
 
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Posts";
+    ViewData["Title"] = T["core.admin.nav.posts"];
 }
 
 <header class="page-header">
-    <h1>Posts</h1>
-    <a href="/admin/posts/0/edit" class="btn btn-primary">New post</a>
+    <h1>@T["core.admin.nav.posts"]</h1>
+    <a href="/admin/posts/0/edit" class="btn btn-primary">@T["core.admin.posts.new"]</a>
 </header>
 
 @if (!Model.Posts.Any())
 {
     <div class="empty">
-        <p>No posts yet. Write your first post to see it here.</p>
-        <a href="/admin/posts/0/edit" class="btn">Write a post</a>
+        <p>@T["core.admin.posts.empty"]</p>
+        <a href="/admin/posts/0/edit" class="btn">@T["core.admin.posts.write"]</a>
     </div>
 }
 else
@@ -24,12 +24,12 @@ else
         <table class="table-stack">
             <thead>
                 <tr>
-                    <th>Title</th>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th>Author</th>
-                    <th>Last changed</th>
-                    <th>Actions</th>
+                    <th>@T["core.admin.posts.title"]</th>
+                    <th>@T["core.admin.posts.type"]</th>
+                    <th>@T["core.admin.posts.status"]</th>
+                    <th>@T["core.admin.posts.author"]</th>
+                    <th>@T["core.admin.posts.changed"]</th>
+                    <th>@T["core.admin.common.actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -42,19 +42,19 @@ else
                         PostStatus.Scheduled => "badge-primary",
                         _ => ""
                     };
-                    var name = string.IsNullOrWhiteSpace(post.Title) ? "Untitled" : post.Title;
+                    var name = string.IsNullOrWhiteSpace(post.Title) ? T["core.admin.posts.untitled"] : post.Title;
 
                     <tr>
-                        <td class="cell-title">@name</td>
-                        <td data-label="Type">@post.Type</td>
-                        <td data-label="Status"><span class="badge @statusClass">@post.Status</span></td>
-                        <td data-label="Author" class="cell-muted">@post.AuthorUsername</td>
-                        <td data-label="Last changed" class="cell-muted">@post.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="cell-title" dir="auto">@name</td>
+                        <td data-label="@T["core.admin.posts.type"]">@T["core.admin.postType." + post.Type]</td>
+                        <td data-label="@T["core.admin.posts.status"]"><span class="badge @statusClass">@T["core.admin.postStatus." + post.Status]</span></td>
+                        <td data-label="@T["core.admin.posts.author"]" class="cell-muted">@post.AuthorUsername</td>
+                        <td data-label="@T["core.admin.posts.changed"]" class="cell-muted">@post.UpdatedAt.ToString("g", System.Globalization.CultureInfo.CurrentUICulture)</td>
                         <td>
                             <div class="actions">
-                                <a href="/admin/posts/@post.Id/edit" class="btn">Edit</a>
-                                <form method="post" asp-page-handler="Delete" asp-route-id="@post.Id" data-confirm="Delete the post &quot;@name&quot;? This cannot be undone.">
-                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                <a href="/admin/posts/@post.Id/edit" class="btn">@T["core.admin.common.edit"]</a>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@post.Id" data-confirm="@T.Get("core.admin.posts.confirmDelete", new { name })">
+                                    <button type="submit" class="btn btn-danger">@T["core.admin.common.delete"]</button>
                                 </form>
                             </div>
                         </td>

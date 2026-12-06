@@ -3,16 +3,16 @@
 @model SharpPress.Pages.Admin.WidgetsModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Widgets";
+    ViewData["Title"] = T["core.admin.nav.widgets"];
 }
 
 <header class="page-header">
-    <h1>Widgets</h1>
+    <h1>@T["core.admin.nav.widgets"]</h1>
 </header>
 
 @if (Model.Regions.Count == 0)
 {
-    <p class="empty">The active theme has no widget regions.</p>
+    <p class="empty">@T["core.admin.widgets.noRegions"]</p>
 }
 
 @foreach (var region in Model.Regions)
@@ -20,28 +20,29 @@
     var widgets = Model.WidgetsIn(region);
 
     <section class="card form-page widget-region" id="region-@region">
-        <h2 class="card-title">@ThemeManager.LayoutLabel(region)</h2>
+        <h2 class="card-title">@SharpPress.Pages.Admin.WidgetsModel.RegionLabel(T, region)</h2>
 
         @if (widgets.Count == 0)
         {
-            <p class="field-help">No widgets here yet.</p>
+            <p class="field-help">@T["core.admin.widgets.empty"]</p>
         }
 
         @for (var i = 0; i < widgets.Count; i++)
         {
             var widget = widgets[i];
             var type = Model.TypeOf(widget);
+            var typeName = type != null ? T[type.Name] : T.Get("core.admin.widgets.unavailable", new { type = widget.Type });
 
             <details class="widget-editor">
                 <summary>
-                    <span>@(string.IsNullOrEmpty(widget.Title) ? type?.Name ?? widget.Type : widget.Title)</span>
-                    <span class="field-help">@(type?.Name ?? "Unavailable: " + widget.Type)</span>
+                    <span dir="auto">@(string.IsNullOrEmpty(widget.Title) ? typeName : widget.Title)</span>
+                    <span class="field-help">@typeName</span>
                 </summary>
 
                 <form method="post" asp-page-handler="Save" asp-route-region="@region" asp-route-id="@widget.Id">
                     <div class="field">
-                        <label for="title-@widget.Id">Title</label>
-                        <input type="text" id="title-@widget.Id" name="title" value="@widget.Title" maxlength="100" />
+                        <label for="title-@widget.Id">@T["core.admin.posts.title"]</label>
+                        <input type="text" id="title-@widget.Id" name="title" value="@widget.Title" maxlength="100" dir="auto" />
                     </div>
 
                     @foreach (var field in type?.Fields ?? Array.Empty<WidgetField>())
@@ -49,17 +50,17 @@
                         var id = $"{widget.Id}-{field.Key}";
                         var value = widget.Settings.TryGetValue(field.Key, out var current) ? current : field.Default;
                         <div class="field">
-                            <label for="@id">@field.Label</label>
+                            <label for="@id">@T[field.Label]</label>
                             @if (field.Type == WidgetFieldType.Textarea)
                             {
-                                <textarea id="@id" name="setting.@field.Key" rows="4">@value</textarea>
+                                <textarea id="@id" name="setting.@field.Key" rows="4" dir="auto">@value</textarea>
                             }
                             else if (type?.Id == "menu" && field.Key == "location")
                             {
                                 <select id="@id" name="setting.@field.Key">
                                     @foreach (var location in Model.MenuLocations)
                                     {
-                                        <option value="@location" selected="@(location == value)">@ThemeManager.LayoutLabel(location)</option>
+                                        <option value="@location" selected="@(location == value)">@SharpPress.Pages.Admin.MenusModel.LocationLabel(T, location)</option>
                                     }
                                 </select>
                             }
@@ -68,36 +69,36 @@
                                 <select id="@id" name="setting.@field.Key">
                                     @foreach (var option in field.Options)
                                     {
-                                        <option value="@option" selected="@(option == value)">@option</option>
+                                        <option value="@option" selected="@(option == value)">@T[option]</option>
                                     }
                                 </select>
                             }
                             else
                             {
-                                <input id="@id" name="setting.@field.Key" value="@value" type="@(field.Type == WidgetFieldType.Number ? "number" : "text")" />
+                                <input id="@id" name="setting.@field.Key" value="@value" type="@(field.Type == WidgetFieldType.Number ? "number" : "text")" dir="@(field.Type == WidgetFieldType.Url ? "ltr" : "auto")" />
                             }
                         </div>
                     }
 
                     <div class="form-actions">
-                        <button type="submit" class="btn btn-primary">Save</button>
-                        <button type="submit" class="btn" formaction="?handler=Move&region=@region&id=@widget.Id&offset=-1" disabled="@(i == 0)">Move up</button>
-                        <button type="submit" class="btn" formaction="?handler=Move&region=@region&id=@widget.Id&offset=1" disabled="@(i == widgets.Count - 1)">Move down</button>
-                        <button type="submit" class="btn btn-danger" formaction="?handler=Remove&region=@region&id=@widget.Id" data-confirm="Remove this widget?">Remove</button>
+                        <button type="submit" class="btn btn-primary">@T["core.admin.common.save"]</button>
+                        <button type="submit" class="btn" formaction="?handler=Move&region=@region&id=@widget.Id&offset=-1" disabled="@(i == 0)">@T["core.admin.common.moveUp"]</button>
+                        <button type="submit" class="btn" formaction="?handler=Move&region=@region&id=@widget.Id&offset=1" disabled="@(i == widgets.Count - 1)">@T["core.admin.common.moveDown"]</button>
+                        <button type="submit" class="btn btn-danger" formaction="?handler=Remove&region=@region&id=@widget.Id" data-confirm="@T["core.admin.widgets.confirmRemove"]">@T["core.admin.common.remove"]</button>
                     </div>
                 </form>
             </details>
         }
 
         <form method="post" asp-page-handler="Add" asp-route-region="@region" class="widget-add">
-            <label for="add-@region" class="visually-hidden">Widget type</label>
+            <label for="add-@region" class="visually-hidden">@T["core.admin.widgets.type"]</label>
             <select id="add-@region" name="type">
                 @foreach (var type in Model.Types)
                 {
-                    <option value="@type.Id">@type.Name</option>
+                    <option value="@type.Id">@T[type.Name]</option>
                 }
             </select>
-            <button type="submit" class="btn">Add widget</button>
+            <button type="submit" class="btn">@T["core.admin.widgets.add"]</button>
         </form>
     </section>
 }

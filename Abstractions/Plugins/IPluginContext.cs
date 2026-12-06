@@ -16,6 +16,7 @@ namespace SharpPress.Plugins
         IPluginScheduler Scheduler { get; }
         IPluginDatabase Database { get; }
         IPluginMeta PostMeta { get; }
+        IPluginDirectory Plugins { get; }
         CancellationToken PluginStopping { get; }
         string DataDirectory { get; }
         string PluginDirectory { get; }

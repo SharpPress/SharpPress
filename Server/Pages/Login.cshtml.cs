@@ -20,6 +20,8 @@ namespace SharpPress.Pages
         public string? ErrorMessage { get; set; }
         public bool ShowTwoFactor { get; set; }
 
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
+
         public LoginModel(FeatherDatabase database, IAuthenticationService authService, Logger logger)
         {
             _database = database;
@@ -51,20 +53,20 @@ namespace SharpPress.Pages
 
                 if (await _authService.IsAccountLocked(lockKey))
                 {
-                    ErrorMessage = "Your account is temporarily locked after too many failed attempts.";
+                    ErrorMessage = T["core.auth.tooManyAttempts"];
                     return Page();
                 }
 
                 if (user == null || !_authService.VerifyPassword(Input.Password, user.Password))
                 {
                     _authService.RecordFailedLoginAttempt(lockKey);
-                    ErrorMessage = "Wrong username, email or password.";
+                    ErrorMessage = T["core.auth.wrongLogin"];
                     return Page();
                 }
 
                 if (user.LockedUntil.HasValue && user.LockedUntil > DateTime.UtcNow)
                 {
-                    ErrorMessage = "Your account has been locked by an administrator.";
+                    ErrorMessage = T["core.auth.lockedByAdmin"];
                     return Page();
                 }
 
@@ -80,7 +82,7 @@ namespace SharpPress.Pages
                     {
                         _authService.RecordFailedLoginAttempt(lockKey);
                         ShowTwoFactor = true;
-                        ErrorMessage = "The two-step sign in code is not valid.";
+                        ErrorMessage = T["core.auth.badCode"];
                         return Page();
                     }
                 }
@@ -103,7 +105,7 @@ namespace SharpPress.Pages
             }
             catch (Exception ex)
             {
-                ErrorMessage = "Something went wrong on the server. Please try again.";
+                ErrorMessage = T["core.errors.server"];
                 _logger.LogError($"OnPostLogin Error: {ex.Message}");
                 return Page();
             }
@@ -111,11 +113,11 @@ namespace SharpPress.Pages
 
         public class InputModel
         {
-            [Required(ErrorMessage = "Enter your username or email")]
+            [Required(ErrorMessage = "core.auth.loginRequired")]
             [StringLength(254)]
             public string Login { get; set; } = "";
 
-            [Required(ErrorMessage = "Password is required")]
+            [Required(ErrorMessage = "core.auth.passwordRequired")]
             [DataType(DataType.Password)]
             public string Password { get; set; } = "";
 

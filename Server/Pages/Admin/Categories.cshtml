@@ -4,7 +4,7 @@
 
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Categories";
+    ViewData["Title"] = T["core.admin.nav.categories"];
 
     var rows = new List<(Category Category, int Depth)>();
 
@@ -21,24 +21,24 @@
 }
 
 <header class="page-header">
-    <h1>Categories</h1>
+    <h1>@T["core.admin.nav.categories"]</h1>
 </header>
 
 <form method="post" asp-page-handler="Create" class="card">
-    <h2 class="card-title">New category</h2>
+    <h2 class="card-title">@T["core.admin.categories.new"]</h2>
     <div class="field-row">
         <div class="field">
-            <label for="category-name">Name</label>
-            <input asp-for="NewCategory.Name" id="category-name" required />
+            <label for="category-name">@T["core.admin.common.name"]</label>
+            <input asp-for="NewCategory.Name" id="category-name" required dir="auto" />
         </div>
         <div class="field">
-            <label for="category-slug">Web address (optional)</label>
-            <input asp-for="NewCategory.Slug" id="category-slug" />
+            <label for="category-slug">@T["core.admin.common.slugOptional"]</label>
+            <input asp-for="NewCategory.Slug" id="category-slug" dir="auto" />
         </div>
         <div class="field">
-            <label for="category-parent">Inside</label>
+            <label for="category-parent">@T["core.admin.categories.inside"]</label>
             <select name="NewCategory.ParentId" id="category-parent">
-                <option value="0">Top level</option>
+                <option value="0">@T["core.admin.categories.topLevel"]</option>
                 @foreach (var category in Model.Categories.Where(c => c.ParentId == 0))
                 {
                     <option value="@category.Id">@category.Name</option>
@@ -47,16 +47,16 @@
         </div>
     </div>
     <div class="field">
-        <label for="category-description">Description (optional)</label>
-        <textarea asp-for="NewCategory.Description" id="category-description" rows="2"></textarea>
+        <label for="category-description">@T["core.admin.common.descriptionOptional"]</label>
+        <textarea asp-for="NewCategory.Description" id="category-description" rows="2" dir="auto"></textarea>
     </div>
-    <button type="submit" class="btn btn-primary">Add category</button>
+    <button type="submit" class="btn btn-primary">@T["core.admin.categories.add"]</button>
 </form>
 
 @if (!rows.Any())
 {
     <div class="empty">
-        <p>No categories yet. Add one above to group your posts.</p>
+        <p>@T["core.admin.categories.empty"]</p>
     </div>
 }
 else
@@ -65,23 +65,23 @@ else
         <table class="table-stack">
             <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Web address</th>
-                    <th>Description</th>
-                    <th>Actions</th>
+                    <th>@T["core.admin.common.name"]</th>
+                    <th>@T["core.admin.common.slug"]</th>
+                    <th>@T["core.admin.common.description"]</th>
+                    <th>@T["core.admin.common.actions"]</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var row in rows)
                 {
                     <tr>
-                        <td class="cell-title">@(new string('—', row.Depth)) @row.Category.Name</td>
-                        <td data-label="Web address" class="cell-muted">/@row.Category.Slug</td>
-                        <td data-label="Description" class="cell-muted">@row.Category.Description</td>
+                        <td class="cell-title" dir="auto">@(new string('—', row.Depth)) @row.Category.Name</td>
+                        <td data-label="@T["core.admin.common.slug"]" class="cell-muted" dir="auto">/@row.Category.Slug</td>
+                        <td data-label="@T["core.admin.common.description"]" class="cell-muted" dir="auto">@row.Category.Description</td>
                         <td>
                             <div class="actions">
-                                <form method="post" asp-page-handler="Delete" asp-route-id="@row.Category.Id" data-confirm="Delete the category &quot;@row.Category.Name&quot;? This cannot be undone.">
-                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@row.Category.Id" data-confirm="@T.Get("core.admin.categories.confirmDelete", new { name = row.Category.Name })">
+                                    <button type="submit" class="btn btn-danger">@T["core.admin.common.delete"]</button>
                                 </form>
                             </div>
                         </td>

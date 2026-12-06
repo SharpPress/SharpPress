@@ -3,13 +3,14 @@
 @model SharpPress.Pages.Admin.CustomizeModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Customize";
+    ViewData["Title"] = T["core.admin.nav.customize"];
     var previewUrl = $"/?{SharpPress.Services.Themes.ThemePreviewStore.QueryKey}={Model.PreviewToken}";
+    var themeT = Model.ThemeT;
 }
 
 <header class="page-header">
-    <h1>Customize</h1>
-    <p class="field-help">@Model.Theme.Name</p>
+    <h1>@T["core.admin.nav.customize"]</h1>
+    <p class="field-help">@themeT[Model.Theme.Name]</p>
 </header>
 
 <div class="customize">
@@ -17,13 +18,13 @@
         @foreach (var group in Model.Groups)
         {
             <fieldset class="customize-group">
-                <legend>@group.Key</legend>
+                <legend>@themeT[group.Key]</legend>
                 @foreach (var setting in group)
                 {
                     var id = "setting-" + setting.Key;
                     var name = "setting." + setting.Key;
                     var value = Model.Values.TryGetValue(setting.Key, out var current) ? current : string.Empty;
-                    var label = string.IsNullOrWhiteSpace(setting.Label) ? setting.Key : setting.Label;
+                    var label = themeT[string.IsNullOrWhiteSpace(setting.Label) ? setting.Key : setting.Label];
 
                     <div class="field">
                         @switch (setting.Type)
@@ -44,7 +45,7 @@
                                 <select id="@id" name="@name">
                                     @foreach (var font in Model.Fonts)
                                     {
-                                        <option value="@font" selected="@(font == value)">@(char.ToUpperInvariant(font[0]) + font[1..])</option>
+                                        <option value="@font" selected="@(font == value)">@T["core.admin.customize.font." + font]</option>
                                     }
                                 </select>
                                 break;
@@ -53,7 +54,7 @@
                                 <select id="@id" name="@name">
                                     @foreach (var option in setting.Options)
                                     {
-                                        <option value="@option.Value" selected="@(option.Value == value)">@(string.IsNullOrEmpty(option.Label) ? option.Value : option.Label)</option>
+                                        <option value="@option.Value" selected="@(option.Value == value)">@themeT[string.IsNullOrEmpty(option.Label) ? option.Value : option.Label]</option>
                                     }
                                 </select>
                                 break;
@@ -68,7 +69,7 @@
                             case ThemeSettingTypes.Image:
                                 <label for="@id">@label</label>
                                 <input type="url" id="@id" name="@name" value="@value" placeholder="/uploads/logo.png" />
-                                <p class="field-help">Paste the address of an image from the media library.</p>
+                                <p class="field-help">@T["core.admin.customize.imageHelp"]</p>
                                 break;
                             default:
                                 <label for="@id">@label</label>
@@ -82,16 +83,16 @@
 
         @if (!Model.Groups.Any())
         {
-            <p class="empty">This theme has no settings.</p>
+            <p class="empty">@T["core.admin.customize.noSettings"]</p>
         }
 
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save</button>
-            <button type="submit" class="btn" asp-page-handler="Reset" formnovalidate data-confirm="Reset every setting of this theme to its default?">Reset</button>
+            <button type="submit" class="btn btn-primary">@T["core.admin.common.save"]</button>
+            <button type="submit" class="btn" asp-page-handler="Reset" formnovalidate data-confirm="@T["core.admin.customize.confirmReset"]">@T["core.admin.customize.resetButton"]</button>
         </div>
     </form>
 
-    <section class="customize-preview" aria-label="Preview">
-        <iframe id="customize-preview" src="@previewUrl" title="Site preview"></iframe>
+    <section class="customize-preview" aria-label="@T["core.admin.themes.preview"]">
+        <iframe id="customize-preview" src="@previewUrl" title="@T["core.admin.customize.previewTitle"]"></iframe>
     </section>
 </div>

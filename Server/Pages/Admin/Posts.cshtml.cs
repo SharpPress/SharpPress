@@ -36,7 +36,7 @@ namespace SharpPress.Pages
                 return RedirectToPage("/Login");
 
             await _postService.DeletePostAsync(id);
-            TempData["Flash"] = "Post deleted.";
+            TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.posts.deleted"];
             return RedirectToPage();
         }
     }

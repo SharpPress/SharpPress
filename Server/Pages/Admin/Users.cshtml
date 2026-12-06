@@ -5,12 +5,32 @@
 
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Users";
+    ViewData["Title"] = T["core.admin.nav.users"];
     var users = (await database.GetPagedByLinq<User>(1, 100, u => true, u => u.Id, true)).ToList();
+    var text = new Dictionary<string, string>
+    {
+        ["locked"] = T["core.admin.users.locked"],
+        ["active"] = T["core.admin.users.active"],
+        ["inactive"] = T["core.admin.users.inactive"],
+        ["serverError"] = T["core.admin.users.serverError"],
+        ["failed"] = T["core.admin.users.failed"],
+        ["loadFailed"] = T["core.admin.users.loadFailed"],
+        ["unban"] = T["core.admin.users.unban"],
+        ["unbanConfirm"] = T["core.admin.users.unbanConfirm"],
+        ["ban"] = T["core.admin.users.ban"],
+        ["banConfirm"] = T["core.admin.users.banConfirm"],
+        ["unlock"] = T["core.admin.users.unlock"],
+        ["lock"] = T["core.admin.users.lock"],
+        ["reset"] = T["core.admin.users.reset"],
+        ["twoFactorOff"] = T["core.admin.users.twoFactorOff"],
+        ["twoFactorConfirm"] = T["core.admin.users.twoFactorConfirm"],
+        ["delete"] = T["core.admin.users.delete"],
+        ["deleteConfirm"] = T["core.admin.users.deleteConfirm"]
+    };
 }
 
 <header class="page-header">
-    <h1>Users</h1>
+    <h1>@T["core.admin.nav.users"]</h1>
 </header>
 
 <div id="user-message" class="alert" role="status" hidden></div>
@@ -18,7 +38,7 @@
 @if (users.Count == 0)
 {
     <div class="empty">
-        <p>No users yet. They appear here once they register.</p>
+        <p>@T["core.admin.users.empty"]</p>
     </div>
 }
 else
@@ -27,11 +47,11 @@ else
         <table class="table-stack">
             <thead>
                 <tr>
-                    <th>User</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Last active</th>
-                    <th>Actions</th>
+                    <th>@T["core.admin.users.user"]</th>
+                    <th>@T["core.admin.users.role"]</th>
+                    <th>@T["core.admin.posts.status"]</th>
+                    <th>@T["core.admin.users.lastActive"]</th>
+                    <th>@T["core.admin.common.actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -42,18 +62,18 @@ else
                     <tr>
                         <td>
                             <div>
-                                <p class="cell-title">@user.Username</p>
-                                <p class="field-help">@user.Email</p>
+                                <p class="cell-title" dir="auto">@user.Username</p>
+                                <p class="field-help" dir="ltr">@user.Email</p>
                             </div>
                         </td>
-                        <td data-label="Role"><span class="badge">@user.Roles</span></td>
-                        <td data-label="Status">
-                            <span class="badge @(locked ? "badge-danger" : user.IsActive ? "badge-success" : "")">@(locked ? "Locked" : user.IsActive ? "Active" : "Inactive")</span>
+                        <td data-label="@T["core.admin.users.role"]"><span class="badge">@user.Roles</span></td>
+                        <td data-label="@T["core.admin.posts.status"]">
+                            <span class="badge @(locked ? "badge-danger" : user.IsActive ? "badge-success" : "")">@(locked ? text["locked"] : user.IsActive ? text["active"] : text["inactive"])</span>
                         </td>
-                        <td data-label="Last active" class="cell-muted">@user.LastActive.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td data-label="@T["core.admin.users.lastActive"]" class="cell-muted">@user.LastActive.ToString("g", System.Globalization.CultureInfo.CurrentUICulture)</td>
                         <td>
                             <div class="actions">
-                                <button type="button" class="btn" data-user="@user.UUID" aria-label="Manage @user.Username">Manage</button>
+                                <button type="button" class="btn" data-user="@user.UUID" aria-label="@T.Get("core.admin.users.manageNamed", new { name = user.Username })">@T["core.admin.users.manage"]</button>
                             </div>
                         </td>
                     </tr>
@@ -64,53 +84,57 @@ else
 }
 
 <dialog class="dialog" id="user-dialog" aria-labelledby="user-title">
-    <h2 id="user-title"></h2>
-    <p class="field-help" id="user-email"></p>
+    <h2 id="user-title" dir="auto"></h2>
+    <p class="field-help" id="user-email" dir="ltr"></p>
     <dl class="details">
-        <dt>Role</dt>
+        <dt>@T["core.admin.users.role"]</dt>
         <dd id="user-role"></dd>
-        <dt>Status</dt>
+        <dt>@T["core.admin.posts.status"]</dt>
         <dd id="user-status"></dd>
-        <dt>Last active</dt>
+        <dt>@T["core.admin.users.lastActive"]</dt>
         <dd id="user-last"></dd>
-        <dt>ID</dt>
-        <dd class="secret" id="user-uuid"></dd>
+        <dt>@T["core.admin.users.id"]</dt>
+        <dd class="secret" id="user-uuid" dir="ltr"></dd>
     </dl>
     <div id="user-feedback" class="alert" role="status" hidden></div>
     <div class="actions" id="user-actions"></div>
     <form method="dialog" class="actions">
-        <button class="btn">Close</button>
+        <button class="btn">@T["core.admin.common.close"]</button>
     </form>
 </dialog>
+
+<script type="application/json" id="user-text">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(text))</script>
 
 @Html.AntiForgeryToken()
 
 @section Scripts {
 <script>
     (() => {
+        const text = JSON.parse(document.getElementById("user-text").textContent);
+        const fill = (template, values) => template.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
         const dialog = document.getElementById("user-dialog");
         const actions = document.getElementById("user-actions");
         const feedback = document.getElementById("user-feedback");
         const pageMessage = document.getElementById("user-message");
-        const set = (id, text) => document.getElementById(id).textContent = text;
+        const set = (id, value) => document.getElementById(id).textContent = value;
         let changed = false;
 
-        const show = (element, text, ok) => {
-            element.textContent = text;
+        const show = (element, message, ok) => {
+            element.textContent = message;
             element.className = "alert " + (ok ? "alert-success" : "alert-danger");
             element.hidden = false;
         };
 
         const load = async uuid => {
             const response = await fetch(`?handler=ViewUser&uuid=${encodeURIComponent(uuid)}`);
-            if (!response.ok) throw new Error(`The server answered ${response.status}.`);
+            if (!response.ok) throw new Error(fill(text.serverError, { status: response.status }));
             const user = await response.json();
 
             set("user-title", user.username);
             set("user-email", user.email);
             set("user-role", user.roles);
-            set("user-status", user.isLocked ? "Locked" : user.isActive ? "Active" : "Inactive");
-            set("user-last", new Date(user.lastActive).toLocaleString());
+            set("user-status", user.isLocked ? text.locked : user.isActive ? text.active : text.inactive);
+            set("user-last", new Date(user.lastActive).toLocaleString(document.documentElement.lang));
             set("user-uuid", user.uuid);
             render(user);
         };
@@ -124,11 +148,11 @@ else
 
             try {
                 const response = await fetch(`?handler=${handler}`, { method: "POST", body: data });
-                if (!response.ok) throw new Error(`The server answered ${response.status}.`);
+                if (!response.ok) throw new Error(fill(text.serverError, { status: response.status }));
                 const result = await response.json();
 
                 if (!result.success) {
-                    show(feedback, result.message || "The action failed.", false);
+                    show(feedback, result.message || text.failed, false);
                     return;
                 }
 
@@ -148,6 +172,7 @@ else
 
         const render = user => {
             actions.replaceChildren();
+            const names = { name: user.username };
 
             const add = (label, handler, message, danger) => {
                 const button = document.createElement("button");
@@ -160,12 +185,12 @@ else
 
             const admin = user.roles === "Admin";
 
-            if (!admin && user.roles === "Banned") add("Unban", "UnbanUser", `Unban ${user.username}?`);
-            if (!admin && user.roles !== "Banned") add("Ban", "BanUser", `Ban ${user.username}?`, true);
-            add(user.isLocked ? "Unlock" : "Lock for 1 hour", user.isLocked ? "UnlockUser" : "LockUser");
-            add("Reset password", "ResetPassword");
-            if (user.twoFactorEnabled) add("Turn off two-step sign in", "Disable2FA", `Turn off two-step sign in for ${user.username}?`, true);
-            if (!admin) add("Delete user", "DeleteUser", `Delete the user "${user.username}"? This cannot be undone.`, true);
+            if (!admin && user.roles === "Banned") add(text.unban, "UnbanUser", fill(text.unbanConfirm, names));
+            if (!admin && user.roles !== "Banned") add(text.ban, "BanUser", fill(text.banConfirm, names), true);
+            add(user.isLocked ? text.unlock : text.lock, user.isLocked ? "UnlockUser" : "LockUser");
+            add(text.reset, "ResetPassword");
+            if (user.twoFactorEnabled) add(text.twoFactorOff, "Disable2FA", fill(text.twoFactorConfirm, names), true);
+            if (!admin) add(text.delete, "DeleteUser", fill(text.deleteConfirm, names), true);
         };
 
         document.querySelectorAll("[data-user]").forEach(button => button.addEventListener("click", async () => {
@@ -176,7 +201,7 @@ else
                 await load(button.dataset.user);
                 dialog.showModal();
             } catch (error) {
-                show(pageMessage, `Could not load the user. ${error.message}`, false);
+                show(pageMessage, fill(text.loadFailed, { error: error.message }), false);
             }
         }));
 

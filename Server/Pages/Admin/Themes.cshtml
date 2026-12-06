@@ -2,20 +2,21 @@
 @model SharpPress.Pages.Admin.ThemesModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Themes";
+    ViewData["Title"] = T["core.admin.nav.themes"];
 }
 
 <header class="page-header">
-    <h1>Themes</h1>
+    <h1>@T["core.admin.nav.themes"]</h1>
+    <a href="/admin/appearance/themes/store" class="btn">@T["core.admin.themeStore.browse"]</a>
 </header>
 
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="card upload-row">
     <div class="field">
-        <label for="theme-package">Upload a theme</label>
+        <label for="theme-package">@T["core.admin.themes.upload"]</label>
         <input type="file" id="theme-package" name="package" accept=".zip" required />
-        <p class="field-help">A .zip file with a theme.json at its top level. Uploading a theme with the same id replaces it.</p>
+        <p class="field-help">@T["core.admin.themes.uploadHelp"]</p>
     </div>
-    <button type="submit" class="btn btn-primary">Upload</button>
+    <button type="submit" class="btn btn-primary">@T["core.admin.common.upload"]</button>
 </form>
 
 <ul class="theme-grid">
@@ -23,6 +24,7 @@
     {
         var problems = Model.ProblemsFor(theme);
         var isActive = string.Equals(theme.Id, Model.ActiveId, StringComparison.OrdinalIgnoreCase);
+        var themeT = Model.TranslatorFor(theme.Id);
 
         <li class="card theme-card @(isActive ? "is-active" : "")">
             @if (Model.HasScreenshot(theme))
@@ -31,39 +33,47 @@
             }
             else
             {
-                <div class="theme-shot theme-shot-empty" aria-hidden="true">@theme.Name</div>
+                <div class="theme-shot theme-shot-empty" aria-hidden="true">@themeT[theme.Name]</div>
             }
 
             <div class="theme-info">
                 <h2>
-                    @theme.Name
+                    @if (SharpPress.Pages.Admin.ThemesModel.IconUrl(theme) is { } icon)
+                    {
+                        <img class="theme-icon" src="@icon" alt="" width="40" height="40" loading="lazy" decoding="async" />
+                    }
+                    else
+                    {
+                        <span class="theme-icon store-icon-letter" aria-hidden="true">@themeT[theme.Name][..1].ToUpperInvariant()</span>
+                    }
+                    @themeT[theme.Name]
                     @if (isActive)
                     {
-                        <span class="badge badge-success">Active</span>
+                        <span class="badge badge-success">@T["core.admin.themes.active"]</span>
                     }
                     @if (theme.IsBuiltIn)
                     {
-                        <span class="badge">Built in</span>
+                        <span class="badge">@T["core.admin.themes.builtIn"]</span>
                     }
                 </h2>
                 <p class="field-help">
-                    @theme.Id @(theme.Manifest?.Version != null ? "· " + theme.Manifest.Version : "")
+                    <span dir="ltr">@theme.Id @(theme.Manifest?.Version != null ? "· " + theme.Manifest.Version : "")</span>
                     @if (!string.IsNullOrEmpty(theme.Manifest?.Author))
                     {
                         <span>· @theme.Manifest.Author</span>
                     }
                     @if (!string.IsNullOrEmpty(theme.Manifest?.Parent))
                     {
-                        <span>· based on @theme.Manifest.Parent</span>
+                        <span>· @T.Get("core.admin.themes.basedOn", new { parent = theme.Manifest.Parent })</span>
                     }
                 </p>
                 @if (!string.IsNullOrEmpty(theme.Manifest?.Description))
                 {
-                    <p>@theme.Manifest.Description</p>
+                    <p dir="auto">@themeT[theme.Manifest.Description]</p>
                 }
                 @if (problems.Count > 0)
                 {
-                    <ul class="alert alert-danger theme-problems" role="alert">
+                    <ul class="alert alert-danger theme-problems" role="alert" dir="ltr">
                         @foreach (var problem in problems)
                         {
                             <li>@problem</li>
@@ -75,21 +85,21 @@
             <div class="theme-actions">
                 @if (isActive)
                 {
-                    <a href="/admin/appearance/customize" class="btn btn-primary">Customize</a>
+                    <a href="/admin/appearance/customize" class="btn btn-primary">@T["core.admin.nav.customize"]</a>
                 }
                 else if (problems.Count == 0)
                 {
                     <form method="post" asp-page-handler="Activate" asp-route-id="@theme.Id">
-                        <button type="submit" class="btn btn-primary">Activate</button>
+                        <button type="submit" class="btn btn-primary">@T["core.admin.themes.activate"]</button>
                     </form>
                     <form method="post" asp-page-handler="Preview" asp-route-id="@theme.Id" target="_blank">
-                        <button type="submit" class="btn">Preview</button>
+                        <button type="submit" class="btn">@T["core.admin.themes.preview"]</button>
                     </form>
                 }
                 @if (!isActive && !theme.IsBuiltIn)
                 {
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@theme.Id" data-confirm="Delete @theme.Name? Its files are removed from the server.">
-                        <button type="submit" class="btn btn-danger">Delete</button>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@theme.Id" data-confirm="@T.Get("core.admin.themes.confirmDelete", new { name = themeT[theme.Name] })">
+                        <button type="submit" class="btn btn-danger">@T["core.admin.common.delete"]</button>
                     </form>
                 }
             </div>

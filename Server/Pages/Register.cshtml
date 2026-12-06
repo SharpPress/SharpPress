@@ -2,11 +2,11 @@
 @model SharpPress.Pages.RegisterModel
 @{
     Layout = "_SiteLayout";
-    ViewData["Title"] = "Create account";
+    ViewData["Title"] = T["core.auth.createAccount"];
 }
 
 <div class="card narrow">
-    <h1>Create account</h1>
+    <h1>@T["core.auth.createAccount"]</h1>
 
     @if (!string.IsNullOrEmpty(Model.SuccessMessage))
     {
@@ -21,39 +21,39 @@
         <div asp-validation-summary="ModelOnly" class="error-text" dir="auto"></div>
 
         <div class="field">
-            <label asp-for="Input.Username">Username (no spaces)</label>
+            <label asp-for="Input.Username">@T["core.auth.usernameNoSpaces"]</label>
             <input asp-for="Input.Username" required autocomplete="username" />
             <span asp-validation-for="Input.Username" class="error-text" dir="auto"></span>
         </div>
 
         <div class="field">
-            <label asp-for="Input.Email">Email</label>
-            <input asp-for="Input.Email" required autocomplete="email" />
+            <label asp-for="Input.Email">@T["core.auth.email"]</label>
+            <input asp-for="Input.Email" required autocomplete="email" dir="ltr" />
             <span asp-validation-for="Input.Email" class="error-text" dir="auto"></span>
         </div>
 
         <div class="field">
-            <label asp-for="Input.Password">Password</label>
+            <label asp-for="Input.Password">@T["core.auth.password"]</label>
             <input asp-for="Input.Password" required autocomplete="new-password" />
             <span asp-validation-for="Input.Password" class="error-text" dir="auto"></span>
         </div>
 
         <div class="field">
-            <label asp-for="Input.ConfirmPassword">Repeat password</label>
+            <label asp-for="Input.ConfirmPassword">@T["core.auth.repeatPassword"]</label>
             <input asp-for="Input.ConfirmPassword" required autocomplete="new-password" />
             <span asp-validation-for="Input.ConfirmPassword" class="error-text" dir="auto"></span>
-            <label class="check"><input type="checkbox" data-show-password="Input_Password Input_ConfirmPassword" /> Show passwords</label>
+            <label class="check"><input type="checkbox" data-show-password="Input_Password Input_ConfirmPassword" /> @T["core.auth.showPasswords"]</label>
         </div>
 
         <div class="field">
-            <label class="check"><input type="checkbox" asp-for="Input.AcceptTerms" /> <span>I accept the <a href="/terms" target="_blank">terms and conditions</a></span></label>
+            <label class="check"><input type="checkbox" asp-for="Input.AcceptTerms" /> <span>@T["core.auth.acceptTermsBefore"] <a href="/terms" target="_blank">@T["core.auth.terms"]</a></span></label>
             <span asp-validation-for="Input.AcceptTerms" class="error-text" dir="auto"></span>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block">Create account</button>
+        <button type="submit" class="btn btn-primary btn-block">@T["core.auth.createAccount"]</button>
     </form>
 
     <p class="card-links">
-        <a href="/login@(HttpContext.Request.QueryString)">I already have an account</a>
+        <a href="/login@(HttpContext.Request.QueryString)">@T["core.auth.haveAccount"]</a>
     </p>
 </div>

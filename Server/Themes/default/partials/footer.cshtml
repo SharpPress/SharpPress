@@ -7,7 +7,7 @@
         }
         @if (Model.Menu("footer").Count > 0)
         {
-            <nav aria-label="Footer">
+            <nav aria-label="@Model.T("theme.nav.footer")">
                 <ul class="footer-links">
                     @foreach (var item in Model.Menu("footer"))
                     {

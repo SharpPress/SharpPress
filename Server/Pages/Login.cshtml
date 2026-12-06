@@ -2,11 +2,11 @@
 @model SharpPress.Pages.LoginModel
 @{
     Layout = "_SiteLayout";
-    ViewData["Title"] = "Sign in";
+    ViewData["Title"] = T["core.auth.signIn"];
 }
 
 <div class="card narrow">
-    <h1>Sign in</h1>
+    <h1>@T["core.auth.signIn"]</h1>
 
     @if (!string.IsNullOrEmpty(Model.SuccessMessage))
     {
@@ -19,36 +19,36 @@
 
     <form method="post">
         <div class="field">
-            <label asp-for="Input.Login">Username or email</label>
-            <input asp-for="Input.Login" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" />
+            <label asp-for="Input.Login">@T["core.auth.usernameOrEmail"]</label>
+            <input asp-for="Input.Login" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" dir="auto" />
             <span asp-validation-for="Input.Login" class="error-text" dir="auto"></span>
         </div>
 
         <div class="field">
-            <label asp-for="Input.Password">Password</label>
+            <label asp-for="Input.Password">@T["core.auth.password"]</label>
             <input asp-for="Input.Password" required autocomplete="current-password" />
             <span asp-validation-for="Input.Password" class="error-text" dir="auto"></span>
-            <label class="check"><input type="checkbox" data-show-password="Input_Password" /> Show password</label>
+            <label class="check"><input type="checkbox" data-show-password="Input_Password" /> @T["core.auth.showPassword"]</label>
         </div>
 
         @if (Model.ShowTwoFactor)
         {
             <div class="field">
-                <label asp-for="Input.TwoFactorCode">Two-step sign in code</label>
-                <input asp-for="Input.TwoFactorCode" required autocomplete="one-time-code" inputmode="numeric" maxlength="10" />
+                <label asp-for="Input.TwoFactorCode">@T["core.auth.code"]</label>
+                <input asp-for="Input.TwoFactorCode" required autocomplete="one-time-code" inputmode="numeric" maxlength="10" dir="ltr" />
                 <span asp-validation-for="Input.TwoFactorCode" class="error-text" dir="auto"></span>
             </div>
         }
 
         <div class="field">
-            <label class="check"><input type="checkbox" asp-for="Input.RememberMe" /> Remember me</label>
+            <label class="check"><input type="checkbox" asp-for="Input.RememberMe" /> @T["core.auth.rememberMe"]</label>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        <button type="submit" class="btn btn-primary btn-block">@T["core.auth.signIn"]</button>
     </form>
 
     <p class="card-links">
-        <a href="/forgot-password">Forgot password?</a>
-        <a href="/register@(HttpContext.Request.QueryString)">Create an account</a>
+        <a href="/forgot-password">@T["core.auth.forgot"]</a>
+        <a href="/register@(HttpContext.Request.QueryString)">@T["core.auth.createAnAccount"]</a>
     </p>
 </div>

@@ -55,12 +55,12 @@ namespace SharpPress.Pages
                 }
                 catch (EventCancelledException ex)
                 {
-                    TempData["FlashError"] = $"{file.FileName} was not uploaded: {ex.Message}";
+                    TempData["FlashError"] = T.Get("core.admin.media.notUploaded", new { name = file.FileName, reason = ex.Message });
                 }
             }
 
             if (uploaded > 0)
-                TempData["Flash"] = uploaded == 1 ? "File uploaded." : $"{uploaded} files uploaded.";
+                TempData["Flash"] = T.Plural("core.admin.media.uploaded", uploaded);
 
             return RedirectToPage();
         }
@@ -72,9 +72,11 @@ namespace SharpPress.Pages
                 return RedirectToPage("/Login");
 
             await _mediaService.DeleteAsync(id);
-            TempData["Flash"] = "File deleted.";
+            TempData["Flash"] = T["core.admin.media.deleted"];
             return RedirectToPage();
         }
+
+        private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
 
         public async Task<IActionResult> OnPostUpdateAltTextAsync(int id, string altText)
         {

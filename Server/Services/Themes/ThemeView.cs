@@ -30,9 +30,33 @@ namespace SharpPress.Services.Themes
         public string PublishedText => PublishedAt?.ToString("D", CultureInfo.CurrentCulture) ?? string.Empty;
     }
 
+    public sealed class KeyTranslator : SharpPress.Localization.ITranslator
+    {
+        public static readonly KeyTranslator Instance = new();
+
+        public string this[string key] => key;
+        public string Get(string key, object? args = null) => key;
+        public string Plural(string key, long count, object? args = null) => key;
+        public bool Has(string key) => false;
+        public CultureInfo Culture => CultureInfo.CurrentUICulture;
+        public bool IsRightToLeft => Culture.TextInfo.IsRightToLeft;
+    }
+
     public class ThemeView
     {
         private IReadOnlyDictionary<string, string> _settings = new Dictionary<string, string>();
+
+        public SharpPress.Localization.ITranslator Translator { get; set; } = KeyTranslator.Instance;
+
+        public IReadOnlyList<(string Code, string Name, string Url, bool IsCurrent)> Languages { get; set; } = Array.Empty<(string, string, string, bool)>();
+
+        public string T(string key, object? args = null) => Translator.Get(key, args);
+
+        public Func<string, string?> PluginVersion { get; set; } = _ => null;
+
+        public bool HasPlugin(string name, string? minVersion = null) => SharpPress.Services.PluginDependencies.Satisfies(PluginVersion(name), minVersion);
+
+        public string Plural(string key, long count, object? args = null) => Translator.Plural(key, count, args);
 
         public string ThemeId { get; set; } = ThemeManager.DefaultThemeId;
         public ThemeSite Site { get; set; } = new();

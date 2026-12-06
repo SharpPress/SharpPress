@@ -6,7 +6,7 @@
 
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = T["core.admin.nav.dashboard"];
 
     var logFile = System.IO.Path.Combine(AppContext.BaseDirectory, "logs", "latest.log");
     var logs = System.IO.File.Exists(logFile)
@@ -16,25 +16,25 @@
 
     var status = new (string Label, string Value)[]
     {
-        ("Running in", Model.Snapshot.Environment),
-        ("Running for", Model.Uptime),
-        ("Processor", Model.Cpu),
-        ("Memory", Model.Memory),
-        ("Users", Model.Users.ToString()),
-        ("Plugins", Model.ActivePlugins.ToString()),
-        ("Disk", Model.Snapshot.DiskTotalGB > 0 ? $"{Model.Snapshot.DiskUsedGB:F2} of {Model.Snapshot.DiskTotalGB:F2} GB" : "Not available"),
-        ("Network received", $"{Model.Snapshot.NetReceivedMB:F2} MB"),
-        ("Network sent", $"{Model.Snapshot.NetSentMB:F2} MB")
+        (T["core.admin.dashboard.runningIn"], Model.Snapshot.IsContainer ? T.Get("core.admin.dashboard.container", new { name = Model.Snapshot.Environment }) : T["core.admin.dashboard.server"]),
+        (T["core.admin.dashboard.runningFor"], Model.Uptime),
+        (T["core.admin.dashboard.processor"], Model.Snapshot.CpuLimit is { } cpuLimit ? T.Get("core.admin.dashboard.cpuOfLimit", new { percent = Math.Round(Model.Snapshot.CpuPercent, 1), limit = Math.Round(cpuLimit, 2) }) : T.Get("core.admin.dashboard.percent", new { percent = Math.Round(Model.Snapshot.CpuPercent, 1) })),
+        (T["core.admin.dashboard.memory"], Model.Snapshot.MemoryLimitMB is { } memoryLimit ? T.Get(Model.Snapshot.IsContainer ? "core.admin.dashboard.memoryOf" : "core.admin.dashboard.memoryOfApp", new { used = Math.Round(Model.Snapshot.MemoryUsedMB), total = Math.Round(memoryLimit) }) : T.Get("core.admin.dashboard.megabytes", new { value = Math.Round(Model.Snapshot.MemoryUsedMB) })),
+        (T["core.admin.nav.users"], Model.Users.ToString(System.Globalization.CultureInfo.CurrentUICulture)),
+        (T["core.admin.nav.groupPlugins"], Model.ActivePlugins.ToString(System.Globalization.CultureInfo.CurrentUICulture)),
+        (T["core.admin.dashboard.disk"], Model.Snapshot.DiskTotalGB > 0 ? T.Get("core.admin.dashboard.diskOf", new { used = Math.Round(Model.Snapshot.DiskUsedGB, 2), total = Math.Round(Model.Snapshot.DiskTotalGB, 2) }) : T["core.admin.dashboard.notAvailable"]),
+        (T["core.admin.dashboard.received"], T.Get("core.admin.dashboard.megabytes", new { value = Math.Round(Model.Snapshot.NetReceivedMB, 2) })),
+        (T["core.admin.dashboard.sent"], T.Get("core.admin.dashboard.megabytes", new { value = Math.Round(Model.Snapshot.NetSentMB, 2) }))
     };
 }
 
 <header class="page-header">
-    <h1>Dashboard</h1>
-    <a href="/admin/posts/0/edit" class="btn btn-primary">New post</a>
+    <h1>@T["core.admin.nav.dashboard"]</h1>
+    <a href="/admin/posts/0/edit" class="btn btn-primary">@T["core.admin.posts.new"]</a>
 </header>
 
 <section class="card">
-    <h2 class="card-title">Server</h2>
+    <h2 class="card-title">@T["core.admin.dashboard.server"]</h2>
     <dl class="details">
         @foreach (var item in status)
         {
@@ -47,20 +47,20 @@
 @foreach (var widget in _dashboardService.Widgets)
 {
     <section class="card">
-        <h2 class="card-title">@widget.Title</h2>
+        <h2 class="card-title">@T[widget.Title]</h2>
         @Html.Raw(await widget.Render())
     </section>
 }
 
 <details class="card">
-    <summary class="card-title">Server log</summary>
+    <summary class="card-title">@T["core.admin.dashboard.log"]</summary>
     @if (logs.Length == 0)
     {
-        <p class="field-help">No log entries yet.</p>
+        <p class="field-help">@T["core.admin.dashboard.noLog"]</p>
     }
     else
     {
-        <div class="log" tabindex="0">
+        <div class="log" tabindex="0" dir="ltr">
             @foreach (var log in logs)
             {
                 var level = logLevel.Match(log).Groups["level"].Value;

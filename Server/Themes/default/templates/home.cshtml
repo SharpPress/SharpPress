@@ -10,7 +10,7 @@
     @if (Model.Posts.Count == 0)
     {
         <div class="empty">
-            <p>Nothing has been published yet.</p>
+            <p>@Model.T("theme.home.empty")</p>
         </div>
     }
     else
@@ -36,11 +36,11 @@
     <footer class="article-footer">
         @if (Model.User.IsSignedIn)
         {
-            <a href="/admin">Dashboard</a>
+            <a href="/admin">@Model.T("theme.home.dashboard")</a>
         }
         else
         {
-            <a href="/login">Sign in</a>
+            <a href="/login">@Model.T("theme.home.signIn")</a>
         }
     </footer>
 </div>
