@@ -13,6 +13,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Content Remove="Themes\**" />
+		<RazorGenerate Remove="Themes\**" />
+		<RazorComponent Remove="Themes\**" />
+		<None Include="Themes\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="themes\%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\Abstractions\SharpPress.Abstractions.csproj" />
 	</ItemGroup>
 
@@ -20,10 +27,12 @@
 	  <PackageReference Include="MailKit" Version="4.17.0" />
 	  <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.*" />
 	  <PackageReference Include="MimeKit" Version="4.17.0" />
-	  <PackageReference Include="MySqlConnector" Version="2.6.0" />
+	  <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="8.0.1" />
+	  <PackageReference Include="MySqlConnector" Version="2.6.2" />
 	  <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 	  <PackageReference Include="RazorLight" Version="2.3.1" />
-	  <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
+	  <PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" />
+	  <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
 	  <PackageReference Include="System.Text.Json" Version="8.0.6" />
 	</ItemGroup>
 

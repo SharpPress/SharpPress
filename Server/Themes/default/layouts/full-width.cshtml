@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="@Model.Lang" dir="@Model.Dir">
+<head>
+    @{ await IncludeAsync("partials/head.cshtml", Model); }
+</head>
+<body class="theme-default layout-full header-@Model.Setting("headerStyle", "bar") @Model.BodyClass">
+    @{ await IncludeAsync("partials/header.cshtml", Model); }
+
+    <main class="site-main site-main-full" id="content">
+        @Raw(Model.Body)
+    </main>
+
+    @{ await IncludeAsync("partials/footer.cshtml", Model); }
+</body>
+</html>

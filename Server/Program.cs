@@ -13,6 +13,7 @@ using SharpPress.Servers;
 using SharpPress.Services;
 using SharpPress.Services.Database;
 using SharpPress.Services.General;
+using SharpPress.Services.Themes;
 using System.Text;
 using Version = SharpPress.Models.Version;
 
@@ -152,6 +153,11 @@ namespace SharpPress
             builder.Services.AddSingleton<PackageManager>();
             builder.Services.AddOverridable<IVideoStreamingService, VideoStreamingService>();
             builder.Services.AddSingleton<IAdminMenuService, AdminMenuService>();
+            builder.Services.AddSingleton<ThemeManager>();
+            builder.Services.AddSingleton<ThemeSettingsStore>();
+            builder.Services.AddSingleton<ThemeRenderer>();
+            builder.Services.AddSingleton<ThemePages>();
+            builder.Services.AddSingleton<ThemePreviewStore>();
             builder.Services.AddOverridable<IFilterPipeline, FilterPipeline>();
             builder.Services.AddOverridable<IPostMetaService, PostMetaService>();
             builder.Services.AddOverridable<IDashboardService, DashboardService>();
@@ -217,6 +223,7 @@ namespace SharpPress
 
             app.UseForwardedHeaders();
             app.UseStaticFiles();
+            app.UseMiddleware<ThemeAssetMiddleware>();
             app.UseMiddleware<SetupRedirectMiddleware>();
             app.UseMiddleware<UserControlMiddleware>();
             app.UsePluginRoutes();

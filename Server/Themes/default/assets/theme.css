@@ -1,0 +1,74 @@
+.theme-default {
+    font-family: var(--site-font, inherit);
+    font-size: var(--site-font-size, 16px);
+    --radius: var(--site-radius, 6px);
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .theme-default {
+        --accent: var(--site-accent, #2f5f98);
+        --bg: var(--site-bg, #f6f7f8);
+        --text: var(--site-text, #1f2328);
+        background: var(--bg);
+        color: var(--text);
+    }
+}
+
+:root[data-theme="light"] .theme-default {
+    --accent: var(--site-accent, #2f5f98);
+    --bg: var(--site-bg, #f6f7f8);
+    --text: var(--site-text, #1f2328);
+    background: var(--bg);
+    color: var(--text);
+}
+
+.theme-default .site-wrap,
+.theme-default .site-main-full {
+    max-width: var(--site-width, 960px);
+    margin-inline: auto;
+}
+
+.theme-default .site-wrap.has-sidebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: var(--space-5);
+}
+
+.theme-default .site-sidebar {
+    padding-block: var(--space-6);
+    padding-inline: var(--space-4);
+}
+
+.theme-default .site-widget h2 {
+    font-size: 1rem;
+    margin-bottom: var(--space-2);
+}
+
+.theme-default .site-logo {
+    display: block;
+    max-height: 40px;
+    width: auto;
+}
+
+.theme-default .site-tagline {
+    flex: 1;
+    color: var(--muted);
+}
+
+.theme-default.header-centered .site-bar {
+    flex-direction: column;
+    text-align: center;
+}
+
+.theme-default .site-footer {
+    padding: var(--space-5) var(--space-4);
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    text-align: center;
+}
+
+@media (max-width: 760px) {
+    .theme-default .site-wrap.has-sidebar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

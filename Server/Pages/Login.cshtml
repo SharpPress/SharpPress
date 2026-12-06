@@ -19,9 +19,9 @@
 
     <form method="post">
         <div class="field">
-            <label asp-for="Input.Email">Email</label>
-            <input asp-for="Input.Email" required autocomplete="username" />
-            <span asp-validation-for="Input.Email" class="error-text" dir="auto"></span>
+            <label asp-for="Input.Login">Username or email</label>
+            <input asp-for="Input.Login" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" />
+            <span asp-validation-for="Input.Login" class="error-text" dir="auto"></span>
         </div>
 
         <div class="field">

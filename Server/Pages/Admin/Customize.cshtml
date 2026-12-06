@@ -1,0 +1,97 @@
+@page "/admin/appearance/customize"
+@using SharpPress.Themes
+@model SharpPress.Pages.Admin.CustomizeModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Customize";
+    var previewUrl = $"/?{SharpPress.Services.Themes.ThemePreviewStore.QueryKey}={Model.PreviewToken}";
+}
+
+<header class="page-header">
+    <h1>Customize</h1>
+    <p class="field-help">@Model.Theme.Name</p>
+</header>
+
+<div class="customize">
+    <form method="post" asp-page-handler="Save" class="card customize-form" data-preview-form data-preview-url="?handler=Preview&token=@Model.PreviewToken" data-preview-frame="customize-preview">
+        @foreach (var group in Model.Groups)
+        {
+            <fieldset class="customize-group">
+                <legend>@group.Key</legend>
+                @foreach (var setting in group)
+                {
+                    var id = "setting-" + setting.Key;
+                    var name = "setting." + setting.Key;
+                    var value = Model.Values.TryGetValue(setting.Key, out var current) ? current : string.Empty;
+                    var label = string.IsNullOrWhiteSpace(setting.Label) ? setting.Key : setting.Label;
+
+                    <div class="field">
+                        @switch (setting.Type)
+                        {
+                            case ThemeSettingTypes.Toggle:
+                                <input type="hidden" name="@name" value="false" />
+                                <label class="check">
+                                    <input type="checkbox" id="@id" name="@name" value="true" checked="@(value == "true")" />
+                                    @label
+                                </label>
+                                break;
+                            case ThemeSettingTypes.Color:
+                                <label for="@id">@label</label>
+                                <input type="color" id="@id" name="@name" value="@value" />
+                                break;
+                            case ThemeSettingTypes.Font:
+                                <label for="@id">@label</label>
+                                <select id="@id" name="@name">
+                                    @foreach (var font in Model.Fonts)
+                                    {
+                                        <option value="@font" selected="@(font == value)">@(char.ToUpperInvariant(font[0]) + font[1..])</option>
+                                    }
+                                </select>
+                                break;
+                            case ThemeSettingTypes.Select:
+                                <label for="@id">@label</label>
+                                <select id="@id" name="@name">
+                                    @foreach (var option in setting.Options)
+                                    {
+                                        <option value="@option.Value" selected="@(option.Value == value)">@(string.IsNullOrEmpty(option.Label) ? option.Value : option.Label)</option>
+                                    }
+                                </select>
+                                break;
+                            case ThemeSettingTypes.Number:
+                                <label for="@id">@label @(setting.Unit != null ? $"({setting.Unit})" : "")</label>
+                                <input type="number" id="@id" name="@name" value="@value" min="@setting.Min" max="@setting.Max" step="any" />
+                                break;
+                            case ThemeSettingTypes.Textarea:
+                                <label for="@id">@label</label>
+                                <textarea id="@id" name="@name" rows="3">@value</textarea>
+                                break;
+                            case ThemeSettingTypes.Image:
+                                <label for="@id">@label</label>
+                                <input type="url" id="@id" name="@name" value="@value" placeholder="/uploads/logo.png" />
+                                <p class="field-help">Paste the address of an image from the media library.</p>
+                                break;
+                            default:
+                                <label for="@id">@label</label>
+                                <input type="text" id="@id" name="@name" value="@value" />
+                                break;
+                        }
+                    </div>
+                }
+            </fieldset>
+        }
+
+        @if (!Model.Groups.Any())
+        {
+            <p class="empty">This theme has no settings.</p>
+        }
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="submit" class="btn" asp-page-handler="Reset" formnovalidate data-confirm="Reset every setting of this theme to its default?">Reset</button>
+        </div>
+    </form>
+
+    <section class="customize-preview" aria-label="Preview">
+        <iframe id="customize-preview" src="@previewUrl" title="Site preview"></iframe>
+    </section>
+</div>

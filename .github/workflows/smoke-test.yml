@@ -8,9 +8,9 @@ on:
         type: boolean
         default: false
       auto_setup:
-        description: 'Create the admin account automatically so every page gets checked'
+        description: 'Finish setup automatically and create the admin account (sign in with admin / admin)'
         type: boolean
-        default: false
+        default: true
 
 jobs:
   run:
@@ -139,6 +139,24 @@ jobs:
             exit 1
           fi
           echo "ok setup step 3"
+
+          hash=$(python3 -c 'import base64,hashlib,os; s=os.urandom(16); h=hashlib.pbkdf2_hmac("sha256",b"admin",s,210000,32); print("$PBKDF2-SHA256$210000$"+base64.b64encode(s).decode()+"$"+base64.b64encode(h).decode())')
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot sharppress -e "UPDATE \`User\` SET Password='$hash' WHERE Username='admin';"
+          echo "ok admin password set to admin"
+
+          curl -s -c /tmp/login -b /tmp/login http://127.0.0.1:8080/login -o /tmp/login.html
+          login_token=$(grep '__RequestVerificationToken' /tmp/login.html | grep -oE 'value="[^"]+"' | head -1 | cut -d'"' -f2)
+          loc=$(curl -s -c /tmp/login -b /tmp/login -o /dev/null -w "%{redirect_url}" \
+            --data-urlencode "Input.Login=admin" \
+            --data-urlencode "Input.Password=admin" \
+            --data-urlencode "__RequestVerificationToken=$login_token" \
+            http://127.0.0.1:8080/login)
+          if ! echo "$loc" | grep -qi "/admin"; then
+            echo "signing in as admin / admin did not reach /admin, got '$loc'"
+            exit 1
+          fi
+          echo "ok admin / admin signs in"
+          echo "Sign in with **admin** / **admin**" >> "$GITHUB_STEP_SUMMARY"
 
           check /Login
           check /rss.xml "<rss"

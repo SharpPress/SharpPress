@@ -1,0 +1,7 @@
+<section class="site-widget">
+    <h2>@Model.Site.Name</h2>
+    @if (!string.IsNullOrEmpty(Model.Site.Description))
+    {
+        <p>@Model.Site.Description</p>
+    }
+</section>

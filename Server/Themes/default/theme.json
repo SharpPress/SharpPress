@@ -1,0 +1,24 @@
+{
+  "id": "default",
+  "name": "SharpPress Default",
+  "version": "1.0.0",
+  "author": "SharpPress",
+  "description": "A clean, readable theme with a header, an optional sidebar and a footer.",
+  "regions": [ "header", "sidebar", "footer" ],
+  "layouts": [ "default", "full-width" ],
+  "settings": [
+    { "key": "accent", "type": "color", "label": "Accent color", "group": "Colors", "default": "#2f5f98", "cssVar": "--site-accent" },
+    { "key": "background", "type": "color", "label": "Background color", "group": "Colors", "default": "#f6f7f8", "cssVar": "--site-bg" },
+    { "key": "text", "type": "color", "label": "Text color", "group": "Colors", "default": "#1f2328", "cssVar": "--site-text" },
+    { "key": "font", "type": "font", "label": "Font", "group": "Typography", "default": "system", "cssVar": "--site-font" },
+    { "key": "fontSize", "type": "number", "label": "Base font size", "group": "Typography", "default": "16", "min": 12, "max": 22, "unit": "px", "cssVar": "--site-font-size" },
+    { "key": "width", "type": "number", "label": "Content width", "group": "Layout", "default": "960", "min": 600, "max": 1400, "unit": "px", "cssVar": "--site-width" },
+    { "key": "radius", "type": "number", "label": "Corner roundness", "group": "Layout", "default": "6", "min": 0, "max": 20, "unit": "px", "cssVar": "--site-radius" },
+    { "key": "logo", "type": "image", "label": "Logo", "group": "Branding" },
+    { "key": "tagline", "type": "text", "label": "Tagline", "group": "Branding" },
+    { "key": "showSidebar", "type": "toggle", "label": "Show sidebar", "group": "Layout", "default": "false" },
+    { "key": "headerStyle", "type": "select", "label": "Header style", "group": "Layout", "default": "bar", "options": [ { "value": "bar", "label": "Bar" }, { "value": "centered", "label": "Centered" } ] },
+    { "key": "footerText", "type": "textarea", "label": "Footer text", "group": "Branding" },
+    { "key": "showThemeToggle", "type": "toggle", "label": "Show light and dark switch", "group": "Layout", "default": "true" }
+  ]
+}

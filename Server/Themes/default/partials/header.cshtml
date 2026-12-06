@@ -1,0 +1,20 @@
+<header class="site-bar">
+    <a href="/" class="brand">
+        @if (!string.IsNullOrEmpty(Model.Setting("logo")))
+        {
+            <img src="@Model.Setting("logo")" alt="@Model.Site.Name" class="site-logo" />
+        }
+        else
+        {
+            @Model.Site.Name
+        }
+    </a>
+    @if (!string.IsNullOrEmpty(Model.Setting("tagline")))
+    {
+        <span class="site-tagline">@Model.Setting("tagline")</span>
+    }
+    @if (Model.IsOn("showThemeToggle"))
+    {
+        <button type="button" class="btn" data-theme-toggle>Light / dark</button>
+    }
+</header>

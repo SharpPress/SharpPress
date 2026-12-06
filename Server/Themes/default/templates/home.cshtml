@@ -1,0 +1,46 @@
+<div class="article">
+    <header>
+        <h1>@Model.Site.Name</h1>
+        @if (!string.IsNullOrEmpty(Model.Site.Description))
+        {
+            <p class="field-help">@Model.Site.Description</p>
+        }
+    </header>
+
+    @if (Model.Posts.Count == 0)
+    {
+        <div class="empty">
+            <p>Nothing has been published yet.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="post-list">
+            @foreach (var post in Model.Posts)
+            {
+                <li>
+                    <h2><a href="@post.Url">@post.Title</a></h2>
+                    @if (post.PublishedAt.HasValue)
+                    {
+                        <p class="field-help"><time datetime="@post.PublishedIso">@post.PublishedText</time></p>
+                    }
+                    @if (!string.IsNullOrEmpty(post.Excerpt))
+                    {
+                        <p>@post.Excerpt</p>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    <footer class="article-footer">
+        @if (Model.User.IsSignedIn)
+        {
+            <a href="/admin">Dashboard</a>
+        }
+        else
+        {
+            <a href="/login">Sign in</a>
+        }
+    </footer>
+</div>

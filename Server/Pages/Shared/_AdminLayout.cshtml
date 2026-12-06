@@ -19,6 +19,11 @@
     var plugins = adminMenuService.GetItems().OrderBy(i => i.Order).Select(i => (Name: i.Name, Icon: i.IconSvg, Url: i.Url)).ToList();
     plugins.Add(("Manage plugins", @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""7"" height=""7"" /><rect x=""14"" y=""3"" width=""7"" height=""7"" /><rect x=""3"" y=""14"" width=""7"" height=""7"" /><path d=""M17.5 14v7M14 17.5h7"" /></svg>", "/admin/plugins"));
 
+    var appearance = new List<(string Name, string Icon, string Url)>
+    {
+        ("Customize", @"<svg viewBox=""0 0 24 24""><circle cx=""12"" cy=""12"" r=""9"" /><path d=""M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z"" /><circle cx=""7.5"" cy=""11.5"" r=""1"" /><circle cx=""10.5"" cy=""7.5"" r=""1"" /><circle cx=""15.5"" cy=""7.5"" r=""1"" /></svg>", "/admin/appearance/customize")
+    };
+
     var site = new List<(string Name, string Icon, string Url)>
     {
         ("Users", @"<svg viewBox=""0 0 24 24""><path d=""M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"" /><circle cx=""9"" cy=""7"" r=""4"" /><path d=""M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"" /></svg>", "/admin/users"),
@@ -29,6 +34,7 @@
     {
         (Label: (string?)null, Items: new List<(string Name, string Icon, string Url)> { dashboard }),
         (Label: (string?)"Content", Items: content),
+        (Label: (string?)"Appearance", Items: appearance),
         (Label: (string?)"Plugins", Items: plugins),
         (Label: (string?)"Site", Items: site)
     };

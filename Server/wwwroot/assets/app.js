@@ -52,6 +52,22 @@
         });
     });
 
+    const previewForm = document.querySelector("[data-preview-form]");
+    if (previewForm) {
+        const frame = document.getElementById(previewForm.dataset.previewFrame);
+        let timer = 0;
+        const refresh = async () => {
+            const response = await fetch(previewForm.dataset.previewUrl, { method: "POST", body: new FormData(previewForm) });
+            if (response.ok && frame) frame.contentWindow.location.reload();
+        };
+        const schedule = () => {
+            clearTimeout(timer);
+            timer = setTimeout(refresh, 350);
+        };
+        previewForm.addEventListener("input", schedule);
+        previewForm.addEventListener("change", schedule);
+    }
+
     const dialog = document.getElementById("confirm-dialog");
     if (!dialog) return;
 

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="@Model.Lang" dir="@Model.Dir">
+<head>
+    @{ await IncludeAsync("partials/head.cshtml", Model); }
+</head>
+<body class="theme-default header-@Model.Setting("headerStyle", "bar") @Model.BodyClass">
+    @{ await IncludeAsync("partials/header.cshtml", Model); }
+
+    <div class="site-wrap @(Model.IsOn("showSidebar") ? "has-sidebar" : "")">
+        <main class="site-main" id="content">
+            @Raw(Model.Body)
+        </main>
+
+        @if (Model.IsOn("showSidebar"))
+        {
+            <aside class="site-sidebar">
+                @{ await IncludeAsync("partials/sidebar.cshtml", Model); }
+            </aside>
+        }
+    </div>
+
+    @{ await IncludeAsync("partials/footer.cshtml", Model); }
+</body>
+</html>

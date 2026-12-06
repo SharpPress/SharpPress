@@ -1,0 +1,15 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>@(string.IsNullOrEmpty(Model.Title) || Model.Title == Model.Site.Name ? Model.Site.Name : Model.Title + " - " + Model.Site.Name)</title>
+@if (!string.IsNullOrEmpty(Model.Description))
+{
+    <meta name="description" content="@Model.Description" />
+}
+<script>
+    try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch { delete document.documentElement.dataset.theme; }
+</script>
+<link rel="stylesheet" href="@Model.CoreStylesheet" />
+<link rel="stylesheet" href="@Model.Asset("assets/theme.css")" />
+<style>@Raw(Model.CssVariables)</style>
+<script src="@Model.CoreScript" defer></script>
+@Raw(Model.Head)

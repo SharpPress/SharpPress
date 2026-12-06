@@ -1,0 +1,7 @@
+@if (!string.IsNullOrEmpty(Model.Setting("footerText")))
+{
+    <footer class="site-footer">
+        <p>@Model.Setting("footerText")</p>
+    </footer>
+}
+@Raw(Model.Footer)

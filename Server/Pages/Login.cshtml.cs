@@ -43,17 +43,22 @@ namespace SharpPress.Pages
 
             try
             {
-                if (await _authService.IsAccountLocked(Input.Email))
+                var login = Input.Login.Trim();
+                var user = login.Contains('@')
+                    ? await _database.GetByColumn<User>("Email", login)
+                    : await _database.GetByColumn<User>("Username", login);
+                var lockKey = user?.Email ?? login;
+
+                if (await _authService.IsAccountLocked(lockKey))
                 {
                     ErrorMessage = "Your account is temporarily locked after too many failed attempts.";
                     return Page();
                 }
 
-                var user = await _database.GetByColumn<User>("Email", Input.Email);
                 if (user == null || !_authService.VerifyPassword(Input.Password, user.Password))
                 {
-                    _authService.RecordFailedLoginAttempt(Input.Email);
-                    ErrorMessage = "Wrong email or password.";
+                    _authService.RecordFailedLoginAttempt(lockKey);
+                    ErrorMessage = "Wrong username, email or password.";
                     return Page();
                 }
 
@@ -73,14 +78,14 @@ namespace SharpPress.Pages
 
                     if (!_authService.VerifyTotpCode(user.TwoFactorSecret, Input.TwoFactorCode))
                     {
-                        _authService.RecordFailedLoginAttempt(Input.Email);
+                        _authService.RecordFailedLoginAttempt(lockKey);
                         ShowTwoFactor = true;
                         ErrorMessage = "The two-step sign in code is not valid.";
                         return Page();
                     }
                 }
 
-                _authService.ResetFailedLoginAttempts(Input.Email);
+                _authService.ResetFailedLoginAttempts(lockKey);
 
                 user.LastLogin = DateTime.UtcNow;
                 if (_authService.NeedsRehash(user.Password))
@@ -91,10 +96,10 @@ namespace SharpPress.Pages
                 string token = _authService.GenerateJwtToken(user);
                 Response.Cookies.Append("X-Access-Token", token, _authService.CreateAuthCookieOptions());
 
-                if (user.HasRole(UserRole.Admin))
-                    return Redirect(string.IsNullOrWhiteSpace(return_url) ? "/admin" : return_url);
+                if (!string.IsNullOrWhiteSpace(return_url) && Url.IsLocalUrl(return_url))
+                    return LocalRedirect(return_url);
 
-                return Redirect(string.IsNullOrWhiteSpace(return_url) ? "/" : return_url);
+                return Redirect(user.HasRole(UserRole.Admin) ? "/admin" : "/");
             }
             catch (Exception ex)
             {
@@ -106,9 +111,9 @@ namespace SharpPress.Pages
 
         public class InputModel
         {
-            [Required(ErrorMessage = "Email is required")]
-            [EmailAddress(ErrorMessage = "Enter a valid email address")]
-            public string Email { get; set; } = "";
+            [Required(ErrorMessage = "Enter your username or email")]
+            [StringLength(254)]
+            public string Login { get; set; } = "";
 
             [Required(ErrorMessage = "Password is required")]
             [DataType(DataType.Password)]

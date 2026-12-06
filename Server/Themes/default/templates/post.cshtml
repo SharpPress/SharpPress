@@ -1,0 +1,35 @@
+@{ var post = Model.Post; }
+@if (post != null)
+{
+    <article class="article">
+        <header>
+            <h1>@post.Title</h1>
+            <p class="field-help">
+                @if (post.PublishedAt.HasValue)
+                {
+                    <time datetime="@post.PublishedIso">@post.PublishedText</time>
+                }
+                @if (!string.IsNullOrEmpty(post.Author))
+                {
+                    <span> by @post.Author</span>
+                }
+            </p>
+            @if (!string.IsNullOrEmpty(post.Excerpt))
+            {
+                <p>@post.Excerpt</p>
+            }
+            @if (!string.IsNullOrEmpty(post.Image))
+            {
+                <img src="@post.Image" alt="@post.Title" class="article-image" />
+            }
+        </header>
+
+        <div class="article-body">
+            @Raw(post.Content)
+        </div>
+
+        <footer class="article-footer">
+            <a href="/">Back to home</a>
+        </footer>
+    </article>
+}

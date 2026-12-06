@@ -1,0 +1,17 @@
+@{ var post = Model.Post; }
+@if (post != null)
+{
+    <article class="article">
+        <header>
+            <h1>@post.Title</h1>
+            @if (!string.IsNullOrEmpty(post.Image))
+            {
+                <img src="@post.Image" alt="@post.Title" class="article-image" />
+            }
+        </header>
+
+        <div class="article-body">
+            @Raw(post.Content)
+        </div>
+    </article>
+}

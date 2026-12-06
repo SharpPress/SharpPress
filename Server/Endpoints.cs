@@ -706,7 +706,14 @@ namespace SharpPress
                 return;
             }
 
-            await context.Response.WriteAsync(SharpPress.Helpers.StatusPages.NotFound());
+            try
+            {
+                await context.RequestServices.GetRequiredService<SharpPress.Services.Themes.ThemePages>().WriteNotFoundAsync(context);
+            }
+            catch (Exception) when (!context.Response.HasStarted)
+            {
+                await context.Response.WriteAsync(SharpPress.Helpers.StatusPages.NotFound());
+            }
         }
 
         private static async Task<bool> ServeFile(HttpContext context, string filePath, string relativePath)
@@ -1352,7 +1359,7 @@ namespace SharpPress
         private static void AddSecurityHeaders(HttpContext context)
         {
             context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-            context.Response.Headers["X-Frame-Options"] = "DENY";
+            context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
             context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
         }
     }
