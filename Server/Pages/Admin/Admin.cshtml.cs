@@ -1,11 +1,10 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SharpPress.Models;
 using SharpPress.Services;
 using SharpPress.Services.Database;
-using System.Diagnostics;
-using System.IO;
-using System.Net.NetworkInformation;
+using SharpPress.Services.General;
 
 namespace SharpPress.Pages
 {
@@ -13,24 +12,30 @@ namespace SharpPress.Pages
     {
         private readonly IUserService _userService;
         private readonly PluginManager _pluginManager;
-        private readonly FeatherDatabase database;
+        private readonly FeatherDatabase _database;
+        private readonly SystemStats _stats;
 
-        public AdminModel(IUserService userService, PluginManager pluginManager, FeatherDatabase _database)
+        public AdminModel(IUserService userService, PluginManager pluginManager, FeatherDatabase database, SystemStats stats)
         {
             _userService = userService;
             _pluginManager = pluginManager;
-            database = _database;
+            _database = database;
+            _stats = stats;
         }
 
-        public string Uptime { get; set; }
-        public string CpuUsage { get; set; }
-        public string MemoryMB { get; set; }
-        public long Users { get; set; }
-        public string DiskUsedGB { get; set; }
-        public string DiskTotalGB { get; set; }
-        public string NetReceivedMB { get; set; }
-        public string NetSentMB { get; set; }
-        public int ActivePlugins { get; set; }
+        public SystemSnapshot Snapshot { get; private set; } = new();
+        public long Users { get; private set; }
+        public int ActivePlugins { get; private set; }
+
+        public string Uptime => $"{Snapshot.Uptime.Days:D2}:{Snapshot.Uptime.Hours:D2}:{Snapshot.Uptime.Minutes:D2}:{Snapshot.Uptime.Seconds:D2}";
+
+        public string Cpu => Snapshot.CpuLimit is { } limit
+            ? $"{Snapshot.CpuPercent.ToString("F1", CultureInfo.InvariantCulture)}% of {limit.ToString("0.##", CultureInfo.InvariantCulture)} CPU"
+            : $"{Snapshot.CpuPercent.ToString("F1", CultureInfo.InvariantCulture)}%";
+
+        public string Memory => Snapshot.MemoryLimitMB is { } limit
+            ? $"{Snapshot.MemoryUsedMB:F0} of {limit:F0} MB{(Snapshot.IsContainer ? "" : " (this app)")}"
+            : $"{Snapshot.MemoryUsedMB:F0} MB";
 
         public async Task<IActionResult> OnGet()
         {
@@ -38,56 +43,9 @@ namespace SharpPress.Pages
             if (user == null || !user.HasRole(UserRole.Admin))
                 return RedirectToPage("/Login");
 
-            var process = Process.GetCurrentProcess();
-            var elapsed = DateTime.Now - process.StartTime;
-
-            Uptime = $"{elapsed.Days:D2}:{elapsed.Hours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}";
-            MemoryMB = (process.WorkingSet64 / 1024.0 / 1024.0).ToString("F2");
-
-            var totalMs = Environment.ProcessorCount * elapsed.TotalMilliseconds;
-            var cpuPercent = totalMs > 0 ? (process.TotalProcessorTime.TotalMilliseconds / totalMs) * 100 : 0;
-            CpuUsage = cpuPercent.ToString("F1");
-
-            Users = await database.Count<User>();
+            Snapshot = _stats.Snapshot();
+            Users = await _database.Count<User>();
             ActivePlugins = _pluginManager.GetLoadedPlugins().Count;
-
-            try
-            {
-                var root = Path.GetPathRoot(AppContext.BaseDirectory);
-                var drive = new DriveInfo(root);
-                DiskUsedGB = ((drive.TotalSize - drive.AvailableFreeSpace) / 1024.0 / 1024.0 / 1024.0).ToString("F2");
-                DiskTotalGB = (drive.TotalSize / 1024.0 / 1024.0 / 1024.0).ToString("F2");
-            }
-            catch
-            {
-                DiskUsedGB = "N/A";
-                DiskTotalGB = "N/A";
-            }
-
-            try
-            {
-                long totalReceived = 0;
-                long totalSent = 0;
-                var interfaces = NetworkInterface.GetAllNetworkInterfaces()
-                    .Where(n => n.OperationalStatus == OperationalStatus.Up
-                             && n.NetworkInterfaceType != NetworkInterfaceType.Loopback);
-
-                foreach (var nic in interfaces)
-                {
-                    var stats = nic.GetIPv4Statistics();
-                    totalReceived += stats.BytesReceived;
-                    totalSent += stats.BytesSent;
-                }
-
-                NetReceivedMB = (totalReceived / 1024.0 / 1024.0).ToString("F2");
-                NetSentMB = (totalSent / 1024.0 / 1024.0).ToString("F2");
-            }
-            catch
-            {
-                NetReceivedMB = "N/A";
-                NetSentMB = "N/A";
-            }
-
             return Page();
         }
     }

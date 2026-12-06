@@ -1,7 +1,14 @@
-<section class="site-widget">
-    <h2>@Model.Site.Name</h2>
-    @if (!string.IsNullOrEmpty(Model.Site.Description))
-    {
-        <p>@Model.Site.Description</p>
-    }
-</section>
+@if (Model.HasRegion("sidebar"))
+{
+    @Raw(Model.Region("sidebar"))
+}
+else
+{
+    <section class="widget">
+        <h2 class="widget-title">@Model.Site.Name</h2>
+        @if (!string.IsNullOrEmpty(Model.Site.Description))
+        {
+            <p>@Model.Site.Description</p>
+        }
+    </section>
+}

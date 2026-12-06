@@ -3,15 +3,20 @@
 <head>
     @{ await IncludeAsync("partials/head.cshtml", Model); }
 </head>
+@{ var showSidebar = Model.IsOn("showSidebar") || Model.HasRegion("sidebar"); }
 <body class="theme-default header-@Model.Setting("headerStyle", "bar") @Model.BodyClass">
     @{ await IncludeAsync("partials/header.cshtml", Model); }
+    @if (Model.HasRegion("header"))
+    {
+        <div class="header-widgets">@Raw(Model.Region("header"))</div>
+    }
 
-    <div class="site-wrap @(Model.IsOn("showSidebar") ? "has-sidebar" : "")">
+    <div class="site-wrap @(showSidebar ? "has-sidebar" : "")">
         <main class="site-main" id="content">
             @Raw(Model.Body)
         </main>
 
-        @if (Model.IsOn("showSidebar"))
+        @if (showSidebar)
         {
             <aside class="site-sidebar">
                 @{ await IncludeAsync("partials/sidebar.cshtml", Model); }

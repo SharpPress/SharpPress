@@ -1,0 +1,98 @@
+@page "/admin/appearance/themes"
+@model SharpPress.Pages.Admin.ThemesModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Themes";
+}
+
+<header class="page-header">
+    <h1>Themes</h1>
+</header>
+
+<form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="card upload-row">
+    <div class="field">
+        <label for="theme-package">Upload a theme</label>
+        <input type="file" id="theme-package" name="package" accept=".zip" required />
+        <p class="field-help">A .zip file with a theme.json at its top level. Uploading a theme with the same id replaces it.</p>
+    </div>
+    <button type="submit" class="btn btn-primary">Upload</button>
+</form>
+
+<ul class="theme-grid">
+    @foreach (var theme in Model.Themes)
+    {
+        var problems = Model.ProblemsFor(theme);
+        var isActive = string.Equals(theme.Id, Model.ActiveId, StringComparison.OrdinalIgnoreCase);
+
+        <li class="card theme-card @(isActive ? "is-active" : "")">
+            @if (Model.HasScreenshot(theme))
+            {
+                <img src="/theme-assets/@theme.Id/assets/screenshot.png" alt="" class="theme-shot" loading="lazy" />
+            }
+            else
+            {
+                <div class="theme-shot theme-shot-empty" aria-hidden="true">@theme.Name</div>
+            }
+
+            <div class="theme-info">
+                <h2>
+                    @theme.Name
+                    @if (isActive)
+                    {
+                        <span class="badge badge-success">Active</span>
+                    }
+                    @if (theme.IsBuiltIn)
+                    {
+                        <span class="badge">Built in</span>
+                    }
+                </h2>
+                <p class="field-help">
+                    @theme.Id @(theme.Manifest?.Version != null ? "· " + theme.Manifest.Version : "")
+                    @if (!string.IsNullOrEmpty(theme.Manifest?.Author))
+                    {
+                        <span>· @theme.Manifest.Author</span>
+                    }
+                    @if (!string.IsNullOrEmpty(theme.Manifest?.Parent))
+                    {
+                        <span>· based on @theme.Manifest.Parent</span>
+                    }
+                </p>
+                @if (!string.IsNullOrEmpty(theme.Manifest?.Description))
+                {
+                    <p>@theme.Manifest.Description</p>
+                }
+                @if (problems.Count > 0)
+                {
+                    <ul class="alert alert-danger theme-problems" role="alert">
+                        @foreach (var problem in problems)
+                        {
+                            <li>@problem</li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <div class="theme-actions">
+                @if (isActive)
+                {
+                    <a href="/admin/appearance/customize" class="btn btn-primary">Customize</a>
+                }
+                else if (problems.Count == 0)
+                {
+                    <form method="post" asp-page-handler="Activate" asp-route-id="@theme.Id">
+                        <button type="submit" class="btn btn-primary">Activate</button>
+                    </form>
+                    <form method="post" asp-page-handler="Preview" asp-route-id="@theme.Id" target="_blank">
+                        <button type="submit" class="btn">Preview</button>
+                    </form>
+                }
+                @if (!isActive && !theme.IsBuiltIn)
+                {
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@theme.Id" data-confirm="Delete @theme.Name? Its files are removed from the server.">
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+                }
+            </div>
+        </li>
+    }
+</ul>

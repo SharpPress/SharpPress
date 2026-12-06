@@ -15,4 +15,4 @@
     view.BodyClass = ViewData["BodyClass"]?.ToString() ?? "page-app";
     view.Layout = ViewData["ThemeLayout"]?.ToString() ?? "default";
 }
-@Html.Raw(await ThemePages.RenderAsync(view))
+@Html.Raw(await ThemePages.RenderAsync(view, Context.RequestServices))

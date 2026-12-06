@@ -8,10 +8,12 @@ namespace SharpPress.Pages
     public class PostViewModel : PageModel
     {
         private readonly ThemePages _themePages;
+        private readonly SharpPress.Services.IPostMetaService _meta;
 
-        public PostViewModel(ThemePages themePages)
+        public PostViewModel(ThemePages themePages, SharpPress.Services.IPostMetaService meta)
         {
             _themePages = themePages;
+            _meta = meta;
         }
 
         public Post? Post { get; set; }
@@ -30,10 +32,11 @@ namespace SharpPress.Pages
             view.Template = Post.Type == PostType.Page ? "page" : "post";
             view.BodyClass = $"page-{Post.Type.ToString().ToLowerInvariant()}";
             view.Post = _themePages.ToThemePost(Post, true);
+            view.Layout = await _meta.GetAsync(Post.Id, ThemePages.LayoutMetaKey) is { Length: > 0 } layout ? layout : "default";
             if (!string.IsNullOrEmpty(Post.FeaturedImage))
                 view.Head = $"<meta property=\"og:image\" content=\"{System.Net.WebUtility.HtmlEncode(Post.FeaturedImage)}\" />" + view.Head;
 
-            Html = await _themePages.RenderAsync(view);
+            Html = await _themePages.RenderAsync(view, HttpContext.RequestServices);
             return Page();
         }
     }

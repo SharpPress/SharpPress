@@ -55,6 +55,17 @@ namespace SharpPress.Services.Themes
         public IReadOnlyList<ThemePost> Posts { get; set; } = Array.Empty<ThemePost>();
         public ThemePost? Post { get; set; }
 
+        public IReadOnlyDictionary<string, IReadOnlyList<ThemeMenuItem>> Menus { get; set; } = new Dictionary<string, IReadOnlyList<ThemeMenuItem>>();
+
+        public IReadOnlyDictionary<string, string> Regions { get; set; } = new Dictionary<string, string>();
+
+        public string Region(string name) => Regions.TryGetValue(name, out var html) ? html : string.Empty;
+
+        public bool HasRegion(string name) => Region(name).Length > 0;
+
+        public IReadOnlyList<ThemeMenuItem> Menu(string location)
+            => Menus.TryGetValue(location, out var items) ? items : Array.Empty<ThemeMenuItem>();
+
         public IReadOnlyDictionary<string, string> Settings
         {
             get => _settings;

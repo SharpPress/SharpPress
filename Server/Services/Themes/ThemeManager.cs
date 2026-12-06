@@ -40,6 +40,39 @@ namespace SharpPress.Services.Themes
 
         public event Action? Changed;
 
+        private FileSystemWatcher? _watcher;
+        private Timer? _debounce;
+
+        public void StartWatching()
+        {
+            if (_watcher != null)
+                return;
+
+            _debounce = new Timer(_ => Reload(), null, Timeout.Infinite, Timeout.Infinite);
+            _watcher = new FileSystemWatcher(Root)
+            {
+                IncludeSubdirectories = true,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size
+            };
+            _watcher.Changed += OnFileEvent;
+            _watcher.Created += OnFileEvent;
+            _watcher.Deleted += OnFileEvent;
+            _watcher.Renamed += OnFileEvent;
+            _watcher.EnableRaisingEvents = true;
+        }
+
+        public static bool IsWatchedPath(string root, string fullPath)
+        {
+            var relative = Path.GetRelativePath(root, fullPath).Replace('\\', '/');
+            return !relative.StartsWith("..") && !relative.Split('/').Any(part => part.StartsWith('.'));
+        }
+
+        private void OnFileEvent(object sender, FileSystemEventArgs args)
+        {
+            if (IsWatchedPath(Root, args.FullPath))
+                _debounce?.Change(400, Timeout.Infinite);
+        }
+
         public string ActiveId
         {
             get { lock (_gate) return _activeId; }
@@ -179,6 +212,15 @@ namespace SharpPress.Services.Themes
 
         public ThemeSetting? FindSetting(string key)
             => Chain().Select(theme => theme.Manifest!.Settings.FirstOrDefault(setting => setting.Key == key)).FirstOrDefault(setting => setting != null);
+
+        public IReadOnlyList<string> LayoutsFor(string? id = null)
+            => Chain(id).SelectMany(theme => theme.Manifest!.Layouts).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        public static string LayoutLabel(string layout)
+        {
+            var words = layout.Replace('-', ' ').Replace('_', ' ').Trim();
+            return words.Length == 0 ? layout : char.ToUpperInvariant(words[0]) + words[1..];
+        }
 
         public IReadOnlyList<ThemeSetting> SettingsFor(string? id = null)
         {

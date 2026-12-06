@@ -164,7 +164,7 @@ namespace SharpPress.Services.Themes
 
         private static string FirstLine(string message)
         {
-            var line = message.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? message;
+            var line = string.Join(" ", message.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(2));
             return line.Length > 300 ? line[..300] : line;
         }
     }

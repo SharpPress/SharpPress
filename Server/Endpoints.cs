@@ -51,7 +51,6 @@ namespace SharpPress
         private const long MAX_FILE_SIZE_FOR_CACHE = 12 * 1024 * 1024;
         private const long MAX_REQUEST_BODY_SIZE = 50 * 1024 * 1024;
         private static long _currentCacheSize = 0;
-        private static double _lastCpuUsage = 0;
         private static string _phpExecutablePath = "php";
         private static bool allowRegisters = true;
         private static bool _isShuttingDown = false;
@@ -86,42 +85,6 @@ namespace SharpPress
                     }
                 }
             }
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    var proc = Process.GetCurrentProcess();
-                    TimeSpan prevCpu = proc.TotalProcessorTime;
-                    DateTime prevTime = DateTime.UtcNow;
-
-                    while (!_isShuttingDown)
-                    {
-                        await Task.Delay(1000);
-
-                        if (_isShuttingDown) break;
-
-                        TimeSpan currCpu = proc.TotalProcessorTime;
-                        DateTime currTime = DateTime.UtcNow;
-
-                        double cpuUsedMs = (currCpu - prevCpu).TotalMilliseconds;
-                        double elapsedMs = (currTime - prevTime).TotalMilliseconds;
-                        int cores = Environment.ProcessorCount;
-
-                        if (elapsedMs > 0 && cores > 0)
-                        {
-                            _lastCpuUsage = Math.Round(cpuUsedMs / (elapsedMs * cores) * 100, 2);
-                        }
-
-                        prevCpu = currCpu;
-                        prevTime = currTime;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"[Critical Error] CPU Monitor crashed: {ex.Message}");
-                }
-            });
 
             _ = Task.Run(async () =>
             {
@@ -390,96 +353,26 @@ namespace SharpPress
                 return Results.Ok(new { post.Id, post.Title, post.Slug, post.Content, post.Excerpt, post.AuthorUsername, post.PublishedAt, post.Type });
             });
 
-            app.MapGet("/api/stats", async (HttpRequest request, HttpResponse response, IUserService userService, [FromServices] IAuthenticationService authService) =>
+            app.MapGet("/api/stats", (HttpRequest request, [FromServices] IAuthenticationService authService, [FromServices] SharpPress.Services.General.SystemStats systemStats) =>
             {
                 if (!ValidateAdmin(request, authService)) return Results.Unauthorized();
                 try
                 {
-                    var proc = Process.GetCurrentProcess();
-                    double cpuUse = _lastCpuUsage;
-
-                    double memUsage = proc.WorkingSet64 / 1024.0 / 1024.0;
-                    int pluginsCount = pluginManager.GetLoadedPlugins().Count;
-
-                    double diskUsedGB = 0;
-                    double diskTotalGB = 0;
-                    long totalBytesSent = 0;
-                    long totalBytesReceived = 0;
-
-                    foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
-                    {
-                        if (nic.OperationalStatus == OperationalStatus.Up &&
-                            nic.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
-                            nic.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
-                        {
-                            try
-                            {
-                                var nicStats = nic.GetIPv4Statistics();
-                                totalBytesSent += nicStats.BytesSent;
-                                totalBytesReceived += nicStats.BytesReceived;
-                            }
-                            catch (Exception ex)
-                            {
-                                Console.Error.WriteLine($"Failed to read IPv4 statistics for network interface '{nic.Name}': {ex.Message}");
-                            }
-                        }
-                    }
-
-                    if (OperatingSystem.IsLinux())
-                    {
-                        try
-                        {
-                            string memInfo = File.ReadAllText("/proc/meminfo");
-                            string totalLine = memInfo.Split('\n').FirstOrDefault(l => l.StartsWith("MemTotal:"));
-                            string freeLine = memInfo.Split('\n').FirstOrDefault(l => l.StartsWith("MemAvailable:"));
-
-                            double totalMem = totalLine != null ? double.Parse(new string(totalLine.Where(char.IsDigit).ToArray())) / 1024.0 : memUsage;
-                            double freeMem = freeLine != null ? double.Parse(new string(freeLine.Where(char.IsDigit).ToArray())) / 1024.0 : 0;
-                            memUsage = totalMem - freeMem;
-
-                            DriveInfo drive = new DriveInfo("/");
-                            long totalSpace = drive.TotalSize;
-                            long usedSpace = totalSpace - drive.AvailableFreeSpace;
-
-                            diskUsedGB = usedSpace / (1024.0 * 1024 * 1024);
-                            diskTotalGB = totalSpace / (1024.0 * 1024 * 1024);
-                        }
-                        catch
-                        {
-                            diskUsedGB = 0; diskTotalGB = 0;
-                        }
-                    }
-                    else if (OperatingSystem.IsWindows())
-                    {
-                        try
-                        {
-                            string rootPath = Path.GetPathRoot(AppContext.BaseDirectory);
-                            if (!string.IsNullOrEmpty(rootPath))
-                            {
-                                DriveInfo drive = new DriveInfo(rootPath);
-                                long totalSpace = drive.TotalSize;
-                                long usedSpace = totalSpace - drive.AvailableFreeSpace;
-
-                                diskUsedGB = usedSpace / (1024.0 * 1024 * 1024);
-                                diskTotalGB = totalSpace / (1024.0 * 1024 * 1024);
-                            }
-                        }
-                        catch
-                        {
-                            diskUsedGB = 0; diskTotalGB = 0;
-                        }
-                    }
-
+                    var snapshot = systemStats.Snapshot();
                     object stats = new
                     {
-                        cpuUsage = cpuUse,
-                        memoryMB = memUsage,
-                        diskUsedGB = diskUsedGB,
-                        diskTotalGB = diskTotalGB,
-                        netSentMB = totalBytesSent / (1024.0 * 1024),
-                        netReceivedMB = totalBytesReceived / (1024.0 * 1024),
-                        activePlugins = pluginsCount,
-                        uptime = (DateTime.Now - Process.GetCurrentProcess().StartTime).ToString(@"hh\:mm\:ss")
+                        environment = snapshot.Environment,
+                        isContainer = snapshot.IsContainer,
+                        cpuUsage = snapshot.CpuPercent,
+                        cpuLimit = snapshot.CpuLimit,
+                        memoryMB = snapshot.MemoryUsedMB,
+                        memoryLimitMB = snapshot.MemoryLimitMB,
+                        diskUsedGB = snapshot.DiskUsedGB,
+                        diskTotalGB = snapshot.DiskTotalGB,
+                        netSentMB = snapshot.NetSentMB,
+                        netReceivedMB = snapshot.NetReceivedMB,
+                        activePlugins = pluginManager.GetLoadedPlugins().Count,
+                        uptime = snapshot.Uptime.ToString(@"d\.hh\:mm\:ss")
                     };
 
                     return Results.Ok(stats);

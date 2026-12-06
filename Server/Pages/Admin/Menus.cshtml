@@ -1,0 +1,82 @@
+@page "/admin/appearance/menus"
+@model SharpPress.Pages.Admin.MenusModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Menus";
+}
+
+<header class="page-header">
+    <h1>Menus</h1>
+</header>
+
+@if (Model.Locations.Count > 1)
+{
+    <nav class="tabs" aria-label="Menu locations">
+        @foreach (var location in Model.Locations)
+        {
+            <a href="?location=@location" class="tab" aria-current="@(location == Model.Location ? "page" : null)">@SharpPress.Pages.Admin.MenusModel.LocationLabel(location)</a>
+        }
+    </nav>
+}
+
+<form method="post" asp-route-location="@Model.Location" class="card form-page" data-menu-editor>
+    <h2 class="card-title">@SharpPress.Pages.Admin.MenusModel.LocationLabel(Model.Location) menu</h2>
+
+    <div class="field menu-add">
+        <label for="menu-suggest">Add a link</label>
+        <div class="menu-add-row">
+            <select id="menu-suggest" data-menu-suggest>
+                <option value="">Custom link</option>
+                @foreach (var group in Model.Suggestions.GroupBy(item => item.Group))
+                {
+                    <optgroup label="@group.Key">
+                        @foreach (var item in group)
+                        {
+                            <option value="@item.Url" data-label="@item.Label">@item.Label</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+            <button type="button" class="btn" data-menu-add>Add</button>
+        </div>
+    </div>
+
+    <ol class="menu-rows" data-menu-rows>
+        @foreach (var row in Model.Rows)
+        {
+            <li class="menu-row @(row.IsChild ? "is-child" : "")">
+                <input type="text" name="label" value="@row.Label" aria-label="Link name" placeholder="Name" />
+                <input type="text" name="url" value="@row.Url" aria-label="Link address" placeholder="/about" />
+                <select name="level" aria-label="Level" data-menu-level>
+                    <option value="top" selected="@(!row.IsChild)">Top level</option>
+                    <option value="child" selected="@row.IsChild">Under the link above</option>
+                </select>
+                <span class="menu-row-actions">
+                    <button type="button" class="btn" data-menu-move="up" aria-label="Move up">Up</button>
+                    <button type="button" class="btn" data-menu-move="down" aria-label="Move down">Down</button>
+                    <button type="button" class="btn btn-danger" data-menu-remove aria-label="Remove">Remove</button>
+                </span>
+            </li>
+        }
+    </ol>
+
+    <p class="empty" data-menu-empty hidden="@(Model.Rows.Count > 0)">This menu has no links yet.</p>
+
+    <template data-menu-template>
+        <li class="menu-row">
+            <input type="text" name="label" aria-label="Link name" placeholder="Name" />
+            <input type="text" name="url" aria-label="Link address" placeholder="/about" />
+            <select name="level" aria-label="Level" data-menu-level>
+                <option value="top">Top level</option>
+                <option value="child">Under the link above</option>
+            </select>
+            <span class="menu-row-actions">
+                <button type="button" class="btn" data-menu-move="up" aria-label="Move up">Up</button>
+                <button type="button" class="btn" data-menu-move="down" aria-label="Move down">Down</button>
+                <button type="button" class="btn btn-danger" data-menu-remove aria-label="Remove">Remove</button>
+            </span>
+        </li>
+    </template>
+
+    <button type="submit" class="btn btn-primary">Save menu</button>
+</form>

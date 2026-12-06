@@ -158,6 +158,11 @@ namespace SharpPress
             builder.Services.AddSingleton<ThemeRenderer>();
             builder.Services.AddSingleton<ThemePages>();
             builder.Services.AddSingleton<ThemePreviewStore>();
+            builder.Services.AddSingleton<ThemeInstaller>();
+            builder.Services.AddSingleton<MenuStore>();
+            builder.Services.AddSingleton<WidgetRegistry>();
+            builder.Services.AddSingleton<WidgetStore>();
+            builder.Services.AddSingleton<SystemStats>();
             builder.Services.AddOverridable<IFilterPipeline, FilterPipeline>();
             builder.Services.AddOverridable<IPostMetaService, PostMetaService>();
             builder.Services.AddOverridable<IDashboardService, DashboardService>();
@@ -238,6 +243,7 @@ namespace SharpPress
             pluginManager.Initialize(applicationPartManager, env);
 
             await pluginManager.LoadPluginsAsync();
+            serviceProvider.GetRequiredService<ThemeManager>().StartWatching();
             await Endpoints.RegisterServices(serviceProvider.GetRequiredService<ServerConfig>());
 
             app.MapControllers();

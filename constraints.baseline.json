@@ -1,6 +1,6 @@
 {
   "warnUntil": "2026-12-10",
-  "buildWarnings": 82,
+  "buildWarnings": 71,
   "projectLineCoverage": 6.89,
   "coverageTolerance": 0.5,
   "changedLineCoverage": 80,

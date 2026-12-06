@@ -84,6 +84,9 @@ namespace SharpPress.Themes
         [JsonPropertyName("regions")]
         public List<string> Regions { get; set; } = new();
 
+        [JsonPropertyName("menus")]
+        public List<string> Menus { get; set; } = new();
+
         [JsonPropertyName("layouts")]
         public List<string> Layouts { get; set; } = new() { "default" };
 

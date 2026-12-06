@@ -87,10 +87,10 @@ namespace SharpPress.Services.Themes
             if (manifest.Layouts.Count == 0)
                 errors.Add("at least one layout is required.");
 
-            foreach (var name in manifest.Layouts.Concat(manifest.Regions))
+            foreach (var name in manifest.Layouts.Concat(manifest.Regions).Concat(manifest.Menus))
             {
                 if (!KeyPattern.IsMatch(name ?? string.Empty))
-                    errors.Add($"'{name}' is not a valid layout or region name.");
+                    errors.Add($"'{name}' is not a valid layout, region or menu name.");
             }
 
             if (manifest.Layouts.Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifest.Layouts.Count)

@@ -32,7 +32,7 @@ namespace SharpPress.Pages
             view.Template = "home";
             view.BodyClass = "page-home";
             view.Posts = posts.Select(post => _themePages.ToThemePost(post, false)).ToList();
-            Html = await _themePages.RenderAsync(view);
+            Html = await _themePages.RenderAsync(view, HttpContext.RequestServices);
         }
     }
 }

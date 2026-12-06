@@ -68,6 +68,52 @@
         previewForm.addEventListener("change", schedule);
     }
 
+    const menuEditor = document.querySelector("[data-menu-editor]");
+    if (menuEditor) {
+        const rows = menuEditor.querySelector("[data-menu-rows]");
+        const empty = menuEditor.querySelector("[data-menu-empty]");
+        const template = menuEditor.querySelector("[data-menu-template]");
+        const suggest = menuEditor.querySelector("[data-menu-suggest]");
+        const sync = () => {
+            [...rows.children].forEach((row, index) => {
+                const level = row.querySelector("[data-menu-level]");
+                if (index === 0) level.value = "top";
+                row.classList.toggle("is-child", level.value === "child");
+            });
+            empty.hidden = rows.children.length > 0;
+        };
+
+        menuEditor.addEventListener("click", event => {
+            const row = event.target.closest(".menu-row");
+            if (event.target.closest("[data-menu-add]")) {
+                const item = template.content.firstElementChild.cloneNode(true);
+                const option = suggest.selectedOptions[0];
+                if (option && option.value) {
+                    item.querySelector("[name=label]").value = option.dataset.label;
+                    item.querySelector("[name=url]").value = option.value;
+                }
+                rows.append(item);
+                item.querySelector("[name=label]").focus();
+            } else if (row && event.target.closest("[data-menu-remove]")) {
+                row.remove();
+            } else if (row && event.target.closest("[data-menu-move]")) {
+                if (event.target.closest("[data-menu-move]").dataset.menuMove === "up" && row.previousElementSibling) {
+                    row.previousElementSibling.before(row);
+                } else if (row.nextElementSibling) {
+                    row.nextElementSibling.after(row);
+                }
+                event.target.closest("button").focus();
+            } else {
+                return;
+            }
+            sync();
+        });
+        menuEditor.addEventListener("change", event => {
+            if (event.target.closest("[data-menu-level]")) sync();
+        });
+        sync();
+    }
+
     const dialog = document.getElementById("confirm-dialog");
     if (!dialog) return;
 

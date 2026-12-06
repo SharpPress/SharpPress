@@ -15,9 +15,12 @@ namespace SharpPress.Middlewares
             _next = next;
         }
 
+        public const string OriginalPathKey = "OriginalPath";
+
         public async Task InvokeAsync(HttpContext context, IPostService postService, ITaxonomyService taxonomyService, PluginEndpointDataSource pluginEndpoints)
         {
             var path = context.Request.Path.Value;
+            context.Items[OriginalPathKey] = path ?? "/";
 
             if (HomeRoute.ShouldShowHomePage(path, Path.Combine(AppContext.BaseDirectory, "public_html"))
                 && !pluginEndpoints.Endpoints.OfType<RouteEndpoint>().Any(e => e.RoutePattern.RawText == "/"))

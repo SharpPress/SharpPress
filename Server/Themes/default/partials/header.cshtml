@@ -13,6 +13,28 @@
     {
         <span class="site-tagline">@Model.Setting("tagline")</span>
     }
+    @if (Model.Menu("primary").Count > 0)
+    {
+        <nav class="site-nav" aria-label="Main">
+            <ul>
+                @foreach (var item in Model.Menu("primary"))
+                {
+                    <li>
+                        <a href="@item.Url" aria-current="@(item.IsCurrent ? "page" : null)">@item.Label</a>
+                        @if (item.Children.Count > 0)
+                        {
+                            <ul>
+                                @foreach (var child in item.Children)
+                                {
+                                    <li><a href="@child.Url" aria-current="@(child.IsCurrent ? "page" : null)">@child.Label</a></li>
+                                }
+                            </ul>
+                        }
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
     @if (Model.IsOn("showThemeToggle"))
     {
         <button type="button" class="btn" data-theme-toggle>Light / dark</button>

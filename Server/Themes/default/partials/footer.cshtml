@@ -1,7 +1,25 @@
-@if (!string.IsNullOrEmpty(Model.Setting("footerText")))
+@if (!string.IsNullOrEmpty(Model.Setting("footerText")) || Model.Menu("footer").Count > 0 || Model.HasRegion("footer"))
 {
     <footer class="site-footer">
-        <p>@Model.Setting("footerText")</p>
+        @if (Model.HasRegion("footer"))
+        {
+            <div class="footer-widgets">@Raw(Model.Region("footer"))</div>
+        }
+        @if (Model.Menu("footer").Count > 0)
+        {
+            <nav aria-label="Footer">
+                <ul class="footer-links">
+                    @foreach (var item in Model.Menu("footer"))
+                    {
+                        <li><a href="@item.Url">@item.Label</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+        @if (!string.IsNullOrEmpty(Model.Setting("footerText")))
+        {
+            <p>@Model.Setting("footerText")</p>
+        }
     </footer>
 }
 @Raw(Model.Footer)

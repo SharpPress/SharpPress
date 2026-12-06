@@ -16,14 +16,15 @@
 
     var status = new (string Label, string Value)[]
     {
+        ("Running in", Model.Snapshot.Environment),
         ("Running for", Model.Uptime),
-        ("Processor", Model.CpuUsage + "%"),
-        ("Memory", Model.MemoryMB + " MB"),
+        ("Processor", Model.Cpu),
+        ("Memory", Model.Memory),
         ("Users", Model.Users.ToString()),
         ("Plugins", Model.ActivePlugins.ToString()),
-        ("Disk", $"{Model.DiskUsedGB} of {Model.DiskTotalGB} GB"),
-        ("Network received", Model.NetReceivedMB + " MB"),
-        ("Network sent", Model.NetSentMB + " MB")
+        ("Disk", Model.Snapshot.DiskTotalGB > 0 ? $"{Model.Snapshot.DiskUsedGB:F2} of {Model.Snapshot.DiskTotalGB:F2} GB" : "Not available"),
+        ("Network received", $"{Model.Snapshot.NetReceivedMB:F2} MB"),
+        ("Network sent", $"{Model.Snapshot.NetSentMB:F2} MB")
     };
 }
 

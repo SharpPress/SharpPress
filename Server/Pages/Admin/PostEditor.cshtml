@@ -93,6 +93,22 @@
             <input asp-for="Post.FeaturedImage" id="post-image" />
         </div>
 
+        @if (Model.Layouts.Count > 1)
+        {
+            Model.Meta.TryGetValue(SharpPress.Services.Themes.ThemePages.LayoutMetaKey, out var chosenLayout);
+            <div class="field">
+                <label for="post-layout">Layout</label>
+                <select id="post-layout" name="Meta[@SharpPress.Services.Themes.ThemePages.LayoutMetaKey]">
+                    <option value="">Theme default</option>
+                    @foreach (var layout in Model.Layouts)
+                    {
+                        <option value="@layout" selected="@(layout == chosenLayout)">@SharpPress.Services.Themes.ThemeManager.LayoutLabel(layout)</option>
+                    }
+                </select>
+                <p class="field-help">Layouts come from the active theme.</p>
+            </div>
+        }
+
         @if (Model.AllCategories.Any())
         {
             <fieldset class="field">

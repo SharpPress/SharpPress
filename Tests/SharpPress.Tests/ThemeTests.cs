@@ -185,6 +185,33 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public void LayoutsMergeAcrossTheChain()
+        {
+            var root = CreateRoot(("default", Manifest("default", extra: """, "layouts": ["default", "full-width"]""")), ("child", Manifest("child", "default", """, "layouts": ["default", "landing_page"]""")));
+            var manager = new ThemeManager(root, Host);
+            manager.Activate("child");
+
+            Assert.Equal(new[] { "default", "landing_page", "full-width" }, manager.LayoutsFor());
+            Assert.Equal("Landing page", ThemeManager.LayoutLabel("landing_page"));
+            Assert.Equal("Full width", ThemeManager.LayoutLabel("full-width"));
+            Directory.Delete(root, true);
+        }
+
+        [Fact]
+        public async Task UnknownLayoutFallsBackToDefault()
+        {
+            var manager = new ThemeManager();
+            var renderer = new ThemeRenderer(manager, new Logger(Path.Combine(Path.GetTempPath(), "sharppress-tests")));
+
+            var full = await renderer.RenderPageAsync(new ThemeView { Layout = "full-width", Body = "<p>x</p>" });
+            var unknown = await renderer.RenderPageAsync(new ThemeView { Layout = "../../secret", Body = "<p>x</p>" });
+
+            Assert.Contains("layout-full", full);
+            Assert.DoesNotContain("layout-full", unknown);
+            Assert.Contains("<p>x</p>", unknown);
+        }
+
+        [Fact]
         public void BuiltInDefaultThemeIsValid()
         {
             var manager = new ThemeManager();

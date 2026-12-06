@@ -39,9 +39,47 @@
     padding-inline: var(--space-4);
 }
 
-.theme-default .site-widget h2 {
+.theme-default .widget + .widget {
+    margin-top: var(--space-5);
+}
+
+.theme-default .widget-title {
     font-size: 1rem;
     margin-bottom: var(--space-2);
+}
+
+.theme-default .widget p + p {
+    margin-top: var(--space-2);
+}
+
+.theme-default .widget-links {
+    list-style: none;
+}
+
+.theme-default .widget-links li + li {
+    margin-top: var(--space-1);
+}
+
+.theme-default .widget-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+}
+
+.theme-default .header-widgets {
+    max-width: var(--site-width, 960px);
+    margin-inline: auto;
+    padding: var(--space-3) var(--space-4);
+}
+
+.theme-default .footer-widgets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-5);
+    max-width: var(--site-width, 960px);
+    margin: 0 auto var(--space-4);
+    text-align: start;
 }
 
 .theme-default .site-logo {
@@ -53,6 +91,63 @@
 .theme-default .site-tagline {
     flex: 1;
     color: var(--muted);
+}
+
+.theme-default .site-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    list-style: none;
+}
+
+.theme-default .site-nav > ul > li {
+    position: relative;
+}
+
+.theme-default .site-nav a {
+    display: inline-block;
+    padding-block: var(--space-1);
+    color: var(--text);
+    text-decoration: none;
+}
+
+.theme-default .site-nav a:hover,
+.theme-default .site-nav a[aria-current="page"] {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.theme-default .site-nav li ul {
+    display: none;
+    position: absolute;
+    inset-inline-start: 0;
+    top: 100%;
+    z-index: 5;
+    flex-direction: column;
+    gap: 0;
+    min-width: 180px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.theme-default .site-nav li:hover > ul,
+.theme-default .site-nav li:focus-within > ul {
+    display: flex;
+}
+
+.theme-default .site-bar .site-nav {
+    flex: 1;
+}
+
+.theme-default .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-4);
+    list-style: none;
+    margin-bottom: var(--space-2);
 }
 
 .theme-default.header-centered .site-bar {

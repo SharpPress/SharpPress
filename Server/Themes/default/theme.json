@@ -5,6 +5,7 @@
   "author": "SharpPress",
   "description": "A clean, readable theme with a header, an optional sidebar and a footer.",
   "regions": [ "header", "sidebar", "footer" ],
+  "menus": [ "primary", "footer" ],
   "layouts": [ "default", "full-width" ],
   "settings": [
     { "key": "accent", "type": "color", "label": "Accent color", "group": "Colors", "default": "#2f5f98", "cssVar": "--site-accent" },

@@ -13,9 +13,11 @@ namespace SharpPress.Pages
         private readonly IMediaService _mediaService;
         private readonly IUserService _userService;
         private readonly IPostMetaService _metaService;
+        private readonly SharpPress.Services.Themes.ThemeManager _themes;
 
-        public PostEditorModel(IPostService postService, ITaxonomyService taxonomyService, IMediaService mediaService, IUserService userService, IPostMetaService metaService)
+        public PostEditorModel(IPostService postService, ITaxonomyService taxonomyService, IMediaService mediaService, IUserService userService, IPostMetaService metaService, SharpPress.Services.Themes.ThemeManager themes)
         {
+            _themes = themes;
             _postService = postService;
             _taxonomyService = taxonomyService;
             _mediaService = mediaService;
@@ -27,6 +29,8 @@ namespace SharpPress.Pages
         public Dictionary<string, string> Meta { get; set; } = new();
 
         public IReadOnlyList<MetaField> MetaFields => _metaService.Fields;
+
+        public IReadOnlyList<string> Layouts => _themes.LayoutsFor();
 
         [BindProperty]
         public Post Post { get; set; } = new();
@@ -121,6 +125,9 @@ namespace SharpPress.Pages
                 else
                     await _metaService.SetAsync(Post.Id, field.Key, string.IsNullOrEmpty(submitted) ? null : submitted);
             }
+
+            Meta.TryGetValue(SharpPress.Services.Themes.ThemePages.LayoutMetaKey, out var layout);
+            await _metaService.SetAsync(Post.Id, SharpPress.Services.Themes.ThemePages.LayoutMetaKey, Layouts.Contains(layout ?? string.Empty) ? layout : null);
 
             if (SelectedCategoryIds != null && SelectedCategoryIds.Any())
                 await _postService.SetPostCategoriesAsync(Post.Id, SelectedCategoryIds);
