@@ -12,13 +12,14 @@
     <script>
         try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch { delete document.documentElement.dataset.theme; }
     </script>
+    <link rel="icon" href="~/assets/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/assets/app.css" asp-append-version="true" />
     <script src="~/assets/app.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
     <header class="site-bar">
-        <a href="/" class="brand">SharpPress</a>
+        <a href="/" class="brand"><img src="~/assets/logo.svg" alt="" width="28" height="28" />SharpPress</a>
         @if (languages.Count > 1)
         {
             <nav class="language-links" aria-label="@T["core.language.switch"]">

@@ -61,13 +61,14 @@
     <script>
         try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch { delete document.documentElement.dataset.theme; }
     </script>
+    <link rel="icon" href="~/assets/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/assets/app.css" asp-append-version="true" />
     <script src="~/assets/app.js" asp-append-version="true" defer></script>
 </head>
 <body>
     <div class="shell">
         <aside class="sidebar" id="sidebar">
-            <div class="brand">SharpPress</div>
+            <a href="/admin" class="brand"><img src="~/assets/logo.svg" alt="" width="28" height="28" />SharpPress</a>
             <nav aria-label="@T["core.admin.nav.admin"]">
                 @foreach (var group in groups)
                 {

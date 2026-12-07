@@ -9,8 +9,11 @@ All notable changes to SharpPress will be documented in this file.
 - An optional setup step after a plugin is turned on, a theme is activated or a template is used. Plugins pick fields with `Settings.Setup(...)`, themes with `"setup"` in `theme.json`.
 - Plugins can be uploaded or installed from the store as `.zip` packages, alongside `.dll` and `.pkg`.
 
+- A SharpPress logo in the admin panel, sign-in pages and browser tab, and screenshots in the README.
+
 ### Changed
 - Plugin settings pages show labels from the plugin's own translations.
+- Thumbnails and image sizes use SkiaSharp instead of ImageSharp, which needs a Six Labors license key to build in Release.
 
 ## [2.5.3] - 2026-12-07
 

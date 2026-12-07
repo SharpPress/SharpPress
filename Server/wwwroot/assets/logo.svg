@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="SharpPress">
+  <rect width="140" height="140" rx="30" fill="#2f5f98"/>
+  <g transform="translate(-9 0.5)">
+    <path d="M37 89h42l-8 15H29z" fill="#1d3f68"/>
+    <path d="M33 85h42l-8 15H25z" fill="#9dbde3"/>
+    <path d="M73 70h15l-9 22H64z" fill="#1d3f68"/>
+    <path d="M69 66h15l-9 22H60z" fill="#b9d0ec"/>
+    <path d="M42 64h42l-8 15H34z" fill="#1d3f68"/>
+    <path d="M38 60h42l-8 15H30z" fill="#d6e4f5"/>
+    <path d="M44 45h15l-9 22H35z" fill="#1d3f68"/>
+    <path d="M40 41h15l-9 22H31z" fill="#eef4fb"/>
+    <path d="M51 39h42l-8 15H43z" fill="#1d3f68"/>
+    <path d="M47 35h42l-8 15H39z" fill="#ffffff"/>
+    <path d="M96 64h30l-8 15H88z" fill="#1d3f68"/>
+    <path d="M92 60h30l-8 15H84z" fill="#9dbde3"/>
+    <path d="M118 45h15l-9 22H109z" fill="#1d3f68"/>
+    <path d="M114 41h15l-9 22H105z" fill="#b9d0ec"/>
+    <path d="M98 45h15l-19 59H79z" fill="#1d3f68"/>
+    <path d="M94 41h15l-19 59H75z" fill="#d6e4f5"/>
+    <path d="M103 39h30l-8 15H95z" fill="#1d3f68"/>
+    <path d="M99 35h30l-8 15H91z" fill="#ffffff"/>
+  </g>
+</svg>

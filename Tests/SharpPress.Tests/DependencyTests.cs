@@ -304,6 +304,32 @@ namespace SharpPress.Tests
             Assert.Equal("core.admin.plugins.package.invalid", error);
         }
 
+        [Fact]
+        public void ThumbnailsKeepTheShapeAndBrokenFilesAreReported()
+        {
+            var folder = Directory.CreateTempSubdirectory().FullName;
+            var source = Path.Combine(folder, "wide.png");
+            using (var bitmap = new SkiaSharp.SKBitmap(600, 300))
+            {
+                bitmap.Erase(SkiaSharp.SKColors.SteelBlue);
+                using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+                using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+                File.WriteAllBytes(source, data.ToArray());
+            }
+
+            var thumb = Path.Combine(folder, "thumb.jpg");
+            Assert.Equal("thumb.jpg", SharpPress.Services.General.ImageTools.Thumbnail(source, thumb, 150));
+
+            Assert.Equal((600, 300), SharpPress.Services.General.ImageTools.Dimensions(source));
+            Assert.Equal((150, 75), SharpPress.Services.General.ImageTools.Dimensions(thumb));
+
+            var broken = Path.Combine(folder, "broken.png");
+            File.WriteAllText(broken, "not an image");
+            Assert.Equal((0, 0), SharpPress.Services.General.ImageTools.Dimensions(broken));
+            Assert.Throws<InvalidDataException>(() => SharpPress.Services.General.ImageTools.Thumbnail(broken, thumb, 150));
+            Directory.Delete(folder, true);
+        }
+
         public sealed class CachedThing
         {
             public string Name { get; set; } = string.Empty;

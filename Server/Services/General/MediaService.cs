@@ -1,8 +1,7 @@
 using SharpPress.Events;
 using SharpPress.Models;
 using SharpPress.Services.Database;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace SharpPress.Services.General
 {
@@ -225,32 +224,32 @@ namespace SharpPress.Services.General
         }
 
         private string GenerateThumbnail(string sourcePath, string uniqueName)
+            => ImageTools.Thumbnail(sourcePath, Path.Combine(_thumbnailFolder, $"thumb_{uniqueName}"), 150);
+
+        private static (int Width, int Height) GetImageDimensions(string filePath) => ImageTools.Dimensions(filePath);
+    }
+
+    public static class ImageTools
+    {
+        public static string Thumbnail(string sourcePath, string targetPath, int maxSize)
         {
-            var thumbFileName = $"thumb_{uniqueName}";
-            var thumbPath = Path.Combine(_thumbnailFolder, thumbFileName);
+            using var source = SKBitmap.Decode(sourcePath) ?? throw new InvalidDataException("The image could not be read.");
+            var ratio = Math.Min((double)maxSize / source.Width, (double)maxSize / source.Height);
+            var width = Math.Max(1, (int)(source.Width * ratio));
+            var height = Math.Max(1, (int)(source.Height * ratio));
 
-            using var image = Image.Load(sourcePath);
-            var ratio = Math.Min((double)150 / image.Width, (double)150 / image.Height);
-            var newWidth = (int)(image.Width * ratio);
-            var newHeight = (int)(image.Height * ratio);
-
-            image.Mutate(x => x.Resize(newWidth, newHeight));
-            image.SaveAsJpeg(thumbPath);
-
-            return thumbFileName;
+            using var resized = source.Resize(new SKImageInfo(width, height), new SKSamplingOptions(SKCubicResampler.Mitchell)) ?? throw new InvalidDataException("The image could not be resized.");
+            using var output = SKImage.FromBitmap(resized);
+            using var data = output.Encode(SKEncodedImageFormat.Jpeg, 85);
+            using var file = File.Create(targetPath);
+            data.SaveTo(file);
+            return Path.GetFileName(targetPath);
         }
 
-        private (int Width, int Height) GetImageDimensions(string filePath)
+        public static (int Width, int Height) Dimensions(string filePath)
         {
-            try
-            {
-                using var image = Image.Load(filePath);
-                return (image.Width, image.Height);
-            }
-            catch
-            {
-                return (0, 0);
-            }
+            using var codec = SKCodec.Create(filePath);
+            return codec == null ? (0, 0) : (codec.Info.Width, codec.Info.Height);
         }
     }
 }

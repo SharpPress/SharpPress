@@ -1,11 +1,22 @@
-# SharpPress
+# <img src="docs/logo.svg" alt="" width="36" height="36" align="center" /> SharpPress
 
-A plugin-first content management system built on C# and .NET 8. SharpPress stores data in MySQL through a lightweight built-in ORM and is extended through hot-loadable plugins that can add routes, pages, events, settings, scheduled jobs and even replace core services without a restart.
+A plugin-first content management system built on C# and .NET 8. SharpPress stores data in MySQL through a lightweight built-in ORM and is extended through hot-loadable plugins and themes that can add routes, pages, events, settings, scheduled jobs and even replace core services without a restart.
+
+![The SharpPress dashboard](docs/screenshots/dashboard.jpg)
+
+| Templates | Plugins |
+|---|---|
+| ![Ready-made site templates](docs/screenshots/templates.jpg) | ![Plugin management](docs/screenshots/plugins.jpg) |
+| **Theme customizer** | **Persian, right to left** |
+| ![Theme customizer with live preview](docs/screenshots/customize.jpg) | ![The admin panel in Persian](docs/screenshots/persian.jpg) |
 
 ## Highlights
 
 - **Content:** posts, pages, categories, tags, scheduled publishing, media library with thumbnails, RSS, sitemap and robots.txt.
 - **Interface:** responsive admin panel with light and dark themes. Plugin pages can use the same classes from `/assets/app.css`.
+- **Themes:** regions, widgets, menus, child themes, layouts per post, a customizer with live preview, and a theme store.
+- **Templates:** ready websites that install a theme, plugins, their settings, menus, widgets and starter pages in one step, followed by an optional setup.
+- **Languages:** translated admin, themes and plugins, right-to-left layouts, and numbers and dates in each language's format. English and Persian are included.
 - **Users and security:** JWT and cookie authentication, TOTP two-factor authentication, role-based access (User, Moderator, Support, Admin) and login lockout.
 - **Admin panel:** dashboard, content management, user management, plugin management and a plugin store.
 - **Plugin platform:** load, replace and unload plugins at runtime. The plugin API covers HTTP routes, MVC controllers and Razor Pages, middleware, an event bus with cancellable events, content filters and shortcodes, typed settings, custom post fields, a scheduler, private database tables and service replacement.
@@ -52,7 +63,7 @@ Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.m
 Plugins are class libraries that reference only `SharpPress.Abstractions` and implement `IPlugin`.
 
 ```csharp
-[assembly: PluginApiVersion(1)]
+[assembly: PluginApiVersion(2)]
 
 public class MyPlugin : IPlugin
 {
@@ -88,7 +99,7 @@ Use `Microsoft.NET.Sdk.Razor` with `<AddRazorSupportForMvc>true</AddRazorSupport
 
 ### Installing and updating
 
-Upload the DLL in the admin panel, install it from the plugin store, or copy it to `plugins/` (or `plugins/MyPlugin/MyPlugin.dll` with its dependencies alongside). The server watches the folder, so adding, replacing or deleting a file loads, hot-swaps or unloads the plugin with no restart. Plugin assemblies are loaded from memory, so files are never locked, and a replacement that fails to load is rolled back to the previous version.
+Upload a `.dll`, a `.zip` package (the plugin `.dll` at its top level with any dependencies and files beside it) or a `.pkg` in the admin panel, install it from the plugin store, or copy it to `plugins/` (or `plugins/MyPlugin/MyPlugin.dll` with its dependencies alongside). The server watches the folder, so adding, replacing or deleting a file loads, hot-swaps or unloads the plugin with no restart. Plugin assemblies are loaded from memory, so files are never locked, and a replacement that fails to load is rolled back to the previous version.
 
 ### Plugin API
 
@@ -101,7 +112,9 @@ Everything registered through `IPluginContext` is tracked and removed automatica
 | `MapStaticFiles` | Serves a folder from the plugin or its data directory. |
 | `Events` | Subscribe to events. Cancellable events (`PostCreatingEvent`, `PostUpdatingEvent`, `PostDeletingEvent`, `UserRegisteringEvent`, `LoginAttemptingEvent`, `MediaUploadingEvent`, `SettingsSavingEvent`) let a plugin veto or modify an action. |
 | `Filters` | Content filters (`FilterKeys.*`) and `[shortcode]` handlers. |
-| `Settings` | Typed per-plugin settings with an automatically generated admin form. |
+| `Settings` | Typed per-plugin settings with an automatically generated admin form. `Settings.Setup(...)` picks fields for the optional setup shown after the plugin is turned on. |
+| `Plugins` | Share services and messages with other plugins. Declare required or optional dependencies with `[assembly: PluginDependency("Name", MinVersion = "1.0.0")]`. |
+| `Translations` | The plugin's own `lang/<culture>.json` files, embedded in its `.dll`. |
 | `PostMeta` | Custom fields shown in the post editor and stored per post. |
 | `Scheduler` | Recurring and daily jobs that remember their last run. |
 | `Database` | Tables for the plugin's own entity types with versioned migrations. |
