@@ -2,62 +2,24 @@
 @using System.ComponentModel.DataAnnotations
 @using SharpPress.Plugins
 @model SharpPress.Pages.PluginSettingsModel
+@inject SharpPress.Services.Localization.TranslationRegistry translations
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = Model.Section != null ? T[Model.Section.Title] : T["core.admin.plugins.settings"];
+    var pluginT = translations.ForPlugin(Model.Section?.Plugin);
+    ViewData["Title"] = Model.Section != null ? pluginT[Model.Section.Title] : T["core.admin.plugins.settings"];
 }
 
 @if (Model.Section != null && Model.Values != null)
 {
     <div class="form-page">
         <header class="page-header">
-            <h1>@T[Model.Section.Title]</h1>
+            <h1>@pluginT[Model.Section.Title]</h1>
         </header>
 
         <form method="post" class="card">
             @foreach (var property in PluginSettingsStore.EditableProperties(Model.Section.SettingsType))
             {
-                var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-                var display = property.GetCustomAttributes(typeof(DisplayAttribute), true).FirstOrDefault() as DisplayAttribute;
-                var dataType = property.GetCustomAttributes(typeof(DataTypeAttribute), true).FirstOrDefault() as DataTypeAttribute;
-                var label = T[display?.Name ?? property.Name];
-                var value = property.GetValue(Model.Values);
-                var id = "setting-" + property.Name;
-
-                <div class="field">
-                    @if (type == typeof(bool))
-                    {
-                        <label class="check">
-                            <input type="checkbox" name="@property.Name" value="true" checked="@(value is true)" />
-                            @label
-                        </label>
-                    }
-                    else if (type.IsEnum)
-                    {
-                        <label for="@id">@label</label>
-                        <select id="@id" name="@property.Name">
-                            @foreach (var option in Enum.GetNames(type))
-                            {
-                                <option value="@option" selected="@(value?.ToString() == option)">@option</option>
-                            }
-                        </select>
-                    }
-                    else if (dataType?.DataType == DataType.MultilineText)
-                    {
-                        <label for="@id">@label</label>
-                        <textarea id="@id" name="@property.Name" rows="5">@value</textarea>
-                    }
-                    else if (type == typeof(string))
-                    {
-                        <label for="@id">@label</label>
-                        <input id="@id" type="@(dataType?.DataType == DataType.Password ? "password" : "text")" name="@property.Name" value="@value" />
-                    }
-                    else
-                    {
-                        <label for="@id">@label</label>
-                        <input id="@id" type="number" step="any" name="@property.Name" value="@(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture))" />
-                    }
-                </div>
+                <partial name="_PluginSettingField" model="new SharpPress.Pages.PluginFieldView(property, Model.Values, pluginT)" />
             }
 
             <button type="submit" class="btn btn-primary">@T["core.admin.common.save"]</button>

@@ -235,25 +235,7 @@ namespace SharpPress
                     await file.CopyToAsync(buffer);
                     var data = buffer.ToArray();
 
-                    PluginLoadResult result;
-                    var extension = Path.GetExtension(safeFileName);
-
-                    if (extension.Equals(".dll", StringComparison.OrdinalIgnoreCase))
-                    {
-                        result = await pluginManager.InstallPluginAsync(safeFileName, data, "api");
-                    }
-                    else if (extension.Equals(".pkg", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var package = await packageManager.GetPackageFromByteArray(data);
-                        if (package == null)
-                            return Results.BadRequest(new { success = false, message = "Invalid package" });
-
-                        result = await packageManager.InstallPackage(package, "api");
-                    }
-                    else
-                    {
-                        return Results.BadRequest(new { success = false, message = "Unsupported file type." });
-                    }
+                    var result = await packageManager.InstallAsync(safeFileName, data, "api");
 
                     if (!result.Success)
                         return Results.BadRequest(new { success = false, message = result.Message });

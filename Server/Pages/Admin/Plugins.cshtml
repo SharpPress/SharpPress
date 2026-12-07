@@ -21,7 +21,7 @@
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="card inline-form">
     <div class="field">
         <label for="plugin-file">@T["core.admin.plugins.uploadLabel"]</label>
-        <input type="file" id="plugin-file" name="pluginFile" accept=".dll" required />
+        <input type="file" id="plugin-file" name="pluginFile" accept=".dll,.zip" required />
     </div>
     <button type="submit" class="btn btn-primary">@T["core.admin.plugins.upload"]</button>
 </form>

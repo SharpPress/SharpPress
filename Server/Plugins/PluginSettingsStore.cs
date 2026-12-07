@@ -11,6 +11,10 @@ namespace SharpPress.Plugins
         public string Plugin { get; init; } = "";
         public string Title { get; init; } = "";
         public Type SettingsType { get; init; } = typeof(object);
+        public IReadOnlyList<string> SetupFields { get; set; } = Array.Empty<string>();
+
+        public IReadOnlyList<PropertyInfo> SetupProperties
+            => PluginSettingsStore.EditableProperties(SettingsType).Where(property => SetupFields.Contains(property.Name, StringComparer.OrdinalIgnoreCase)).ToList();
     }
 
     public sealed class PluginSettingsChangedEvent : BaseEvent
@@ -100,6 +104,23 @@ namespace SharpPress.Plugins
                 || type == typeof(double) || type == typeof(decimal) || type.IsEnum;
         }
 
+        public void Merge(string plugin, IReadOnlyDictionary<string, string> jsonValues)
+        {
+            lock (_lock)
+            {
+                var path = PathFor(plugin);
+                var current = File.Exists(path) ? Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(path)) : new Newtonsoft.Json.Linq.JObject();
+                foreach (var pair in jsonValues)
+                    current[pair.Key] = Newtonsoft.Json.Linq.JToken.Parse(pair.Value);
+
+                var temp = path + ".tmp";
+                File.WriteAllText(temp, current.ToString(Formatting.Indented));
+                File.Move(temp, path, overwrite: true);
+            }
+
+            _ = _eventBus.PublishAsync(new PluginSettingsChangedEvent(plugin));
+        }
+
         private static string PathFor(string plugin) => Path.Combine(PluginPaths.DataDirectoryFor(plugin), "settings.json");
 
         private sealed class Removal : IDisposable
@@ -138,7 +159,13 @@ namespace SharpPress.Plugins
         {
             var registration = _store.Expose(_plugin, title, typeof(T));
             _scope.OnDispose(registration.Dispose);
-            _registerMenu(title,$"/admin/plugin-settings/{Uri.EscapeDataString(_plugin)}");
+            _registerMenu(title, $"/admin/plugin-settings/{Uri.EscapeDataString(_plugin)}");
+        }
+
+        public void Setup(params string[] properties)
+        {
+            var section = _store.FindSection(_plugin) ?? throw new InvalidOperationException("Call Expose before Setup.");
+            section.SetupFields = properties.ToList();
         }
     }
 }

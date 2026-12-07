@@ -42,7 +42,8 @@ namespace SharpPress.Pages
             if (admin == null)
                 return RedirectToPage("/Login");
 
-            if (pluginFile == null || !pluginFile.FileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            var extension = pluginFile == null ? "" : Path.GetExtension(pluginFile.FileName).ToLowerInvariant();
+            if (pluginFile == null || (extension != ".dll" && extension != ".zip"))
             {
                 StatusMessage = T["core.admin.plugins.chooseDll"];
                 StatusIsError = true;
@@ -52,11 +53,15 @@ namespace SharpPress.Pages
             using var buffer = new MemoryStream();
             await pluginFile.CopyToAsync(buffer);
 
-            var result = await pluginManager.InstallPluginAsync(Path.GetFileName(pluginFile.FileName), buffer.ToArray(), admin.Username);
-            StatusMessage = result.Success ? T.Get("core.admin.plugins.installed", new { name = result.PluginName }) : T.Get("core.admin.plugins.installFailed", new { reason = result.Message });
+            var packages = HttpContext.RequestServices.GetRequiredService<PackageManager>();
+            var result = await packages.InstallAsync(Path.GetFileName(pluginFile.FileName), buffer.ToArray(), admin.Username);
+            StatusMessage = result.Success ? T.Get("core.admin.plugins.installed", new { name = result.PluginName }) : T.Get("core.admin.plugins.installFailed", new { reason = T[result.Message] });
             StatusIsError = !result.Success;
-            return RedirectToPage();
+            return result.Success ? AfterStart(result.PluginName) : RedirectToPage();
         }
+
+        private IActionResult AfterStart(string? name)
+            => name != null && HttpContext.RequestServices.GetService<SetupQueue>()?.AddPlugin(name) == true ? Redirect("/admin/setup") : RedirectToPage();
 
         public async Task<IActionResult> OnPostEnableAsync(string name)
         {
@@ -66,7 +71,7 @@ namespace SharpPress.Pages
             var ok = await pluginManager.EnablePluginAsync(name);
             StatusMessage = T.Get(ok ? "core.admin.plugins.enabled" : "core.admin.plugins.enableFailed", new { name });
             StatusIsError = !ok;
-            return RedirectToPage();
+            return ok ? AfterStart(name) : RedirectToPage();
         }
 
         public async Task<IActionResult> OnPostDisableAsync(string name)

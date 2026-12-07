@@ -267,6 +267,43 @@ namespace SharpPress.Tests
             Directory.Delete(target, true);
         }
 
+        private static byte[] Zip(params (string Name, byte[] Data)[] files)
+        {
+            using var buffer = new MemoryStream();
+            using (var archive = new System.IO.Compression.ZipArchive(buffer, System.IO.Compression.ZipArchiveMode.Create, true))
+            {
+                foreach (var (name, data) in files)
+                {
+                    using var stream = archive.CreateEntry(name).Open();
+                    stream.Write(data);
+                }
+            }
+
+            return buffer.ToArray();
+        }
+
+        [Fact]
+        public void ZipPackagesFindTheirPluginAndFiles()
+        {
+            var addon = File.ReadAllBytes(typeof(SampleAddon.SampleAddonPlugin).Assembly.Location);
+            var sample = File.ReadAllBytes(typeof(SamplePlugin.SampleDemoPlugin).Assembly.Location);
+            var text = System.Text.Encoding.UTF8.GetBytes("hi");
+
+            var package = PackageManager.FromZip(Zip(("SampleAddon/SampleAddon.dll", addon), ("SampleAddon/assets/logo.svg", text), ("SampleAddon/.git/x", text), ("SampleAddon/Helper.dll", text)), out var error);
+            Assert.Null(error);
+            Assert.Equal("SampleAddon", package!.Name);
+            Assert.Equal(new[] { "assets/logo.svg", "Helper.dll" }, package.FileDataList.Keys.OrderBy(key => key));
+
+            Assert.Null(PackageManager.FromZip(Zip(("readme.txt", text)), out error));
+            Assert.Equal("core.admin.plugins.package.noPlugin", error);
+            Assert.Null(PackageManager.FromZip(Zip(("SampleAddon.dll", addon), ("SamplePlugin.dll", sample)), out error));
+            Assert.Equal("core.admin.plugins.package.manyPlugins", error);
+            Assert.Null(PackageManager.FromZip(Zip(("SampleAddon.dll", addon), ("../evil.txt", text)), out error));
+            Assert.Equal("core.admin.plugins.package.badPath", error);
+            Assert.Null(PackageManager.FromZip(text, out error));
+            Assert.Equal("core.admin.plugins.package.invalid", error);
+        }
+
         public sealed class CachedThing
         {
             public string Name { get; set; } = string.Empty;

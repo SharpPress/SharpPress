@@ -101,5 +101,8 @@ namespace SharpPress.Themes
 
         [JsonPropertyName("settings")]
         public List<ThemeSetting> Settings { get; set; } = new();
+
+        [JsonPropertyName("setup")]
+        public List<string> Setup { get; set; } = new();
     }
 }

@@ -1,0 +1,62 @@
+@using SharpPress.Themes
+@model SharpPress.Pages.ThemeFieldView
+@{
+    var setting = Model.Setting;
+    var themeT = Model.ThemeT;
+    var id = "setting-" + setting.Key;
+    var name = "setting." + setting.Key;
+    var value = Model.Value;
+    var label = themeT[string.IsNullOrWhiteSpace(setting.Label) ? setting.Key : setting.Label];
+}
+
+<div class="field">
+    @switch (setting.Type)
+    {
+        case ThemeSettingTypes.Toggle:
+            <input type="hidden" name="@name" value="false" />
+            <label class="check">
+                <input type="checkbox" id="@id" name="@name" value="true" checked="@(value == "true")" />
+                @label
+            </label>
+            break;
+        case ThemeSettingTypes.Color:
+            <label for="@id">@label</label>
+            <input type="color" id="@id" name="@name" value="@value" />
+            break;
+        case ThemeSettingTypes.Font:
+            <label for="@id">@label</label>
+            <select id="@id" name="@name">
+                @foreach (var font in SharpPress.Services.Themes.ThemeSettingsStore.FontStacks.Keys)
+                {
+                    <option value="@font" selected="@(font == value)">@T["core.admin.customize.font." + font]</option>
+                }
+            </select>
+            break;
+        case ThemeSettingTypes.Select:
+            <label for="@id">@label</label>
+            <select id="@id" name="@name">
+                @foreach (var option in setting.Options)
+                {
+                    <option value="@option.Value" selected="@(option.Value == value)">@themeT[string.IsNullOrEmpty(option.Label) ? option.Value : option.Label]</option>
+                }
+            </select>
+            break;
+        case ThemeSettingTypes.Number:
+            <label for="@id">@label @(setting.Unit != null ? $"({setting.Unit})" : "")</label>
+            <input type="number" id="@id" name="@name" value="@value" min="@setting.Min" max="@setting.Max" step="any" />
+            break;
+        case ThemeSettingTypes.Textarea:
+            <label for="@id">@label</label>
+            <textarea id="@id" name="@name" rows="3">@value</textarea>
+            break;
+        case ThemeSettingTypes.Image:
+            <label for="@id">@label</label>
+            <input type="url" id="@id" name="@name" value="@value" placeholder="/uploads/logo.png" />
+            <p class="field-help">@T["core.admin.customize.imageHelp"]</p>
+            break;
+        default:
+            <label for="@id">@label</label>
+            <input type="text" id="@id" name="@name" value="@value" />
+            break;
+    }
+</div>

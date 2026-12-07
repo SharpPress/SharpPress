@@ -65,7 +65,11 @@ namespace SharpPress.Pages.Admin
             if (problems.Count > 0)
                 TempData["FlashError"] = T.Get("core.admin.themes.notActivated", new { reason = string.Join(" ", problems.Select(problem => T[problem])) });
             else
+            {
                 TempData["Flash"] = T.Get("core.admin.themes.activated", new { name = TranslatorFor(id)[_themes.Find(id)?.Name ?? id] });
+                if (HttpContext.RequestServices.GetService<SetupQueue>()?.AddTheme(id) == true)
+                    return Redirect("/admin/setup");
+            }
 
             return RedirectToPage();
         }

@@ -154,6 +154,9 @@ namespace SharpPress
             builder.Services.AddSingleton<DownloadJobProcessor>();
             builder.Services.AddOverridable<IAuthenticationService, AuthenticationService>();
             builder.Services.AddSingleton<PackageManager>();
+            builder.Services.AddSingleton<PluginStore>();
+            builder.Services.AddSingleton<SetupQueue>();
+            builder.Services.AddSingleton<TemplateStore>();
             builder.Services.AddOverridable<IVideoStreamingService, VideoStreamingService>();
             builder.Services.AddSingleton<IAdminMenuService, AdminMenuService>();
             builder.Services.AddSingleton<ThemeManager>();

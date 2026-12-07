@@ -4,6 +4,14 @@ All notable changes to SharpPress will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Templates: ready websites from a template store, each with a theme, plugins, their settings, menus, widgets and starter pages.
+- An optional setup step after a plugin is turned on, a theme is activated or a template is used. Plugins pick fields with `Settings.Setup(...)`, themes with `"setup"` in `theme.json`.
+- Plugins can be uploaded or installed from the store as `.zip` packages, alongside `.dll` and `.pkg`.
+
+### Changed
+- Plugin settings pages show labels from the plugin's own translations.
+
 ## [2.5.3] - 2026-12-07
 
 ### Added

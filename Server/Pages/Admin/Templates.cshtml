@@ -1,0 +1,102 @@
+@page "/admin/templates"
+@using SharpPress.Services.Themes
+@model SharpPress.Pages.Admin.TemplatesModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = T["core.admin.templates.title"];
+}
+
+<header class="page-header">
+    <div>
+        <h1>@T["core.admin.templates.title"]</h1>
+        <p class="field-help">@T["core.admin.templates.help"]</p>
+    </div>
+</header>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@Model.ErrorMessage</p>
+        <a href="/admin/templates">@T["core.admin.store.reload"]</a>
+    </div>
+}
+else if (Model.Templates.Count == 0)
+{
+    <div class="empty">
+        <p>@T["core.admin.templates.empty"]</p>
+    </div>
+}
+else
+{
+    <ul class="theme-grid">
+        @foreach (var template in Model.Templates)
+        {
+            <li class="card theme-card">
+                @if (ThemeStore.IsHttps(template.Screenshot))
+                {
+                    <img src="@template.Screenshot" alt="" class="theme-shot" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                }
+                else
+                {
+                    <div class="theme-shot theme-shot-empty" aria-hidden="true">@template.Name</div>
+                }
+
+                <div class="theme-info">
+                    <h2>
+                        @if (ThemeStore.IsHttps(template.Icon))
+                        {
+                            <img class="theme-icon" src="@template.Icon" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                        }
+                        else
+                        {
+                            <span class="theme-icon store-icon-letter" aria-hidden="true">@template.Name[..1].ToUpperInvariant()</span>
+                        }
+                        @template.Name
+                    </h2>
+                    <p class="field-help">@T.Get("core.admin.store.byline", new { version = template.Version, author = template.Author })</p>
+                    <p dir="auto">@template.Description</p>
+                    <p class="plugin-deps">
+                        <span class="field-help">@T["core.admin.templates.includes"]</span>
+                        @if (template.Theme != null)
+                        {
+                            <span class="badge" dir="ltr">@T.Get("core.admin.templates.theme", new { name = template.Theme.Id })</span>
+                        }
+                        @foreach (var plugin in template.Plugins)
+                        {
+                            <span class="badge" dir="ltr">@plugin.Name</span>
+                        }
+                        @if (template.Pages.Count > 0)
+                        {
+                            <span class="badge">@T.Plural("core.admin.templates.pages", template.Pages.Count)</span>
+                        }
+                    </p>
+                </div>
+
+                <div class="theme-actions">
+                    @if (Model.IsIncompatible(template))
+                    {
+                        <span class="badge badge-warning">@T.Get("core.admin.store.needs", new { version = template.MinVersion })</span>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Apply" data-busy="@T["core.admin.templates.applying"]" data-confirm="@T.Get("core.admin.templates.confirm", new { name = template.Name })">
+                            <input type="hidden" name="id" value="@template.Id" />
+                            <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.templates.useNamed", new { name = template.Name })">@T["core.admin.templates.use"]</button>
+                        </form>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@section Scripts {
+<script>
+    document.querySelectorAll("form[data-busy]").forEach(form => form.addEventListener("submit", event => {
+        if (form.dataset.confirm && form.dataset.confirmed !== "true") return;
+        const button = form.querySelector("button");
+        button.textContent = form.dataset.busy;
+        button.disabled = true;
+    }));
+</script>
+}

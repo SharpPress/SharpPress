@@ -26,14 +26,21 @@ namespace SharpPress.Services
                     return new PluginLoadResult(false, "Invalid package name.");
 
                 var root = PluginPaths.EnsureRoot();
-                var existing = _pluginManager.PluginToAssemblyPath
-                    .Where(p => Path.GetFileNameWithoutExtension(p.Value).Equals(package.Name, StringComparison.OrdinalIgnoreCase))
-                    .Select(p => p.Value)
-                    .FirstOrDefault();
+                var match = _pluginManager.PluginToAssemblyPath
+                    .FirstOrDefault(p => Path.GetFileNameWithoutExtension(p.Value).Equals(package.Name, StringComparison.OrdinalIgnoreCase));
+                var existing = match.Value;
 
                 var pluginFolder = existing != null
                     ? Path.GetDirectoryName(existing)!
                     : Path.Combine(root, package.Name);
+
+                if (existing != null && package.FileDataList.Count > 0 && pluginFolder.TrimEnd(Path.DirectorySeparatorChar).Equals(root.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                {
+                    await _pluginManager.UnloadPluginAsync(match.Key);
+                    File.Delete(existing);
+                    existing = null;
+                    pluginFolder = Path.Combine(root, package.Name);
+                }
 
                 if (!PluginPaths.IsInside(root, Path.Combine(pluginFolder, "x")))
                     return new PluginLoadResult(false, "Invalid package location.");
@@ -105,6 +112,96 @@ namespace SharpPress.Services
             }
 
             return result;
+        }
+
+        public const int MaxEntries = 2000;
+        public const long MaxExtractedBytes = 200L * 1024 * 1024;
+
+        public async Task<PluginLoadResult> InstallAsync(string fileName, byte[] data, string installedBy = "")
+        {
+            var extension = Path.GetExtension(fileName);
+            if (extension.Equals(".dll", StringComparison.OrdinalIgnoreCase))
+                return await _pluginManager.InstallPluginAsync(fileName, data, installedBy);
+
+            if (extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                var package = FromZip(data, out var error);
+                return package == null ? new PluginLoadResult(false, error!) : await InstallPackage(package, installedBy);
+            }
+
+            if (extension.Equals(".pkg", StringComparison.OrdinalIgnoreCase))
+            {
+                var package = await GetPackageFromByteArray(data);
+                return package == null ? new PluginLoadResult(false, "core.admin.plugins.package.invalid") : await InstallPackage(package, installedBy);
+            }
+
+            return new PluginLoadResult(false, "core.admin.plugins.package.unsupported");
+        }
+
+        public static Package? FromZip(byte[] data, out string? error)
+        {
+            error = null;
+            try
+            {
+                using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(data), System.IO.Compression.ZipArchiveMode.Read);
+                if (archive.Entries.Count > MaxEntries)
+                {
+                    error = "core.admin.plugins.package.tooMany";
+                    return null;
+                }
+
+                var entries = archive.Entries.Where(entry => !string.IsNullOrEmpty(entry.Name)).ToList();
+                var names = entries.Select(entry => entry.FullName.Replace('\\', '/')).ToList();
+                var prefix = names.Count > 0 && names.All(name => name.Contains('/')) && names.All(name => name.StartsWith(names[0][..(names[0].IndexOf('/') + 1)], StringComparison.Ordinal))
+                    ? names[0][..(names[0].IndexOf('/') + 1)]
+                    : string.Empty;
+
+                var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+                long total = 0;
+                foreach (var entry in entries)
+                {
+                    var relative = entry.FullName.Replace('\\', '/')[prefix.Length..];
+                    var parts = relative.Split('/');
+                    if (relative.StartsWith('/') || relative.Contains(':') || parts.Any(part => part == ".."))
+                    {
+                        error = "core.admin.plugins.package.badPath";
+                        return null;
+                    }
+
+                    if (parts.Any(part => part.StartsWith('.')))
+                        continue;
+
+                    total += entry.Length;
+                    if (total > MaxExtractedBytes)
+                    {
+                        error = "core.admin.plugins.package.tooLarge";
+                        return null;
+                    }
+
+                    using var stream = entry.Open();
+                    using var buffer = new MemoryStream();
+                    stream.CopyTo(buffer);
+                    files[relative] = buffer.ToArray();
+                }
+
+                var mains = files
+                    .Where(file => !file.Key.Contains('/') && file.Key.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && PluginLoadContext.IsPluginAssembly(file.Value))
+                    .ToList();
+                if (mains.Count != 1)
+                {
+                    error = mains.Count == 0 ? "core.admin.plugins.package.noPlugin" : "core.admin.plugins.package.manyPlugins";
+                    return null;
+                }
+
+                var main = mains[0];
+                files.Remove(main.Key);
+                return new Package { Name = Path.GetFileNameWithoutExtension(main.Key), PluginDllData = main.Value, FileDataList = files };
+            }
+            catch (InvalidDataException)
+            {
+                error = "core.admin.plugins.package.invalid";
+                return null;
+            }
         }
 
         public Task<Package?> GetPackageFromByteArray(byte[] data)

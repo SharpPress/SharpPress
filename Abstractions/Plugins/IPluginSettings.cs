@@ -5,5 +5,6 @@ namespace SharpPress.Plugins
         T Get<T>() where T : class, new();
         void Save<T>(T value) where T : class;
         void Expose<T>(string title) where T : class, new();
+        void Setup(params string[] properties);
     }
 }

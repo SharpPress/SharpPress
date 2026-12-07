@@ -124,6 +124,7 @@
         "menus": "Menus",
         "widgets": "Widgets",
         "customize": "Customize",
+        "templates": "Templates",
         "managePlugins": "Manage plugins",
         "users": "Users",
         "settings": "Settings",
@@ -336,7 +337,16 @@
       },
       "plugins": {
         "browse": "Browse the store",
-        "uploadLabel": "Add a plugin from your computer (.dll)",
+        "uploadLabel": "Add a plugin from your computer (.dll or .zip)",
+        "package": {
+          "invalid": "The package is not a valid .zip file.",
+          "unsupported": "Upload a .dll or .zip file.",
+          "tooMany": "The package has too many files.",
+          "tooLarge": "The package is too large once unpacked.",
+          "badPath": "The package has a file that points outside the plugin folder.",
+          "noPlugin": "The package has no SharpPress plugin .dll at its top level.",
+          "manyPlugins": "The package has more than one plugin .dll at its top level."
+        },
         "upload": "Upload plugin",
         "empty": "No plugins installed. Upload one above or pick one from the store.",
         "plugin": "Plugin",
@@ -350,7 +360,7 @@
         "confirmRemove": "Remove the plugin \"{name}\" and delete its files?",
         "settings": "Plugin settings",
         "settingsMenu": "{name} Settings",
-        "chooseDll": "Choose a plugin .dll file.",
+        "chooseDll": "Choose a plugin .dll or .zip file.",
         "installed": "{name} is installed.",
         "installFailed": "The plugin could not be installed: {reason}",
         "enabled": "{name} is turned on.",
@@ -387,6 +397,31 @@
         "downloadFailed": "The plugin could not be downloaded.",
         "checksum": "The downloaded plugin did not match its published checksum and was not installed.",
         "invalidPackage": "The package is not valid."
+      },
+      "templates": {
+        "title": "Templates",
+        "help": "A template is a ready website: a theme, the plugins it needs, their settings, menus, widgets and starter pages.",
+        "empty": "There are no templates right now. Try again later.",
+        "loadFailed": "The templates could not be loaded. Please try again later.",
+        "notFound": "That template is not available.",
+        "includes": "Includes:",
+        "theme": "Theme {name}",
+        "pages": { "one": "{count} page", "other": "{count} pages" },
+        "use": "Use this template",
+        "useNamed": "Use the {name} template",
+        "applying": "Setting up…",
+        "confirm": "Use the {name} template? It installs its theme and plugins, makes the theme active and replaces your menus and widgets. Your posts are kept.",
+        "applied": "The template is ready."
+      },
+      "setupWizard": {
+        "title": "Setup",
+        "heading": "Set up {name}",
+        "progress": "Steps left: {count}",
+        "help": "These settings are optional. You can change them later in the settings pages.",
+        "save": "Save and continue",
+        "skip": "Skip this step",
+        "skipAll": "Skip all",
+        "done": "Setup is finished."
       },
       "themeStore": {
         "title": "Theme store",

@@ -127,6 +127,7 @@ namespace SamplePlugin
         private void RegisterAdminFeatures(IPluginContext context)
         {
             context.Settings.Expose<SampleSettings>("Sample");
+            context.Settings.Setup(nameof(SampleSettings.Greeting), nameof(SampleSettings.Shout));
 
             context.RegisterDashboardWidget("Sample plugin", () => Task.FromResult(
                 $"<p>SamplePlugin {Version} is running. Heartbeats: {SampleState.HeartbeatCount}, last published post: {System.Net.WebUtility.HtmlEncode(SampleState.LastPublishedTitle)}.</p>" +

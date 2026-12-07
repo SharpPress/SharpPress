@@ -1,0 +1,34 @@
+@page "/admin/setup"
+@model SharpPress.Pages.Admin.SetupWizardModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = T["core.admin.setupWizard.title"];
+}
+
+<div class="form-page">
+    <header class="page-header">
+        <div>
+            <p class="field-help">@T.Get("core.admin.setupWizard.progress", new { count = Model.Total })</p>
+            <h1>@T.Get("core.admin.setupWizard.heading", new { name = Model.Title })</h1>
+        </div>
+    </header>
+
+    <p class="field-help">@T["core.admin.setupWizard.help"]</p>
+
+    <form method="post" class="card">
+        @foreach (var field in Model.PluginFields)
+        {
+            <partial name="_PluginSettingField" model="field" />
+        }
+        @foreach (var field in Model.ThemeFields)
+        {
+            <partial name="_ThemeSettingField" model="field" />
+        }
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" asp-page-handler="Save">@T["core.admin.setupWizard.save"]</button>
+            <button type="submit" class="btn" asp-page-handler="Skip" formnovalidate>@T["core.admin.setupWizard.skip"]</button>
+            <button type="submit" class="btn" asp-page-handler="SkipAll" formnovalidate>@T["core.admin.setupWizard.skipAll"]</button>
+        </div>
+    </form>
+</div>

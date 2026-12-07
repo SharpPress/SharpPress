@@ -38,16 +38,29 @@ namespace SharpPress.Pages
                 return NotFound();
 
             var values = _store.Get(name, section.SettingsType);
+            var invalid = Apply(PluginSettingsStore.EditableProperties(section.SettingsType), values, Request.Form);
+            if (invalid != null)
+            {
+                TempData["FlashError"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>().Get("core.admin.plugins.invalidValue", new { name = invalid });
+                return RedirectToPage(new { name });
+            }
 
-            foreach (var property in PluginSettingsStore.EditableProperties(section.SettingsType))
+            _store.Save(name, values);
+            TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.settings.saved"];
+            return RedirectToPage(new { name });
+        }
+
+        public static string? Apply(IEnumerable<System.Reflection.PropertyInfo> properties, object values, IFormCollection form)
+        {
+            foreach (var property in properties)
             {
                 var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-                var raw = Request.Form[property.Name].ToString();
+                var raw = form[property.Name].ToString();
 
                 try
                 {
                     object? converted;
-                    if (type == typeof(bool)) converted = Request.Form[property.Name].Count > 0 && !raw.Equals("false", StringComparison.OrdinalIgnoreCase);
+                    if (type == typeof(bool)) converted = form[property.Name].Count > 0 && !raw.Equals("false", StringComparison.OrdinalIgnoreCase);
                     else if (string.IsNullOrEmpty(raw) && type != typeof(string)) converted = Nullable.GetUnderlyingType(property.PropertyType) != null ? null : property.GetValue(values);
                     else if (type == typeof(string)) converted = raw;
                     else if (type.IsEnum) converted = Enum.Parse(type, raw);
@@ -55,16 +68,13 @@ namespace SharpPress.Pages
 
                     property.SetValue(values, converted);
                 }
-                catch (Exception)
+                catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidCastException or OverflowException)
                 {
-                    TempData["FlashError"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>().Get("core.admin.plugins.invalidValue", new { name = property.Name });
-                    return RedirectToPage(new { name });
+                    return property.Name;
                 }
             }
 
-            _store.Save(name, values);
-            TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.settings.saved"];
-            return RedirectToPage(new { name });
+            return null;
         }
 
         private IActionResult Load(string name)

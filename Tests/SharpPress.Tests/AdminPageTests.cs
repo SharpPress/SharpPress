@@ -284,7 +284,169 @@ namespace SharpPress.Tests
         }
 
         [Fact]
-        public void PluginContextLoadsTranslationsAndTranslatesMenus()
+        public async Task TemplatesApplyAThemeMenusWidgetsAndPagesThenAskForSetup()
+        {
+            Directory.CreateDirectory(Path.Combine(_root, "shop"));
+            File.WriteAllText(Path.Combine(_root, "shop", "theme.json"), """{ "id": "shop", "name": "Shop", "version": "1.0.0", "parent": "default", "settings": [ { "key": "accent", "type": "color", "default": "#000000" }, { "key": "banner", "type": "text" }, { "key": "wide", "type": "toggle", "default": "true" } ], "setup": [ "banner", "wide" ] }""");
+            _themes.Reload();
+
+            var created = new List<Post>();
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetPostBySlugAsync"] = args => Task.FromResult((string)args[0]! == "contact" ? new Post() : null),
+                ["CreatePostAsync"] = args => { created.Add((Post)args[0]!); return Task.FromResult((Post)args[0]!); }
+            });
+
+            var queuePath = Path.Combine(_root, "queue.json");
+            var pluginSettings = new PluginSettingsStore(Fake<IEventBus>.Create().Instance, Log);
+            var queue = new SetupQueue(pluginSettings, _themes, queuePath);
+            var provider = new ServiceCollection()
+                .AddSingleton(queue).AddSingleton(_themes).AddSingleton(_settings).AddSingleton(_installer).AddSingleton(_menus).AddSingleton(_widgets).AddSingleton(_registry)
+                .AddScoped(_ => posts)
+                .BuildServiceProvider();
+
+            var handler = new StoreHandler { Json = """{ "templates": [ { "Id": "shop", "Name": "Shop", "MinVersion": "1.0", "Theme": { "Id": "shop", "Settings": { "accent": "#112233" } }, "Menus": { "primary": [ { "Label": "Home", "Url": "/", "Children": [ { "Label": "About", "Url": "/about" } ] } ] }, "Widgets": { "sidebar": [ { "Type": "text", "Title": "Hi", "Settings": { "text": "Hello" } } ] }, "Pages": [ { "Title": "About", "Slug": "about" }, { "Title": "Contact", "Slug": "contact" } ] }, { "Id": "future", "Name": "Future", "MinVersion": "99.0" }, { "Id": "../bad", "Name": "Bad" } ] }""" };
+            var store = new TemplateStore(new HttpClient(handler), provider, new System.Version(9, 0, 0), "https://store.test/templates.json");
+
+            var page = Prepare(new TemplatesModel(Users(true), store), _services);
+            Assert.IsType<PageResult>(await page.OnGetAsync());
+            Assert.Equal(new[] { "shop", "future" }, page.Templates.Select(template => template.Id));
+            Assert.True(page.IsIncompatible(page.Templates[1]));
+
+            Assert.IsType<RedirectToPageResult>(await page.OnPostApplyAsync("future"));
+            Assert.Contains("99.0", FlashError(page));
+            Assert.IsType<RedirectToPageResult>(await page.OnPostApplyAsync("missing"));
+            Assert.Equal("That template is not available.", FlashError(page));
+
+            var applied = Assert.IsType<RedirectResult>(await page.OnPostApplyAsync("shop"));
+            Assert.Equal("/admin/setup", applied.Url);
+            Assert.Equal("shop", _themes.ActiveId);
+            Assert.Equal("#112233", _settings.EffectiveValues("shop")["accent"]);
+            Assert.Equal(new[] { "Home" }, _menus.Get("primary").Select(item => item.Label));
+            Assert.Equal("Hello", _widgets.Get("sidebar").Single().Settings["text"]);
+            Assert.Equal(new[] { "About" }, created.Select(post => post.Title));
+            Assert.Equal(new SetupStep(SetupStep.Theme, "shop"), queue.Current);
+            Assert.False(queue.AddPlugin("Missing"));
+            Assert.Single(new SetupQueue(pluginSettings, _themes, queuePath).Steps);
+
+            var wizardServices = PageHarness.Services(services =>
+            {
+                services.AddSingleton(provider2 => _services.GetRequiredService<ThemePages>());
+            });
+            var wizard = Prepare(new SetupWizardModel(Users(true), queue, pluginSettings, _themes, _settings, new TranslationRegistry()), wizardServices);
+            Assert.IsType<PageResult>(await wizard.OnGetAsync());
+            Assert.Equal(new[] { "banner", "wide" }, wizard.ThemeFields.Select(field => field.Setting.Key));
+            Assert.Equal(1, wizard.Total);
+
+            wizard = Prepare(new SetupWizardModel(Users(true), queue, pluginSettings, _themes, _settings, new TranslationRegistry()), wizardServices, Form(("setting.banner", "Sale"), ("setting.wide", "false")));
+            Assert.IsType<RedirectResult>(await wizard.OnPostSaveAsync());
+            Assert.Equal("Sale", _settings.EffectiveValues("shop")["banner"]);
+            Assert.Equal("false", _settings.EffectiveValues("shop")["wide"]);
+            Assert.Equal("#112233", _settings.EffectiveValues("shop")["accent"]);
+            Assert.Null(queue.Current);
+            Assert.IsType<RedirectResult>(await wizard.OnGetAsync());
+
+            queue.AddTheme("shop");
+            Assert.IsType<RedirectResult>(await wizard.OnPostSkipAsync());
+            Assert.Null(queue.Current);
+            queue.AddTheme("shop");
+            Assert.IsType<RedirectResult>(await wizard.OnPostSkipAllAsync());
+            Assert.Empty(queue.Steps);
+        }
+
+        private sealed class RoutedHandler : HttpMessageHandler
+        {
+            public Dictionary<string, byte[]> Responses { get; } = new();
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+                => Task.FromResult(Responses.TryGetValue(request.RequestUri!.ToString(), out var body)
+                    ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) }
+                    : new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+
+        [Fact]
+        public async Task PluginStoreAndPackagesReportEveryProblem()
+        {
+            var provider = new ServiceCollection().BuildServiceProvider();
+            var manager = new PluginManager(Log, Fake<IEventBus>.Create().Instance, provider, provider.GetRequiredService<IServiceScopeFactory>(), new AdminMenuService(), new PluginActionDescriptorChangeProvider(), new PluginStateService(), new PluginInterop());
+            var packages = new PackageManager(Log, manager);
+
+            Assert.Equal("core.admin.plugins.package.unsupported", (await packages.InstallAsync("a.exe", new byte[1])).Message);
+            Assert.Equal("core.admin.plugins.package.invalid", (await packages.InstallAsync("a.pkg", Encoding.UTF8.GetBytes("null"))).Message);
+            Assert.Equal("core.admin.plugins.package.invalid", (await packages.InstallAsync("a.zip", new byte[] { 1, 2 })).Message);
+            Assert.False((await packages.InstallAsync("a.dll", new byte[] { 1, 2 })).Success);
+
+            var handler = new RoutedHandler();
+            var store = new PluginStore(new HttpClient(handler), manager, packages, new System.Version(2, 5, 3), "https://store.test/plugins.json");
+            Assert.Equal("core.admin.store.loadFailed", (await store.InstallAsync("x", "admin")).Error!.Key);
+
+            var emptyZip = Encoding.UTF8.GetBytes("not a zip");
+            handler.Responses["https://store.test/plugins.json"] = Encoding.UTF8.GetBytes("""
+            { "plugins": [
+                { "Id": "1", "Name": "Shop", "DownloadUrl": "https://store.test/Shop.zip" },
+                { "Id": "2", "Name": "PayPal", "DownloadUrl": "https://store.test/PayPal.dll", "Requires": [ { "Name": "Shop" }, { "Name": "Stats", "Optional": true } ] },
+                { "Id": "3", "Name": "Future", "MinVersion": "9.0", "DownloadUrl": "https://store.test/Future.dll" },
+                { "Id": "4", "Name": "Plain", "DownloadUrl": "http://store.test/Plain.dll" },
+                { "Id": "5", "Name": "Gone", "DownloadUrl": "https://store.test/Gone.dll" },
+                { "Id": "6", "Name": "Signed", "DownloadUrl": "https://store.test/Shop.zip", "Sha256": "00" },
+                { "Id": "7", "Name": "Orphan", "DownloadUrl": "https://store.test/O.dll", "Requires": [ { "Name": "Nowhere" } ] },
+                { "Id": "8", "Name": "" }
+            ] }
+            """);
+            handler.Responses["https://store.test/Shop.zip"] = emptyZip;
+
+            var listed = await store.ListAsync();
+            Assert.Equal(7, listed.Count);
+            Assert.True(store.IsIncompatible(listed[2]));
+            Assert.False(store.IsInstalled(listed[0]));
+
+            Assert.Equal("core.admin.store.notFound", (await store.InstallAsync("missing", "admin")).Error!.Key);
+            Assert.Equal("core.admin.store.requires", (await store.InstallAsync("3", "admin")).Error!.Key);
+            Assert.Equal("core.admin.store.badUrl", (await store.InstallAsync("Plain", "admin")).Error!.Key);
+            Assert.Equal("core.admin.store.downloadFailed", (await store.InstallAsync("5", "admin")).Error!.Key);
+            Assert.Equal("core.admin.store.checksum", (await store.InstallAsync("6", "admin")).Error!.Key);
+            Assert.Equal("core.admin.plugins.dependencyMissing", (await store.InstallAsync("7", "admin")).Error!.Key);
+            var paypal = await store.InstallAsync("PayPal", "admin");
+            Assert.False(paypal.Succeeded);
+            Assert.Equal("core.admin.plugins.installFailed", paypal.Error!.Key);
+
+            var page = Prepare(new SharpPress.Pages.PluginStoreModel(store, Users(true)), _services);
+            Assert.IsType<PageResult>(await page.OnGetAsync());
+            Assert.Single(page.IncompatiblePlugins);
+            Assert.IsType<PageResult>(await page.OnPostInstallAsync("5"));
+            Assert.Equal("The plugin could not be downloaded.", page.ErrorMessage);
+            Assert.IsType<RedirectToPageResult>(await Prepare(new SharpPress.Pages.PluginStoreModel(store, Users(false)), _services).OnGetAsync());
+
+            var templateServices = new ServiceCollection()
+                .AddSingleton(manager).AddSingleton(store).AddSingleton(new PluginSettingsStore(Fake<IEventBus>.Create().Instance, Log))
+                .AddSingleton(provider2 => new SetupQueue(provider2.GetRequiredService<PluginSettingsStore>(), _themes, Path.Combine(_root, "q.json")))
+                .BuildServiceProvider();
+            var templates = new TemplateStore(new HttpClient(handler), templateServices, new System.Version(9, 0, 0), "https://store.test/plugins.json");
+            var applied = new TemplateApplyResult();
+            await templates.ApplyAsync(new SiteTemplate { Id = "t", Name = "T", Plugins = { new TemplatePlugin { Name = "Gone" }, new TemplatePlugin { Name = "../bad" } } }, "admin", applied);
+            Assert.Equal("core.admin.store.downloadFailed", applied.Errors.Single().Key);
+
+            var pluginsPage = Prepare(new SharpPress.Pages.PluginsModel(Users(true), manager), PageHarness.Services(services => services.AddSingleton(packages)));
+            pluginsPage.PageContext.HttpContext.Request.Form = new FormCollection(new Dictionary<string, StringValues>(), new FormFileCollection
+            {
+                new FormFile(new MemoryStream(new byte[] { 1, 2 }), 0, 2, "pluginFile", "broken.zip")
+            });
+            Assert.IsType<RedirectToPageResult>(await pluginsPage.OnPostUpload(pluginsPage.Request.Form.Files[0]));
+            Assert.True(pluginsPage.StatusIsError);
+            Assert.Contains("not a valid .zip", pluginsPage.StatusMessage);
+            Assert.IsType<RedirectToPageResult>(await pluginsPage.OnPostUpload(null!));
+            Assert.Equal("Choose a plugin .dll or .zip file.", pluginsPage.StatusMessage);
+            Assert.IsType<RedirectToPageResult>(await pluginsPage.OnPostEnableAsync("Nope"));
+            Assert.True(pluginsPage.StatusIsError);
+
+            handler.Responses.Remove("https://store.test/plugins.json");
+            page = Prepare(new SharpPress.Pages.PluginStoreModel(store, Users(true)), _services);
+            await page.OnGetAsync();
+            Assert.Equal("The store could not be loaded. Please try again later.", page.ErrorMessage);
+        }
+
+        [Fact]
+        public async Task PluginContextLoadsTranslationsAndTranslatesMenus()
         {
             var registry = new TranslationRegistry();
             var services = new ServiceCollection()
@@ -307,7 +469,26 @@ namespace SharpPress.Tests
             var context = new PluginContext(Log, services.GetRequiredService<IServiceScopeFactory>(), services, menu, scope, "SamplePlugin", Path.GetTempPath(), typeof(SamplePlugin.SampleDemoPlugin).Assembly);
 
             context.RegisterAdminMenuItem("sample.menu", "", "/admin/sample");
+            Assert.Throws<InvalidOperationException>(() => context.Settings.Setup("Greeting"));
             context.Settings.Expose<SamplePlugin.SampleSettings>("Sample");
+            context.Settings.Setup("Greeting", "Nope");
+            var settingsStore = services.GetRequiredService<PluginSettingsStore>();
+            Assert.Equal(new[] { "Greeting" }, settingsStore.FindSection("SamplePlugin")!.SetupProperties.Select(property => property.Name));
+            var queue = new SetupQueue(settingsStore, _themes, Path.Combine(_root, "plugin-queue.json"));
+            Assert.True(queue.AddPlugin("SamplePlugin"));
+            Assert.True(queue.AddPlugin("SamplePlugin"));
+            Assert.Single(queue.Steps);
+
+            settingsStore.Merge("SamplePlugin", new Dictionary<string, string> { ["Greeting"] = "\"Salaam\"" });
+            Assert.Equal("Salaam", context.Settings.Get<SamplePlugin.SampleSettings>().Greeting);
+
+            var wizard = Prepare(new SetupWizardModel(Users(true), queue, settingsStore, _themes, _settings, registry), _services);
+            Assert.IsType<PageResult>(await wizard.OnGetAsync());
+            Assert.Equal("Greeting", wizard.PluginFields.Single().Property.Name);
+            wizard = Prepare(new SetupWizardModel(Users(true), queue, settingsStore, _themes, _settings, registry), _services, Form(("Greeting", "Hi there")));
+            Assert.IsType<RedirectResult>(await wizard.OnPostSaveAsync());
+            Assert.Equal("Hi there", context.Settings.Get<SamplePlugin.SampleSettings>().Greeting);
+            Assert.Empty(queue.Steps);
 
             var previous = System.Globalization.CultureInfo.CurrentUICulture;
             System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("fa");
