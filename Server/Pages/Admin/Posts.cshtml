@@ -49,7 +49,7 @@ else
                         <td data-label="@T["core.admin.posts.type"]">@T["core.admin.postType." + post.Type]</td>
                         <td data-label="@T["core.admin.posts.status"]"><span class="badge @statusClass">@T["core.admin.postStatus." + post.Status]</span></td>
                         <td data-label="@T["core.admin.posts.author"]" class="cell-muted">@post.AuthorUsername</td>
-                        <td data-label="@T["core.admin.posts.changed"]" class="cell-muted">@post.UpdatedAt.ToString("g", System.Globalization.CultureInfo.CurrentUICulture)</td>
+                        <td data-label="@T["core.admin.posts.changed"]" class="cell-muted">@T.Date(post.UpdatedAt, "g")</td>
                         <td>
                             <div class="actions">
                                 <a href="/admin/posts/@post.Id/edit" class="btn">@T["core.admin.common.edit"]</a>

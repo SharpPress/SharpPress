@@ -71,6 +71,26 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public async Task FirstRunLanguageComesFromTheFileOrEnvironment()
+        {
+            var path = File("""{ "JwtSecret": "secret-value-that-is-long-enough", "Language": "fa" }""");
+            var manager = new ConfigManager(path, _logger, Env());
+
+            Assert.Equal("fa", manager.Config.Language);
+            Assert.Equal("fa", SharpPress.Middlewares.CultureMiddleware.Options(manager.Config).Default);
+
+            await manager.SaveConfig();
+            Assert.Contains("\"Language\": \"fa\"", System.IO.File.ReadAllText(path));
+
+            manager.Config.SetupStep = 4;
+            manager.Config.SiteSettings = new SharpPress.Models.SiteSettings { General = new SharpPress.Models.GeneralSettings { DefaultLanguage = "en" } };
+            Assert.Equal("en", SharpPress.Middlewares.CultureMiddleware.Options(manager.Config).Default);
+
+            var fromEnv = new ConfigManager(File("""{ "JwtSecret": "secret-value-that-is-long-enough" }"""), _logger, Env(new() { [ConfigManager.EnvLanguage] = " de " }));
+            Assert.Equal("de", fromEnv.Config.Language);
+        }
+
+        [Fact]
         public async Task EmptyOrUnavailableStoresAreHandled()
         {
             var path = File("""{ "JwtSecret": "secret-value-that-is-long-enough" }""");

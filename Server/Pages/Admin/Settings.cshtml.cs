@@ -119,6 +119,10 @@ namespace SharpPress.Pages
                 return RedirectToPage("/Admin/Settings", new { tab = activeTab });
             }
 
+            var previousDefault = _configManager.Config.SiteSettings?.General?.DefaultLanguage;
+            if (!string.Equals(previousDefault, defaultLanguage, StringComparison.OrdinalIgnoreCase))
+                Response.Cookies.Append(SharpPress.Middlewares.CultureMiddleware.CookieName, defaultLanguage, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, IsEssential = true, MaxAge = TimeSpan.FromDays(365), Secure = Request.IsHttps });
+
             _configManager.Config.SiteSettings = newSettings;
             _configManager.Config.PanelDomain = ConfigManager.NormalizeUrl(Input.SiteUrl);
 

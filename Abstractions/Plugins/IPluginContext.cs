@@ -17,6 +17,7 @@ namespace SharpPress.Plugins
         IPluginDatabase Database { get; }
         IPluginMeta PostMeta { get; }
         IPluginDirectory Plugins { get; }
+        SharpPress.Localization.ITranslator Translations { get; }
         CancellationToken PluginStopping { get; }
         string DataDirectory { get; }
         string PluginDirectory { get; }

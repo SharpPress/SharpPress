@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using SharpPress.Plugins;
 using SharpPress.Services;
 using SharpPress.Services.Themes;
@@ -189,6 +190,81 @@ namespace SharpPress.Tests
             Assert.True(view.HasPlugin("Reviews"));
             Assert.False(view.HasPlugin("Reviews", "3.0"));
             Directory.Delete(root, true);
+        }
+
+        [Fact]
+        public void PersianUsesNativeDigitsAndEnglishDoesNot()
+        {
+            var fa = new System.Globalization.CultureInfo("fa-IR");
+            var en = new System.Globalization.CultureInfo("en-US");
+
+            Assert.Equal("۱۲۳", SharpPress.Localization.CultureFormat.Number(123, fa));
+            Assert.Equal("1,234.5", SharpPress.Localization.CultureFormat.Number(1234.5, en, "N1"));
+            Assert.Equal("v۲ ok", SharpPress.Localization.CultureFormat.Digits("v2 ok", fa));
+            Assert.DoesNotContain(SharpPress.Localization.CultureFormat.Date(new DateTime(2026, 3, 21), fa), c => c >= '0' && c <= '9');
+            Assert.Equal("text", SharpPress.Localization.CultureFormat.Value("text", fa));
+            Assert.Equal(string.Empty, SharpPress.Localization.CultureFormat.Value(null, fa));
+
+            var translator = new SharpPress.Services.Localization.Translator(new SharpPress.Services.Localization.TranslationRegistry(Path.Combine(Path.GetTempPath(), "sp-empty-lang")), new[] { "core" }, fa);
+            Assert.Equal("۵", translator.Number(5));
+            Assert.Equal("x ۷", translator.Get("x {n}", new { n = 7 }));
+        }
+
+        [Theory]
+        [InlineData("Server/lang")]
+        [InlineData("Server/Themes/default/lang")]
+        public void PersianHasEveryEnglishKey(string folder)
+        {
+            var root = AppContext.BaseDirectory;
+            while (!File.Exists(Path.Combine(root, "SharpPress.sln")))
+                root = Path.GetDirectoryName(root)!;
+
+            static IEnumerable<string> Keys(System.Text.Json.JsonElement element, string prefix)
+                => element.ValueKind == System.Text.Json.JsonValueKind.Object
+                    ? element.EnumerateObject().SelectMany(property => Keys(property.Value, prefix + "." + property.Name))
+                    : new[] { prefix };
+
+            var english = Keys(System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, folder, "en.json"))).RootElement, "");
+            var persian = Keys(System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, folder, "fa.json"))).RootElement, "").ToHashSet();
+
+            var missing = english.Where(key => !persian.Contains(key)).ToList();
+            Assert.True(missing.Count == 0, "Missing in fa.json: " + string.Join(", ", missing));
+        }
+
+        [Fact]
+        public void PluginsShipTheirOwnTranslations()
+        {
+            var target = Path.Combine(Path.GetTempPath(), "sp-plugin-lang-" + Guid.NewGuid().ToString("N"));
+            var registry = new SharpPress.Services.Localization.TranslationRegistry(Path.Combine(target, "missing-core"));
+            Assert.Null(registry.RegisterPlugin("SampleAddon", typeof(SampleAddon.SampleAddonPlugin).Assembly, target + "-none"));
+
+            Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(target, "old.json"), "{}");
+            using (registry.RegisterPlugin("SamplePlugin", typeof(SamplePlugin.SampleDemoPlugin).Assembly, target))
+            {
+                Assert.True(File.Exists(Path.Combine(target, "fa.json")));
+                Assert.False(File.Exists(Path.Combine(target, "old.json")));
+                var persian = new SharpPress.Services.Localization.Translator(registry, new[] { "plugin:SamplePlugin", "core" }, new System.Globalization.CultureInfo("fa"));
+                Assert.Equal("بررسی امکانات نمونه", persian["sample.menu"]);
+                Assert.Equal("sample.menu", registry.ForPlugin("Other")["sample.menu"]);
+
+                var previous = System.Globalization.CultureInfo.CurrentUICulture;
+                System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("fa");
+                try
+                {
+                    Assert.Equal("بررسی امکانات نمونه", new AdminMenuItem { ResponsiblePlugin = "SamplePlugin", Name = "sample.menu" }.Label(registry));
+                    var core = new SharpPress.Services.Localization.TranslationRegistry();
+                    using (core.RegisterPlugin("SamplePlugin", typeof(SamplePlugin.SampleDemoPlugin).Assembly, target + "-core"))
+                        Assert.Equal("تنظیمات نمونه", new AdminMenuItem { ResponsiblePlugin = "SamplePlugin", Name = "Sample", LabelKey = "core.admin.plugins.settingsMenu" }.Label(core));
+                    Directory.Delete(target + "-core", true);
+                }
+                finally
+                {
+                    System.Globalization.CultureInfo.CurrentUICulture = previous;
+                }
+            }
+
+            Directory.Delete(target, true);
         }
 
         public sealed class CachedThing

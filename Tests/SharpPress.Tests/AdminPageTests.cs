@@ -10,6 +10,7 @@ using SharpPress.Events;
 using SharpPress.Models;
 using SharpPress.Pages;
 using SharpPress.Pages.Admin;
+using SharpPress.Plugins;
 using SharpPress.Services;
 using SharpPress.Services.General;
 using SharpPress.Services.Localization;
@@ -264,6 +265,11 @@ namespace SharpPress.Tests
             Assert.Equal("en", config.Config.SiteSettings.General.DefaultLanguage);
             Assert.Equal(new[] { "en" }, config.Config.SiteSettings.General.EnabledLanguages);
             Assert.Equal("https://site.test", config.Config.PanelDomain);
+            config.Config.SiteSettings.General.DefaultLanguage = "fa";
+            page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
+            page.Input = new SettingsModel.SettingsInput { SiteName = "Renamed", SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30 };
+            await page.OnPost();
+            Assert.Contains("sp_lang=en", page.Response.Headers.SetCookie.ToString());
             Assert.Equal("English", SettingsModel.LanguageName("en"));
             Assert.Contains("(Persian)", SettingsModel.LanguageName("fa"));
 
@@ -275,6 +281,49 @@ namespace SharpPress.Tests
             Assert.Equal("Renamed", config.Config.SiteSettings.General.SiteName);
 
             Assert.IsType<RedirectToPageResult>(await Prepare(new SettingsModel(config, Users(false), bus, registry), _services).OnGet());
+        }
+
+        [Fact]
+        public void PluginContextLoadsTranslationsAndTranslatesMenus()
+        {
+            var registry = new TranslationRegistry();
+            var services = new ServiceCollection()
+                .AddSingleton(Log)
+                .AddSingleton<PluginEndpointDataSource>()
+                .AddSingleton<SharpPress.Middleware.PluginMiddlewareRegistry>()
+                .AddSingleton<IDashboardService, DashboardService>()
+                .AddSingleton<ServiceOverrideRegistry>()
+                .AddSingleton(Fake<IEventBus>.Create().Instance)
+                .AddSingleton<IFilterPipeline>(new FilterPipeline(Log))
+                .AddSingleton((SharpPress.Services.Database.FeatherDatabase)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(SharpPress.Services.Database.FeatherDatabase)))
+                .AddSingleton(Fake<IPostMetaService>.Create().Instance)
+                .AddSingleton(Fake<IScheduler>.Create().Instance)
+                .AddSingleton<PluginSettingsStore>()
+                .AddSingleton<PluginInterop>()
+                .AddSingleton(registry)
+                .BuildServiceProvider();
+            var menu = new AdminMenuService();
+            var scope = new PluginScope();
+            var context = new PluginContext(Log, services.GetRequiredService<IServiceScopeFactory>(), services, menu, scope, "SamplePlugin", Path.GetTempPath(), typeof(SamplePlugin.SampleDemoPlugin).Assembly);
+
+            context.RegisterAdminMenuItem("sample.menu", "", "/admin/sample");
+            context.Settings.Expose<SamplePlugin.SampleSettings>("Sample");
+
+            var previous = System.Globalization.CultureInfo.CurrentUICulture;
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("fa");
+            try
+            {
+                Assert.Equal(new[] { "بررسی امکانات نمونه", "تنظیمات نمونه" }, menu.GetItems().OrderBy(item => item.Order).Select(item => item.Label(registry)));
+                Assert.Equal("بررسی امکانات نمونه", context.Translations["sample.menu"]);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentUICulture = previous;
+            }
+
+            scope.Dispose();
+            Assert.Empty(menu.GetItems());
+            Assert.Equal("sample.menu", registry.ForPlugin("SamplePlugin")["sample.menu"]);
         }
 
         [Fact]

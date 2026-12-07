@@ -4,6 +4,25 @@ All notable changes to SharpPress will be documented in this file.
 
 ## [Unreleased]
 
+## [2.5.3] - 2026-12-07
+
+### Added
+- Themes: regions, widgets, menus, child themes, layouts per post, theme settings and a customizer, theme icons and a theme store.
+- Languages: translations for the admin, setup, sign in and themes, a language per visitor, and Persian.
+- Right-to-left layouts, and numbers and dates shown in each language's format.
+- `Language` in `config.json` (or `SHARPPRESS_LANGUAGE`) sets the language used on first run.
+- Plugins can depend on other plugins, required or optional, and share services and messages with them.
+- Plugins can ship their own translations inside their .dll.
+- Site settings are stored in the database. `config.json` keeps only the database connection, the JWT secret and debug mode, and environment variables can override them.
+- Sign in with a username or an email.
+
+### Changed
+- Plugin API version 2. Plugins must rebuild against it.
+- Changing the default language in Settings also switches the admin to it.
+
+### Fixed
+- Turned-off plugins are now fully removed from memory.
+
 ## [1.5.3] - 2026-11-26
 
 ### Added

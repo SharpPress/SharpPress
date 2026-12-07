@@ -1,0 +1,6 @@
+{
+  "sample": {
+    "description": "Upload this plugin and open Sample feature check in the admin sidebar to see every plugin feature work.",
+    "menu": "Sample feature check"
+  }
+}

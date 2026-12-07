@@ -20,6 +20,7 @@ namespace SharpPress.Services
         public IPluginDatabase Database { get; }
         public IPluginMeta PostMeta { get; }
         public IPluginDirectory Plugins { get; }
+        public SharpPress.Localization.ITranslator Translations { get; }
         public CancellationToken PluginStopping => _scope.Token;
         public string DataDirectory => PluginPaths.DataDirectoryFor(_pluginName);
         public string PluginDirectory { get; }
@@ -55,8 +56,13 @@ namespace SharpPress.Services
                 serviceProvider.GetRequiredService<PluginSettingsStore>(),
                 scope,
                 pluginName,
-                (name, url) => RegisterAdminMenuItem(name, SettingsIcon, url, 90));
+                (name, url) => RegisterMenu(new AdminMenuItem { ResponsiblePlugin = pluginName, Name = name, IconSvg = SettingsIcon, Url = url, Order = 90, LabelKey = "core.admin.plugins.settingsMenu" }));
             _scope.OnDispose(() => registry.RemoveOwner(pluginName));
+
+            var translations = serviceProvider.GetRequiredService<SharpPress.Services.Localization.TranslationRegistry>();
+            if (translations.RegisterPlugin(pluginName, pluginAssembly, Path.Combine(DataDirectory, "lang")) is { } catalog)
+                _scope.OnDispose(catalog.Dispose);
+            Translations = translations.ForPlugin(pluginName);
 
             var interop = serviceProvider.GetRequiredService<PluginInterop>();
             Plugins = new PluginDirectory(interop, pluginName, registration => _scope.OnDispose(registration.Dispose));
@@ -65,7 +71,11 @@ namespace SharpPress.Services
 
         public void RegisterAdminMenuItem(string name, string iconSvg, string url, int order = 0)
         {
-            var item = new AdminMenuItem { ResponsiblePlugin = _pluginName, Name = name, IconSvg = iconSvg, Url = url, Order = order };
+            RegisterMenu(new AdminMenuItem { ResponsiblePlugin = _pluginName, Name = name, IconSvg = iconSvg, Url = url, Order = order });
+        }
+
+        private void RegisterMenu(AdminMenuItem item)
+        {
             _adminMenuService.Register(item);
             _scope.OnDispose(() => _adminMenuService.UnRegister(item));
         }

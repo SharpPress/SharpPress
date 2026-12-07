@@ -27,7 +27,7 @@ namespace SharpPress.Services.Themes
         public DateTime? PublishedAt { get; init; }
 
         public string PublishedIso => PublishedAt?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
-        public string PublishedText => PublishedAt?.ToString("D", CultureInfo.CurrentCulture) ?? string.Empty;
+        public string PublishedText => (PublishedAt == null ? string.Empty : SharpPress.Localization.CultureFormat.Date(PublishedAt.Value, CultureInfo.CurrentCulture));
     }
 
     public sealed class KeyTranslator : SharpPress.Localization.ITranslator

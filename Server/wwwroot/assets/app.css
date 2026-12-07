@@ -271,7 +271,7 @@ table {
 
 th, td {
     padding: var(--space-3) var(--space-4);
-    text-align: left;
+    text-align: start;
     border-bottom: 1px solid var(--border);
 }
 
@@ -330,20 +330,20 @@ tr:last-child td {
     margin-bottom: var(--space-4);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
+    border-inline-start: 3px solid var(--accent);
     border-radius: var(--radius);
 }
 
 .alert-success {
-    border-left-color: var(--ok);
+    border-inline-start-color: var(--ok);
 }
 
 .alert-warning {
-    border-left-color: var(--warn);
+    border-inline-start-color: var(--warn);
 }
 
 .alert-danger {
-    border-left-color: var(--bad);
+    border-inline-start-color: var(--bad);
 }
 
 .empty {
@@ -394,7 +394,7 @@ tr:last-child td {
     gap: var(--space-4);
     padding: var(--space-4) var(--space-3);
     background: var(--surface);
-    border-right: 1px solid var(--border);
+    border-inline-end: 1px solid var(--border);
 }
 
 .brand {
@@ -480,7 +480,7 @@ tr:last-child td {
 
 .menu-toggle {
     display: none;
-    margin-right: auto;
+    margin-inline-end: auto;
 }
 
 .user-name {
@@ -824,12 +824,12 @@ legend {
 }
 
 .editor-area :where(ul, ol) {
-    padding-left: var(--space-5);
+    padding-inline-start: var(--space-5);
 }
 
 .editor-area blockquote {
-    padding-left: var(--space-3);
-    border-left: 3px solid var(--border);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 3px solid var(--border);
     color: var(--muted);
 }
 
@@ -857,7 +857,7 @@ legend {
     border-radius: var(--radius);
     overflow: hidden;
     font: inherit;
-    text-align: left;
+    text-align: start;
 }
 
 .media-tile {
@@ -1072,12 +1072,12 @@ h2.card-title {
 }
 
 .article-body :where(ul, ol) {
-    padding-left: var(--space-5);
+    padding-inline-start: var(--space-5);
 }
 
 .article-body blockquote {
-    padding-left: var(--space-3);
-    border-left: 3px solid var(--border);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 3px solid var(--border);
     color: var(--muted);
 }
 
@@ -1139,11 +1139,15 @@ h2.card-title {
     .sidebar {
         position: fixed;
         z-index: 20;
-        left: 0;
+        inset-inline-start: 0;
         width: min(280px, 85vw);
         visibility: hidden;
         transform: translateX(-100%);
         transition: transform 0.2s, visibility 0.2s;
+    }
+
+    [dir="rtl"] .sidebar {
+        transform: translateX(100%);
     }
 
     .menu-open .sidebar {
@@ -1164,8 +1168,7 @@ h2.card-title {
     }
 
     .top-bar, .content {
-        padding-left: var(--space-4);
-        padding-right: var(--space-4);
+        padding-inline: var(--space-4);
     }
 }
 

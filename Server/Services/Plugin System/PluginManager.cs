@@ -1191,6 +1191,13 @@ namespace SharpPress.Services
         public string IconSvg { get; set; } = "";
         public string Url { get; set; } = "";
         public int Order { get; set; }
+        public string? LabelKey { get; set; }
+
+        public string Label(SharpPress.Services.Localization.TranslationRegistry translations)
+        {
+            var plugin = translations.ForPlugin(ResponsiblePlugin);
+            return LabelKey == null ? plugin[Name] : plugin.Get(LabelKey, new { name = plugin[Name] });
+        }
     }
 
     public class PluginActionDescriptorChangeProvider : IActionDescriptorChangeProvider

@@ -18,10 +18,13 @@ namespace SharpPress.Services.General
         public bool DebugMode { get; set; }
         public string JwtSecret { get; set; } = string.Empty;
         public MySQL_Config? MySQL_Config { get; set; }
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string? Language { get; set; }
 
         public static BootConfig From(ServerConfig config) => new()
         {
             DebugMode = config.DebugMode,
+            Language = config.Language,
             JwtSecret = config.JwtSecret,
             MySQL_Config = config.MySQL_Config
         };

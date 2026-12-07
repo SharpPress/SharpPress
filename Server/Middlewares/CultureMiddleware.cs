@@ -23,7 +23,9 @@ namespace SharpPress.Middlewares
         public static LanguageOptions Options(ServerConfig config)
         {
             var general = config.SiteSettings?.General;
-            var fallback = TranslationRegistry.IsValidCultureName(general?.DefaultLanguage) ? general!.DefaultLanguage : TranslationRegistry.DefaultCulture;
+            var hasConfigured = TranslationRegistry.IsValidCultureName(config.Language);
+            var configured = hasConfigured ? config.Language! : TranslationRegistry.DefaultCulture;
+            var fallback = hasConfigured && config.SetupStep < 3 ? configured : TranslationRegistry.IsValidCultureName(general?.DefaultLanguage) ? general!.DefaultLanguage : configured;
             var enabled = (general?.EnabledLanguages ?? new List<string>())
                 .Where(TranslationRegistry.IsValidCultureName)
                 .Prepend(fallback)

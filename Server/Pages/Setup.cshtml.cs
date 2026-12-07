@@ -236,9 +236,9 @@ namespace SharpPress.Pages
 
         private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
 
-        private static string SetupLanguage()
+        private string SetupLanguage()
         {
-            var name = System.Globalization.CultureInfo.CurrentUICulture.Name;
+            var name = SharpPress.Services.Localization.TranslationRegistry.IsValidCultureName(_configManager.Config.Language) ? _configManager.Config.Language! : System.Globalization.CultureInfo.CurrentUICulture.Name;
             return SharpPress.Services.Localization.TranslationRegistry.IsValidCultureName(name) ? name : SharpPress.Services.Localization.TranslationRegistry.DefaultCulture;
         }
 

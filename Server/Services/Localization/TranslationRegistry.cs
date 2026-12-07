@@ -31,6 +31,39 @@ namespace SharpPress.Services.Localization
             _sources[CoreOwner] = coreDirectory;
         }
 
+        public static string PluginOwner(string pluginName) => "plugin:" + pluginName;
+
+        public ITranslator ForPlugin(string? pluginName)
+            => string.IsNullOrEmpty(pluginName) ? For(CoreOwner) : For(PluginOwner(pluginName), CoreOwner);
+
+        public IDisposable? RegisterPlugin(string pluginName, Assembly assembly, string directory)
+            => ExtractTranslations(assembly, directory) is { } extracted ? Register(PluginOwner(pluginName), extracted) : null;
+
+        public static string? ExtractTranslations(Assembly assembly, string target)
+        {
+            var found = false;
+            foreach (var resource in assembly.GetManifestResourceNames())
+            {
+                var parts = resource.Split('.');
+                if (parts.Length < 3 || !parts[^1].Equals("json", StringComparison.OrdinalIgnoreCase) || !parts[^3].Equals("lang", StringComparison.OrdinalIgnoreCase) || !IsValidCultureName(parts[^2]))
+                    continue;
+
+                using var stream = assembly.GetManifestResourceStream(resource)!;
+                if (!found)
+                {
+                    if (Directory.Exists(target))
+                        Directory.Delete(target, true);
+                    Directory.CreateDirectory(target);
+                    found = true;
+                }
+
+                using var file = File.Create(Path.Combine(target, parts[^2] + ".json"));
+                stream.CopyTo(file);
+            }
+
+            return found ? target : null;
+        }
+
         public event Action? Changed;
 
         public IReadOnlyDictionary<string, string> Sources => new Dictionary<string, string>(_sources);
@@ -223,6 +256,10 @@ namespace SharpPress.Services.Localization
 
         public string this[string key] => Get(key);
 
+        public string Number(IFormattable value, string? format = null) => CultureFormat.Number(value, Culture, format);
+
+        public string Date(DateTime value, string format = "D") => CultureFormat.Date(value, Culture, format);
+
         public bool Has(string key) => _registry.Find(_owners, key, CultureName) != null;
 
         private string CultureName => string.IsNullOrEmpty(Culture.Name) ? TranslationRegistry.DefaultCulture : Culture.Name;
@@ -274,7 +311,7 @@ namespace SharpPress.Services.Localization
                 builder.Append(text, i, open - i);
                 var name = text.Substring(open + 1, close - open - 1);
                 if (values.TryGetValue(name, out var value))
-                    builder.Append(value is IFormattable formattable ? formattable.ToString(null, Culture) : value?.ToString());
+                    builder.Append(CultureFormat.Value(value, Culture));
                 else
                     builder.Append(text, open, close - open + 1);
                 i = close + 1;

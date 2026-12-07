@@ -15,7 +15,7 @@ namespace SamplePlugin
         public string Name => "SamplePlugin";
         public string Version => "2.0.0";
         public string Author => "SharpPress";
-        public string? Description => "Upload this plugin and open Sample feature check in the admin sidebar to see every plugin feature work.";
+        public string? Description => "sample.description";
 
         public Task OnLoadAsync(IPluginContext context)
         {
@@ -132,7 +132,7 @@ namespace SamplePlugin
                 $"<p>SamplePlugin {Version} is running. Heartbeats: {SampleState.HeartbeatCount}, last published post: {System.Net.WebUtility.HtmlEncode(SampleState.LastPublishedTitle)}.</p>" +
                 "<p><a href=\"/admin/sample\">Open the feature check</a></p>"), 10);
 
-            context.RegisterAdminMenuItem("Sample feature check", MenuIcon, "/admin/sample", 50);
+            context.RegisterAdminMenuItem("sample.menu", MenuIcon, "/admin/sample", 50);
         }
     }
 }

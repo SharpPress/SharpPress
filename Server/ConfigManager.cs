@@ -16,6 +16,7 @@ namespace SharpPress.Services
         public const string EnvDatabasePassword = "SHARPPRESS_DB_PASSWORD";
         public const string EnvJwtSecret = "SHARPPRESS_JWT_SECRET";
         public const string EnvDebug = "SHARPPRESS_DEBUG";
+        public const string EnvLanguage = "SHARPPRESS_LANGUAGE";
 
         private const string LegacyJwtSecret = "your-super-secret-jwt-key-change-this-in-production-32-chars-min";
 
@@ -64,6 +65,7 @@ namespace SharpPress.Services
                     _fileBoot = document.ToObject<BootConfig>() ?? new BootConfig();
                     Config.DebugMode = _fileBoot.DebugMode;
                     Config.JwtSecret = _fileBoot.JwtSecret;
+                    Config.Language = _fileBoot.Language;
                     Config.MySQL_Config = _fileBoot.MySQL_Config ?? new MySQL_Config();
 
                     if (document.ContainsKey("SiteSettings") || document.ContainsKey("SetupStep"))
@@ -125,6 +127,10 @@ namespace SharpPress.Services
                 _jwtOverridden = true;
                 Config.JwtSecret = jwt;
             }
+
+            var language = _environment(EnvLanguage);
+            if (!string.IsNullOrWhiteSpace(language))
+                Config.Language = language.Trim();
 
             if (bool.TryParse(_environment(EnvDebug), out var debug))
             {

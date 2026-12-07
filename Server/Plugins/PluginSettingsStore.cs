@@ -138,7 +138,7 @@ namespace SharpPress.Plugins
         {
             var registration = _store.Expose(_plugin, title, typeof(T));
             _scope.OnDispose(registration.Dispose);
-            _registerMenu($"{title} Settings", $"/admin/plugin-settings/{Uri.EscapeDataString(_plugin)}");
+            _registerMenu(title,$"/admin/plugin-settings/{Uri.EscapeDataString(_plugin)}");
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿@inject IUserService userService
 @inject IAdminMenuService adminMenuService
+@inject SharpPress.Services.Localization.TranslationRegistry translations
 
 @{
     var title = ViewData["Title"] ?? T["core.admin.nav.admin"];
@@ -17,7 +18,7 @@
         (T["core.admin.nav.tags"], @"<svg viewBox=""0 0 24 24""><path d=""M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"" /><path d=""M7 7h.01"" /></svg>", "/admin/tags")
     };
 
-    var plugins = adminMenuService.GetItems().OrderBy(i => i.Order).Select(i => (Name: T[i.Name], Icon: i.IconSvg, Url: i.Url)).ToList();
+    var plugins = adminMenuService.GetItems().OrderBy(i => i.Order).Select(i => (Name: i.Label(translations), Icon: i.IconSvg, Url: i.Url)).ToList();
     plugins.Add((T["core.admin.nav.managePlugins"], @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""7"" height=""7"" /><rect x=""14"" y=""3"" width=""7"" height=""7"" /><rect x=""3"" y=""14"" width=""7"" height=""7"" /><path d=""M17.5 14v7M14 17.5h7"" /></svg>", "/admin/plugins"));
 
     var appearance = new List<(string Name, string Icon, string Url)>

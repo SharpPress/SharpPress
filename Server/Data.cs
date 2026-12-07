@@ -63,6 +63,7 @@ namespace SharpPress.Models
     public class ServerConfig
     {
         public bool DebugMode { get; set; } = false;
+        public string? Language { get; set; }
         public string JwtSecret { get; set; } = "";
         public int SetupStep { get; set; } = 1;
         public SiteSettings SiteSettings { get; set; } = new SiteSettings();

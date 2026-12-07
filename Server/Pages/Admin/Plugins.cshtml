@@ -1,6 +1,7 @@
 ﻿@page "/admin/plugins"
 @model SharpPress.Pages.PluginsModel
 @inject SharpPress.Services.PluginManager pluginManager
+@inject SharpPress.Services.Localization.TranslationRegistry translations
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.groupPlugins"];
@@ -55,7 +56,7 @@ else
                         <td>
                             <div>
                                 <p class="cell-title">@info.Name</p>
-                                <p class="field-help" dir="auto">@(string.IsNullOrEmpty(info.Description) ? T["core.admin.plugins.noDescription"] : T[info.Description])</p>
+                                <p class="field-help" dir="auto">@(string.IsNullOrEmpty(info.Description) ? T["core.admin.plugins.noDescription"] : translations.ForPlugin(info.Name)[info.Description])</p>
                                 @if (failed)
                                 {
                                     <p class="error-text" dir="ltr">@info.Error</p>

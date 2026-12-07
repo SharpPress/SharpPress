@@ -15,5 +15,9 @@ namespace SharpPress.Localization
         CultureInfo Culture { get; }
 
         bool IsRightToLeft { get; }
+
+        string Number(IFormattable value, string? format = null) => CultureFormat.Number(value, Culture, format);
+
+        string Date(DateTime value, string format = "D") => CultureFormat.Date(value, Culture, format);
     }
 }

@@ -349,6 +349,7 @@
         "remove": "Remove",
         "confirmRemove": "Remove the plugin \"{name}\" and delete its files?",
         "settings": "Plugin settings",
+        "settingsMenu": "{name} Settings",
         "chooseDll": "Choose a plugin .dll file.",
         "installed": "{name} is installed.",
         "installFailed": "The plugin could not be installed: {reason}",
