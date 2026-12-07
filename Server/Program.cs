@@ -61,6 +61,9 @@ namespace SharpPress
         public static async Task Main(string[] args)
         {
             var httpPortEnv = Environment.GetEnvironmentVariable("HTTP_PORT");
+            if (httpPortEnv == null || string.IsNullOrWhiteSpace(httpPortEnv)) httpPortEnv = Environment.GetEnvironmentVariable("SERVER_PORT");
+            if (httpPortEnv == null || string.IsNullOrWhiteSpace(httpPortEnv)) httpPortEnv = Environment.GetEnvironmentVariable("PORT");
+
             if (!string.IsNullOrEmpty(httpPortEnv) && int.TryParse(httpPortEnv, out int envHttpPort))
             {
                 httpPort = envHttpPort;
