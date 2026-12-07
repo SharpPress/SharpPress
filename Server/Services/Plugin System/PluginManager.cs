@@ -607,8 +607,14 @@ namespace SharpPress.Services
             }
             catch (ReflectionTypeLoadException ex)
             {
+                var dependencies = PluginDependencies.Read(assembly).Select(requirement => requirement.Name).ToList();
                 foreach (var loaderException in ex.LoaderExceptions.Where(e => e != null).Select(e => e!.Message).Distinct())
-                    _logger.LogError($"Plugin type load error: {loaderException}");
+                {
+                    if (dependencies.Any(name => loaderException.Contains($"'{name},", StringComparison.OrdinalIgnoreCase)))
+                        _logger.Log($"Plugin types wait for a dependency: {loaderException}");
+                    else
+                        _logger.LogError($"Plugin type load error: {loaderException}");
+                }
 
                 types = ex.Types;
             }

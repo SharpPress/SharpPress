@@ -115,6 +115,7 @@ Everything registered through `IPluginContext` is tracked and removed automatica
 | `Settings` | Typed per-plugin settings with an automatically generated admin form. `Settings.Setup(...)` picks fields for the optional setup shown after the plugin is turned on. |
 | `Plugins` | Share services and messages with other plugins. Declare required or optional dependencies with `[assembly: PluginDependency("Name", MinVersion = "1.0.0")]`. |
 | `Translations` | The plugin's own `lang/<culture>.json` files, embedded in its `.dll`. |
+| `Pages` | Show a page inside the active theme (`WriteAsync`), or let a theme replace it with its own `templates/<name>.cshtml` (`WriteTemplateAsync`, which passes the page's data to the template). |
 | `PostMeta` | Custom fields shown in the post editor and stored per post. |
 | `Scheduler` | Recurring and daily jobs that remember their last run. |
 | `Database` | Tables for the plugin's own entity types with versioned migrations. |

@@ -79,6 +79,18 @@ namespace SharpPress.Services.Themes
         public IReadOnlyList<ThemePost> Posts { get; set; } = Array.Empty<ThemePost>();
         public ThemePost? Post { get; set; }
 
+        public IReadOnlyDictionary<string, object?> Data { get; set; } = new Dictionary<string, object?>();
+
+        public string Text(string key) => Data.TryGetValue(key, out var value) ? Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty : string.Empty;
+
+        public bool Flag(string key) => Data.TryGetValue(key, out var value) && value is true;
+
+        public IReadOnlyList<IReadOnlyDictionary<string, object?>> Items(string key)
+            => Data.TryGetValue(key, out var value) && value is IEnumerable<IReadOnlyDictionary<string, object?>> items ? items.ToList() : Array.Empty<IReadOnlyDictionary<string, object?>>();
+
+        public static string Text(IReadOnlyDictionary<string, object?> item, string key)
+            => item.TryGetValue(key, out var value) ? Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty : string.Empty;
+
         public IReadOnlyDictionary<string, IReadOnlyList<ThemeMenuItem>> Menus { get; set; } = new Dictionary<string, IReadOnlyList<ThemeMenuItem>>();
 
         public IReadOnlyDictionary<string, string> Regions { get; set; } = new Dictionary<string, string>();

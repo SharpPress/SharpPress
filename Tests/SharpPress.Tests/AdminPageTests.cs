@@ -284,6 +284,67 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public async Task PluginPagesRenderInTheThemeAndThemesCanReplaceThem()
+        {
+            Directory.CreateDirectory(Path.Combine(_root, "default", "templates", "shop"));
+            File.WriteAllText(Path.Combine(_root, "default", "templates", "shop", "item.cshtml"), """<p id="themed">@Model.Text("name")|@Model.Flag("on")|@Model.Items("rows").Count|@ThemeView.Text(Model.Items("rows")[0], "x")|@Model.Text("missing")</p>""");
+            File.WriteAllText(Path.Combine(_root, "default", "templates", "shop", "broken.cshtml"), """@{ throw new InvalidOperationException("boom"); }""");
+            _themes.Reload();
+
+            var services = new ServiceCollection()
+                .AddSingleton(_themes)
+                .AddSingleton(Log)
+                .AddSingleton(_services.GetRequiredService<ThemePages>())
+                .BuildServiceProvider();
+            var pages = new PluginPages(services);
+
+            Assert.True(PluginPages.IsValidTemplate("shop/item"));
+            Assert.False(PluginPages.IsValidTemplate("../secret"));
+            Assert.False(PluginPages.IsValidTemplate("shop//item"));
+            Assert.False(PluginPages.IsValidTemplate("/shop"));
+            Assert.True(pages.ThemeHasTemplate("shop/item"));
+            Assert.False(pages.ThemeHasTemplate("shop/none"));
+            Assert.False(pages.ThemeHasTemplate("a b"));
+
+            HttpContext Http()
+            {
+                var http = new DefaultHttpContext { RequestServices = _services };
+                http.Request.Path = "/shop";
+                http.Response.Body = new MemoryStream();
+                return http;
+            }
+
+            string Body(HttpContext http)
+            {
+                http.Response.Body.Position = 0;
+                return new StreamReader(http.Response.Body).ReadToEnd();
+            }
+
+            var data = new Dictionary<string, object?>
+            {
+                ["name"] = "Shirt",
+                ["on"] = true,
+                ["rows"] = new List<IReadOnlyDictionary<string, object?>> { new Dictionary<string, object?> { ["x"] = 7 } }
+            };
+
+            var themed = Http();
+            Assert.True(await pages.WriteTemplateAsync(themed, "shop/item", "Shop", data, 201, "shop-page"));
+            Assert.Equal(201, themed.Response.StatusCode);
+            Assert.Contains("<p id=\"themed\">Shirt|True|1|7|</p>", Body(themed));
+            Assert.Contains("shop-page", Body(themed));
+
+            Assert.False(await pages.WriteTemplateAsync(Http(), "shop/none", "Shop", data));
+            Assert.False(await pages.WriteTemplateAsync(Http(), "../x", "Shop", data));
+            Assert.False(await pages.WriteTemplateAsync(Http(), "shop/broken", "Shop", data));
+
+            var plain = Http();
+            await pages.WriteAsync(plain, "Plain", "<p id=\"plain\">Hello</p>", 404);
+            Assert.Equal(404, plain.Response.StatusCode);
+            Assert.Contains("<p id=\"plain\">Hello</p>", Body(plain));
+            Assert.Contains("<title>Plain", Body(plain));
+        }
+
+        [Fact]
         public async Task TemplatesApplyAThemeMenusWidgetsAndPagesThenAskForSetup()
         {
             Directory.CreateDirectory(Path.Combine(_root, "shop"));

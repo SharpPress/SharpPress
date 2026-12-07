@@ -143,6 +143,9 @@ namespace SharpPress.Services.Themes
                 PublishedAt = post.PublishedAt
             };
 
+        public bool HasTemplate(string template, string themeId)
+            => _renderer.HasTemplate($"templates/{template}.cshtml", themeId);
+
         public async Task<string> RenderAsync(ThemeView view, IServiceProvider services)
         {
             view.Regions = await _widgets.RenderAsync(view, services, _logger.Log);

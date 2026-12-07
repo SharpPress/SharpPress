@@ -21,6 +21,7 @@ namespace SharpPress.Services
         public IPluginMeta PostMeta { get; }
         public IPluginDirectory Plugins { get; }
         public SharpPress.Localization.ITranslator Translations { get; }
+        public IPluginPages Pages { get; }
         public CancellationToken PluginStopping => _scope.Token;
         public string DataDirectory => PluginPaths.DataDirectoryFor(_pluginName);
         public string PluginDirectory { get; }
@@ -63,6 +64,7 @@ namespace SharpPress.Services
             if (translations.RegisterPlugin(pluginName, pluginAssembly, Path.Combine(DataDirectory, "lang")) is { } catalog)
                 _scope.OnDispose(catalog.Dispose);
             Translations = translations.ForPlugin(pluginName);
+            Pages = new PluginPages(serviceProvider);
 
             var interop = serviceProvider.GetRequiredService<PluginInterop>();
             Plugins = new PluginDirectory(interop, pluginName, registration => _scope.OnDispose(registration.Dispose));
