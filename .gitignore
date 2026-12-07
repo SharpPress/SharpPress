@@ -15,6 +15,21 @@ obj/
 *.runtimeconfig.json
 *.zip
 
+# Runtime and test output
+logs/
+*.log
+TestResults/
+coverage*/
+*.coverage
+*.cobertura.xml
+Server/config.json
+Server/public_html/
+Server/media/
+Server/uploads/
+Server/Themes/.data/
+Server/Themes/.staging-*/
+Server/Themes/.backup-*/
+
 CLAUDE.md
 CLAUDE.local.md
 AGENTS.md
