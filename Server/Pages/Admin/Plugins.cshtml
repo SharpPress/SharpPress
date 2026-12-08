@@ -88,7 +88,13 @@ else
                             </div>
                             </div>
                         </td>
-                        <td data-label="@T["core.admin.common.version"]" class="cell-muted" dir="ltr">@info.Version</td>
+                        <td data-label="@T["core.admin.common.version"]" class="cell-muted" dir="ltr">
+                            @info.Version
+                            @if (Model.Updates.TryGetValue(info.Name, out var offer))
+                            {
+                                <span class="badge badge-warning" dir="auto">@T.Get("core.admin.plugins.updateAvailable", new { version = offer.Version })</span>
+                            }
+                        </td>
                         <td data-label="@T["core.admin.posts.author"]" class="cell-muted">@(info.Author ?? T["core.admin.common.unknown"])</td>
                         <td data-label="@T["core.admin.posts.status"]">
                             @if (info.Enabled && !info.Running && info.WaitingFor.Count > 0)
@@ -105,6 +111,13 @@ else
                                 @{
                                     var alsoStops = info.Dependents.Count > 0 ? " " + T.Get("core.admin.plugins.alsoStops", new { names = string.Join(", ", info.Dependents) }) : "";
                                     var isOn = info.Enabled;
+                                }
+                                @if (Model.Updates.TryGetValue(info.Name, out var update))
+                                {
+                                    <form method="post" asp-page-handler="Update" data-busy="@T["core.admin.plugins.updating"]">
+                                        <input type="hidden" name="name" value="@info.Name" />
+                                        <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.plugins.updateNamed", new { name = info.Name, version = update.Version })">@T["core.admin.plugins.update"]</button>
+                                    </form>
                                 }
                                 <form method="post" asp-page-handler="@(isOn ? "Disable" : "Enable")" data-confirm="@(isOn && alsoStops.Length > 0 ? T.Get("core.admin.plugins.confirmDisable", new { name = info.Name }) + alsoStops : null)">
                                     <input type="hidden" name="name" value="@info.Name" />

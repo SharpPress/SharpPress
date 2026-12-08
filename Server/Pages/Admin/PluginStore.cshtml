@@ -57,6 +57,13 @@ else
                     {
                         <span class="badge badge-warning">@T.Get("core.admin.store.needs", new { version = plugin.MinVersion })</span>
                     }
+                    else if (Model.UpdatablePlugins.Contains(plugin))
+                    {
+                        <form method="post" asp-page-handler="Update" data-busy="@T["core.admin.plugins.updating"]">
+                            <input type="hidden" name="id" value="@plugin.Id" />
+                            <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.plugins.updateNamed", new { name = plugin.Name, version = plugin.Version })">@T["core.admin.plugins.update"]</button>
+                        </form>
+                    }
                     else if (Model.InstalledPlugins.Contains(plugin))
                     {
                         <span class="badge badge-success">@T["core.admin.store.installed"]</span>

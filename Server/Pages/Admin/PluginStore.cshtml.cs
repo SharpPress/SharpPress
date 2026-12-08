@@ -16,6 +16,7 @@ namespace SharpPress.Pages
         public List<StorePlugin> Plugins { get; set; } = new();
         public List<StorePlugin> InstalledPlugins { get; set; } = new();
         public List<StorePlugin> IncompatiblePlugins { get; set; } = new();
+        public List<StorePlugin> UpdatablePlugins { get; set; } = new();
 
         public PluginStoreModel(PluginStore store, IUserService _userService)
         {
@@ -33,6 +34,7 @@ namespace SharpPress.Pages
                 Plugins = (await _store.ListAsync()).ToList();
                 IncompatiblePlugins = Plugins.Where(_store.IsIncompatible).ToList();
                 InstalledPlugins = Plugins.Where(_store.IsInstalled).ToList();
+                UpdatablePlugins = Plugins.Where(_store.HasUpdate).ToList();
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
             {
@@ -63,6 +65,31 @@ namespace SharpPress.Pages
             var queue = HttpContext.RequestServices.GetRequiredService<SetupQueue>();
             var needsSetup = result.Dependencies.Append(name).Select(queue.AddPlugin).ToList().Any(added => added);
             return needsSetup ? Redirect("/admin/setup") : RedirectToPage("/Admin/Plugins");
+        }
+
+        public async Task<IActionResult> OnPostUpdateAsync(string id)
+        {
+            var admin = await userService.GetUserAsync(User);
+            if (admin == null || !admin.HasRole(UserRole.Admin))
+                return RedirectToPage("/Login");
+
+            var offer = (await _store.ListAsync()).FirstOrDefault(plugin => plugin.Id == id);
+            var name = offer == null ? null : _store.InstalledName(offer);
+            if (name == null)
+            {
+                ErrorMessage = T["core.admin.store.notFound"];
+                return await OnGetAsync();
+            }
+
+            var result = await _store.UpdateAsync(name, admin.Username);
+            if (!result.Succeeded)
+            {
+                ErrorMessage = result.Error!.In(T);
+                return await OnGetAsync();
+            }
+
+            TempData["Flash"] = T.Get("core.admin.plugins.updated", new { name, version = offer!.Version });
+            return RedirectToPage("/Admin/Plugins");
         }
 
         private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();

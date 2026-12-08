@@ -377,7 +377,13 @@
         "alsoStops": "This also stops {names}, which need it.",
         "confirmDisable": "Turn off \"{name}\"?",
         "dependencyMissing": "{name} needs the plugin {dependency}, which is not in the store.",
-        "dependencyInstalled": "Also installed {names}, which {name} needs."
+        "dependencyInstalled": "Also installed {names}, which {name} needs.",
+        "update": "Update",
+        "updateNamed": "Update {name} to {version}",
+        "updating": "Updating…",
+        "updateAvailable": "{version} available",
+        "updated": "{name} was updated to {version}.",
+        "noUpdate": "There is no newer version of {name} in the store."
       },
       "store": {
         "title": "Plugin store",

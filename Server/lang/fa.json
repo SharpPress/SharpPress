@@ -377,7 +377,13 @@
         "alsoStops": "این کار {names} را هم که به آن نیاز دارند، متوقف می‌کند.",
         "confirmDisable": "«{name}» خاموش شود؟",
         "dependencyMissing": "{name} به افزونهٔ {dependency} نیاز دارد که در فروشگاه نیست.",
-        "dependencyInstalled": "{names} هم که {name} به آن نیاز دارد، نصب شد."
+        "dependencyInstalled": "{names} هم که {name} به آن نیاز دارد، نصب شد.",
+        "update": "به‌روزرسانی",
+        "updateNamed": "به‌روزرسانی {name} به {version}",
+        "updating": "در حال به‌روزرسانی…",
+        "updateAvailable": "نسخهٔ {version} آماده است",
+        "updated": "{name} به نسخهٔ {version} به‌روز شد.",
+        "noUpdate": "نسخهٔ تازه‌تری از {name} در فروشگاه نیست."
       },
       "store": {
         "title": "فروشگاه افزونه",

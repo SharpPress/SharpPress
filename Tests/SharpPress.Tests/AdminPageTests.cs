@@ -426,6 +426,27 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public void OnlyNewerCompatibleVersionsOfInstalledPluginsAreUpdates()
+        {
+            StorePlugin Offer(string name, string version) => new() { Name = name, Version = version };
+
+            var updates = PluginStore.PickUpdates(new (StorePlugin, string?, string?, bool)[]
+            {
+                (Offer("Shop", "2.0.0"), "Shop", "1.0.0", false),
+                (Offer("Shop", "2.5.0"), "Shop", "1.0.0", false),
+                (Offer("Shop", "2.1.0"), "Shop", "1.0.0", false),
+                (Offer("Same", "1.0.0"), "Same", "1.0.0", false),
+                (Offer("Older", "0.9.0"), "Older", "1.0.0", false),
+                (Offer("Future", "9.0.0"), "Future", "1.0.0", true),
+                (Offer("Absent", "9.0.0"), null, null, false),
+                (Offer("Odd", "next"), "Odd", "1.0.0", false)
+            });
+
+            Assert.Equal("2.5.0", Assert.Single(updates).Value.Version);
+            Assert.True(updates.ContainsKey("shop"));
+        }
+
+        [Fact]
         public async Task PluginStoreAndPackagesReportEveryProblem()
         {
             var provider = new ServiceCollection().BuildServiceProvider();
@@ -478,6 +499,21 @@ namespace SharpPress.Tests
             Assert.Equal("The plugin could not be downloaded.", page.ErrorMessage);
             Assert.IsType<RedirectToPageResult>(await Prepare(new SharpPress.Pages.PluginStoreModel(store, Users(false)), _services).OnGetAsync());
 
+            Assert.True(PluginStore.IsNewer("2.0.0", "1.9.9"));
+            Assert.False(PluginStore.IsNewer("1.0.0", "1.0.0"));
+            Assert.False(PluginStore.IsNewer("2.0.0", null));
+            Assert.False(PluginStore.IsNewer("soon", "1.0.0"));
+            Assert.Null(store.InstalledVersion(listed[0]));
+            Assert.False(store.HasUpdate(listed[0]));
+            Assert.Empty(await store.UpdatesAsync());
+            Assert.Equal("core.admin.plugins.noUpdate", (await store.UpdateAsync("Shop", "admin")).Error!.Key);
+            Assert.IsType<PageResult>(await page.OnPostUpdateAsync("1"));
+            Assert.Equal("That plugin is not in the store.", page.ErrorMessage);
+            Assert.IsType<RedirectToPageResult>(await Prepare(new SharpPress.Pages.PluginStoreModel(store, Users(false)), _services).OnPostUpdateAsync("1"));
+
+            var offline = new PluginStore(new HttpClient(new RoutedHandler()), manager, packages, new System.Version(2, 5, 3), "https://store.test/none.json");
+            Assert.Empty(await offline.UpdatesAsync());
+
             var templateServices = new ServiceCollection()
                 .AddSingleton(manager).AddSingleton(store).AddSingleton(new PluginSettingsStore(Fake<IEventBus>.Create().Instance, Log))
                 .AddSingleton(provider2 => new SetupQueue(provider2.GetRequiredService<PluginSettingsStore>(), _themes, Path.Combine(_root, "q.json")))
@@ -487,7 +523,13 @@ namespace SharpPress.Tests
             await templates.ApplyAsync(new SiteTemplate { Id = "t", Name = "T", Plugins = { new TemplatePlugin { Name = "Gone" }, new TemplatePlugin { Name = "../bad" } } }, "admin", applied);
             Assert.Equal("core.admin.store.downloadFailed", applied.Errors.Single().Key);
 
-            var pluginsPage = Prepare(new SharpPress.Pages.PluginsModel(Users(true), manager), PageHarness.Services(services => services.AddSingleton(packages)));
+            var pluginsPage = Prepare(new SharpPress.Pages.PluginsModel(Users(true), manager), PageHarness.Services(services => services.AddSingleton(packages).AddSingleton(store)));
+            Assert.IsType<PageResult>(await pluginsPage.OnGet());
+            Assert.Empty(pluginsPage.Updates);
+            Assert.IsType<RedirectToPageResult>(await pluginsPage.OnPostUpdateAsync("Shop"));
+            Assert.True(pluginsPage.StatusIsError);
+            Assert.Equal("There is no newer version of Shop in the store.", pluginsPage.StatusMessage);
+            Assert.IsType<RedirectToPageResult>(await Prepare(new SharpPress.Pages.PluginsModel(Users(false), manager), _services).OnPostUpdateAsync("Shop"));
             pluginsPage.PageContext.HttpContext.Request.Form = new FormCollection(new Dictionary<string, StringValues>(), new FormFileCollection
             {
                 new FormFile(new MemoryStream(new byte[] { 1, 2 }), 0, 2, "pluginFile", "broken.zip")

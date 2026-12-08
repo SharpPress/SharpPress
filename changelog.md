@@ -4,6 +4,15 @@ All notable changes to SharpPress will be documented in this file.
 
 ## [Unreleased]
 
+## [2.10.3] - 2026-12-09
+
+### Added
+- Installed plugins can be updated from the store. The plugins page shows "x.y.z available" and an Update button when the store has a newer version that works with this SharpPress, and the store page shows Update instead of Installed. Updates download over HTTPS, check the checksum, install required plugins first and keep the old version if the new one fails to start.
+
+### Fixed
+- Site and theme files load under a language prefix such as `/fa`, so the admin and theme pages there are styled again.
+- Redirects from a wrong post prefix only go to a checked address on the same site.
+
 ## [2.9.3] - 2026-12-08
 
 ### Added

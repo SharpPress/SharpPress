@@ -28,12 +28,37 @@ namespace SharpPress.Pages
             return user != null && user.HasRole(UserRole.Admin) ? user : null;
         }
 
+        public IReadOnlyDictionary<string, StorePlugin> Updates { get; private set; } = new Dictionary<string, StorePlugin>();
+
         public async Task<IActionResult> OnGet()
         {
             if (await RequireAdminAsync() == null)
                 return RedirectToPage("/Login");
 
+            if (HttpContext.RequestServices.GetService<PluginStore>() is { } store)
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted);
+                timeout.CancelAfter(TimeSpan.FromSeconds(5));
+                Updates = await store.UpdatesAsync(timeout.Token);
+            }
+
             return Page();
+        }
+
+        public async Task<IActionResult> OnPostUpdateAsync(string name)
+        {
+            var admin = await RequireAdminAsync();
+            if (admin == null)
+                return RedirectToPage("/Login");
+
+            var store = HttpContext.RequestServices.GetRequiredService<PluginStore>();
+            var result = await store.UpdateAsync(name, admin.Username, HttpContext.RequestAborted);
+            var version = pluginManager.GetLoadedPlugins().TryGetValue(name, out var info) ? info.Version : string.Empty;
+            StatusMessage = result.Succeeded ? T.Get("core.admin.plugins.updated", new { name, version }) : result.Error!.In(T);
+            if (result.Succeeded && result.Dependencies.Count > 0)
+                StatusMessage += " " + T.Get("core.admin.plugins.dependencyInstalled", new { names = string.Join(", ", result.Dependencies), name });
+            StatusIsError = !result.Succeeded;
+            return RedirectToPage();
         }
 
         public static readonly IReadOnlyDictionary<string, string> IconTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

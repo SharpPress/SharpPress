@@ -66,20 +66,85 @@ namespace SharpPress.Services
         {
             var json = await _http.GetStringAsync(Url, cancellationToken);
             var manifest = JsonSerializer.Deserialize<Manifest>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            return (manifest?.Plugins ?? new()).Where(plugin => !string.IsNullOrWhiteSpace(plugin.Name)).ToList();
+            var plugins = (manifest?.Plugins ?? new()).Where(plugin => !string.IsNullOrWhiteSpace(plugin.Name)).ToList();
+            _cache = (DateTime.UtcNow, plugins);
+            return plugins;
         }
 
         public bool IsIncompatible(StorePlugin plugin)
             => System.Version.TryParse(plugin.MinVersion, out var minimum) && minimum > _hostVersion;
 
-        public bool IsInstalled(StorePlugin plugin)
+        public bool IsInstalled(StorePlugin plugin) => InstalledName(plugin) != null;
+
+        public string? InstalledName(StorePlugin plugin)
         {
             if (_plugins.PluginToAssemblyPath.ContainsKey(plugin.Name))
-                return true;
+                return plugin.Name;
 
             var file = Uri.TryCreate(plugin.DownloadUrl, UriKind.Absolute, out var uri) ? uri.LocalPath : plugin.DownloadUrl;
             var stem = Path.GetFileNameWithoutExtension(file);
-            return !string.IsNullOrEmpty(stem) && _plugins.PluginToAssemblyPath.Values.Any(path => Path.GetFileNameWithoutExtension(path).Equals(stem, StringComparison.OrdinalIgnoreCase));
+            return string.IsNullOrEmpty(stem)
+                ? null
+                : _plugins.PluginToAssemblyPath.FirstOrDefault(entry => Path.GetFileNameWithoutExtension(entry.Value).Equals(stem, StringComparison.OrdinalIgnoreCase)).Key;
+        }
+
+        public string? InstalledVersion(StorePlugin plugin)
+            => InstalledName(plugin) is { } name && _plugins.GetLoadedPlugins().TryGetValue(name, out var info) ? info.Version : null;
+
+        public static bool IsNewer(string? offered, string? current)
+            => System.Version.TryParse(offered, out var next) && System.Version.TryParse(current, out var now) && next > now;
+
+        public bool HasUpdate(StorePlugin plugin) => !IsIncompatible(plugin) && IsNewer(plugin.Version, InstalledVersion(plugin));
+
+        public static IReadOnlyDictionary<string, StorePlugin> PickUpdates(IEnumerable<(StorePlugin Offer, string? InstalledName, string? InstalledVersion, bool Incompatible)> offers)
+        {
+            var updates = new Dictionary<string, StorePlugin>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (offer, name, version, incompatible) in offers)
+            {
+                if (name == null || incompatible || !IsNewer(offer.Version, version))
+                    continue;
+                if (!updates.TryGetValue(name, out var known) || IsNewer(offer.Version, known.Version))
+                    updates[name] = offer;
+            }
+            return updates;
+        }
+
+        public async Task<IReadOnlyDictionary<string, StorePlugin>> UpdatesAsync(CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<StorePlugin> all;
+            try
+            {
+                all = await CachedListAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+            {
+                return new Dictionary<string, StorePlugin>();
+            }
+
+            return PickUpdates(all.Select(plugin => (plugin, InstalledName(plugin), InstalledVersion(plugin), IsIncompatible(plugin))));
+        }
+
+        public async Task<PluginStoreInstallResult> UpdateAsync(string installedName, string user, CancellationToken cancellationToken = default)
+        {
+            _cache = null;
+            var updates = await UpdatesAsync(cancellationToken);
+            if (!updates.TryGetValue(installedName, out var offer))
+                return new(new("core.admin.plugins.noUpdate", new { name = installedName }), Array.Empty<string>());
+
+            var result = await InstallAsync(offer.Id, user, cancellationToken);
+            _cache = null;
+            return result;
+        }
+
+        private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(10);
+        private (DateTime At, IReadOnlyList<StorePlugin> Plugins)? _cache;
+
+        private async Task<IReadOnlyList<StorePlugin>> CachedListAsync(CancellationToken cancellationToken)
+        {
+            if (_cache is { } cached && DateTime.UtcNow - cached.At < CacheFor)
+                return cached.Plugins;
+
+            return await ListAsync(cancellationToken);
         }
 
         public async Task<PluginStoreInstallResult> InstallAsync(string idOrName, string user, CancellationToken cancellationToken = default)
