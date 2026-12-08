@@ -275,10 +275,37 @@ namespace SharpPress.Tests
             Assert.False(SitemapBuilder.IsDisallowed("/administrator"));
         }
 
-        private static async Task<(HttpContext Context, bool Next)> Route(string path, Post? post = null)
+        [Fact]
+        public async Task TheChosenHomePageShowsAtTheRoot()
+        {
+            var shop = await Route("/", homePage: "/shop");
+            Assert.True(shop.Next);
+            Assert.Equal("/shop", shop.Context.Request.Path.Value);
+
+            var about = Post(4, "About", PostType.Page);
+            var page = await Route("/", about, "about");
+            Assert.Equal("/PostView", page.Context.Request.Path.Value);
+            Assert.Same(about, page.Context.Items["ResolvedPost"]);
+
+            var draft = Post(5, "Draft", PostType.Page);
+            draft.Status = PostStatus.Draft;
+            Assert.NotEqual("/PostView", (await Route("/", draft, "draft")).Context.Request.Path.Value);
+            Assert.NotEqual("/PostView", (await Route("/", null, "gone")).Context.Request.Path.Value);
+            Assert.NotEqual("/shop", (await Route("/", null, "//evil.test")).Context.Request.Path.Value);
+            Assert.Equal("/category/news", (await Route("/category/news", homePage: "/shop")).Context.Items[SlugRoutingMiddleware.OriginalPathKey]);
+        }
+
+        private static async Task<(HttpContext Context, bool Next)> Route(string path, Post? post = null, string? homePage = null)
         {
             var (posts, _) = Fake<IPostService>.Create(new() { ["GetPostBySlugAsync"] = _ => Task.FromResult(post) });
-            var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider() };
+            var services = new ServiceCollection().AddLogging();
+            if (homePage != null)
+            {
+                var config = new ConfigManager(Path.Combine(Path.GetTempPath(), "sharppress-home-" + Guid.NewGuid().ToString("N") + ".json"), Log, _ => null);
+                config.Config.SiteSettings = new SiteSettings { General = new GeneralSettings { HomePage = homePage } };
+                services.AddSingleton(config);
+            }
+            var context = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
             context.Request.Path = path;
             context.Request.PathBase = "/fa";
             var called = false;

@@ -38,6 +38,25 @@ namespace SharpPress.Middlewares
             var path = context.Request.Path.Value;
             context.Items[OriginalPathKey] = path ?? "/";
 
+            if (path == "/" && context.RequestServices?.GetService<ConfigManager>()?.Config.SiteSettings?.General?.HomePage is { Length: > 0 } homePage)
+            {
+                var (homePath, homeSlug) = HomeRoute.Choice(homePage);
+                if (homePath != null)
+                {
+                    context.Request.Path = homePath;
+                    await _next(context);
+                    return;
+                }
+
+                if (homeSlug != null && await postService.GetPostBySlugAsync(homeSlug) is { Status: PostStatus.Published } homePost)
+                {
+                    context.Items["ResolvedPost"] = homePost;
+                    context.Request.Path = "/PostView";
+                    await _next(context);
+                    return;
+                }
+            }
+
             if (HomeRoute.ShouldShowHomePage(path, Path.Combine(AppContext.BaseDirectory, "public_html"))
                 && !pluginEndpoints.Endpoints.OfType<RouteEndpoint>().Any(e => e.RoutePattern.RawText == "/"))
             {

@@ -66,6 +66,11 @@
                 <label asp-for="Input.FooterText">@T["core.admin.settings.footerText"]</label>
                 <input type="text" asp-for="Input.FooterText" dir="auto" />
             </div>
+            <div class="field">
+                <label asp-for="Input.HomePage">@T["core.admin.settings.homePage"]</label>
+                <input type="text" asp-for="Input.HomePage" maxlength="200" placeholder="about, /shop" dir="ltr" />
+                <p class="field-help">@T["core.admin.settings.homePageHelp"]</p>
+            </div>
         </section>
 
         <section class="card" id="languages">

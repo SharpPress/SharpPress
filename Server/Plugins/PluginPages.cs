@@ -1,3 +1,4 @@
+using SharpPress.Models;
 using SharpPress.Services;
 using SharpPress.Services.Themes;
 
@@ -15,6 +16,9 @@ namespace SharpPress.Plugins
             _owner = owner;
             _track = track ?? (_ => { });
         }
+
+        public string SiteUrl(HttpContext http)
+            => ThemePages.SiteUrl(_services.GetService<ServerConfig>()?.PanelDomain, http.Request);
 
         public IDisposable Share(string key, Func<HttpContext, Task<object?>> provider)
         {

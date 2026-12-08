@@ -14,6 +14,8 @@ namespace SharpPress.Plugins
 
         IDisposable Share(string key, Func<HttpContext, Task<object?>> provider);
 
+        string SiteUrl(HttpContext http) => $"{http.Request.Scheme}://{http.Request.Host.Value}";
+
         Task<bool> WriteTemplateAsync(HttpContext http, string template, string title, IReadOnlyDictionary<string, object?> data, int statusCode = StatusCodes.Status200OK, string? bodyClass = null);
     }
 }

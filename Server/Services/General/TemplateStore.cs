@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharpPress.Helpers;
 using SharpPress.Models;
 using SharpPress.Plugins;
 using SharpPress.Services.Localization;
@@ -16,23 +17,72 @@ namespace SharpPress.Services
         public string Icon { get; set; } = string.Empty;
         public string Screenshot { get; set; } = string.Empty;
         public string MinVersion { get; set; } = string.Empty;
+        public List<string> Labels { get; set; } = new();
+        public List<string> Languages { get; set; } = new();
         public TemplateTheme? Theme { get; set; }
         public List<TemplatePlugin> Plugins { get; set; } = new();
+        public TemplateSite? Site { get; set; }
+        public List<TemplateMedia> Media { get; set; } = new();
+        public List<TemplateTerm> Categories { get; set; } = new();
+        public List<TemplateTerm> Tags { get; set; } = new();
         public Dictionary<string, List<TemplateMenuItem>> Menus { get; set; } = new();
         public Dictionary<string, List<TemplateWidget>> Widgets { get; set; } = new();
         public List<TemplatePage> Pages { get; set; } = new();
+        public List<TemplatePost> Posts { get; set; } = new();
     }
 
     public class TemplateTheme
     {
         public string Id { get; set; } = string.Empty;
         public Dictionary<string, string> Settings { get; set; } = new();
+        public bool SkipSetup { get; set; }
     }
 
     public class TemplatePlugin
     {
         public string Name { get; set; } = string.Empty;
         public Dictionary<string, JsonElement> Settings { get; set; } = new();
+        public JsonElement? Content { get; set; }
+        public bool SkipSetup { get; set; }
+    }
+
+    public class TemplateSite
+    {
+        public string? Name { get; set; }
+        public string? Tagline { get; set; }
+        public string? DefaultLanguage { get; set; }
+        public List<string>? EnabledLanguages { get; set; }
+        public int? PostsPerPage { get; set; }
+        public string? HomePage { get; set; }
+    }
+
+    public class TemplateMedia
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Url { get; set; } = string.Empty;
+        public string Sha256 { get; set; } = string.Empty;
+        public string Alt { get; set; } = string.Empty;
+    }
+
+    public class TemplateTerm
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Slug { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Parent { get; set; } = string.Empty;
+    }
+
+    public class TemplatePost : TemplatePage
+    {
+        public TemplatePost()
+        {
+            Type = PostType.BlogPost;
+        }
+
+        public List<string> Categories { get; set; } = new();
+        public List<string> Tags { get; set; } = new();
+        public string Image { get; set; } = string.Empty;
+        public bool Featured { get; set; }
     }
 
     public class TemplateMenuItem
@@ -105,6 +155,27 @@ namespace SharpPress.Services
         public bool IsIncompatible(SiteTemplate template)
             => System.Version.TryParse(template.MinVersion, out var minimum) && minimum > _hostVersion;
 
+        public async Task<TemplateSiteFacts> FactsAsync()
+        {
+            var themes = _services.GetRequiredService<ThemeManager>();
+            var plugins = _services.GetService<PluginManager>();
+            using var scope = _services.CreateScope();
+            var posts = scope.ServiceProvider.GetService<IPostService>();
+            var taxonomy = scope.ServiceProvider.GetService<ITaxonomyService>();
+
+            return new TemplateSiteFacts
+            {
+                ThemeInstalled = id => themes.Find(id) != null,
+                PluginInstalled = name => plugins?.PluginToAssemblyPath.ContainsKey(name) == true,
+                ContentSlugs = posts == null ? new HashSet<string>() : (await posts.GetAllPostsAsync()).Select(post => post.Slug).Where(slug => !string.IsNullOrEmpty(slug)).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                CategorySlugs = taxonomy == null ? new HashSet<string>() : (await taxonomy.GetAllCategoriesAsync()).Select(category => category.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                TagSlugs = taxonomy == null ? new HashSet<string>() : (await taxonomy.GetAllTagsAsync()).Select(tag => tag.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                MediaNames = (await KnownMediaAsync()).Keys.ToHashSet(StringComparer.OrdinalIgnoreCase)
+            };
+        }
+
+        public async Task<TemplatePlan> PlanAsync(SiteTemplate template) => TemplatePlan.Build(template, await FactsAsync());
+
         public async Task<TemplateApplyResult> ApplyAsync(string id, string user, CancellationToken cancellationToken = default)
         {
             var result = new TemplateApplyResult();
@@ -142,13 +213,223 @@ namespace SharpPress.Services
             if (!result.Succeeded)
                 return;
 
+            var media = await ApplyMediaAsync(template, user, result, cancellationToken);
+            ResolveMedia(template, media, result);
+
             if (template.Theme != null && !await ApplyThemeAsync(template.Theme, result, queue, cancellationToken))
                 return;
 
             ApplyMenus(template, result);
             ApplyWidgets(template, result);
             await ApplyPagesAsync(template, user);
+            await ApplySiteAsync(template.Site, user, result);
             result.NeedsSetup = queue.Current != null;
+        }
+
+        public const long MaxMediaBytes = 10 * 1024 * 1024;
+
+        public static readonly IReadOnlyDictionary<string, string> MediaTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [".jpg"] = "image/jpeg",
+            [".jpeg"] = "image/jpeg",
+            [".png"] = "image/png",
+            [".webp"] = "image/webp",
+            [".gif"] = "image/gif",
+            [".avif"] = "image/avif"
+        };
+
+        public async Task<Dictionary<string, string>> KnownMediaAsync()
+        {
+            var known = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (_services.GetService<TemplateMediaStore>() is not { } store)
+                return known;
+
+            using var scope = _services.CreateScope();
+            var media = scope.ServiceProvider.GetService<IMediaService>();
+            foreach (var (name, entry) in store.All())
+            {
+                if (media != null && await media.GetByIdAsync(entry.Id) != null)
+                    known[name] = entry.Url;
+            }
+            return known;
+        }
+
+        private async Task<Dictionary<string, string>> ApplyMediaAsync(SiteTemplate template, string user, TemplateApplyResult result, CancellationToken cancellationToken)
+        {
+            var urls = await KnownMediaAsync();
+            var wanted = template.Media.Where(item => !string.IsNullOrWhiteSpace(item.Name) && !urls.ContainsKey(item.Name)).GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase).Select(group => group.First()).ToList();
+            if (wanted.Count == 0)
+                return urls;
+
+            var store = _services.GetRequiredService<TemplateMediaStore>();
+            using var scope = _services.CreateScope();
+            var media = scope.ServiceProvider.GetRequiredService<IMediaService>();
+
+            foreach (var item in wanted)
+            {
+                var error = await ImportMediaAsync(item, user, media, store, urls, cancellationToken);
+                if (error != null)
+                    result.Errors.Add(new(error, new { name = item.Name }));
+            }
+
+            return urls;
+        }
+
+        private async Task<string?> ImportMediaAsync(TemplateMedia item, string user, IMediaService media, TemplateMediaStore store, Dictionary<string, string> urls, CancellationToken cancellationToken)
+        {
+            if (!Uri.TryCreate(item.Url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || string.IsNullOrWhiteSpace(item.Sha256))
+                return "core.admin.templates.mediaUnsafe";
+
+            var extension = Path.GetExtension(uri.LocalPath);
+            if (!MediaTypes.TryGetValue(extension, out var contentType))
+                return "core.admin.templates.mediaType";
+
+            byte[] data;
+            try
+            {
+                using var response = await _http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > MaxMediaBytes)
+                    return "core.admin.templates.mediaDownload";
+
+                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+                using var buffer = new MemoryStream();
+                var chunk = new byte[81920];
+                int read;
+                while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
+                {
+                    buffer.Write(chunk, 0, read);
+                    if (buffer.Length > MaxMediaBytes)
+                        return "core.admin.templates.mediaDownload";
+                }
+                data = buffer.ToArray();
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                return "core.admin.templates.mediaDownload";
+            }
+
+            if (!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)).Equals(item.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
+                return "core.admin.store.checksum";
+
+            var fileName = Path.GetFileNameWithoutExtension(item.Name) + extension.ToLowerInvariant();
+            var saved = await media.UploadAsync(new MemoryStream(data), fileName, contentType, user);
+            if (!string.IsNullOrWhiteSpace(item.Alt))
+                await media.UpdateAltTextAsync(saved.Id, item.Alt.Trim());
+
+            var url = "/media/" + saved.FilePath;
+            store.Set(item.Name, new TemplateMediaEntry(saved.Id, url));
+            urls[item.Name] = url;
+            return null;
+        }
+
+        public static void ResolveMedia(SiteTemplate template, IReadOnlyDictionary<string, string> urls, TemplateApplyResult result)
+        {
+            var missing = new List<string>();
+            string? Lookup(string name) => urls.TryGetValue(name, out var url) ? url : null;
+            string Fix(string? text) => string.IsNullOrEmpty(text) ? text ?? string.Empty : TemplatePlan.ReplaceMedia(text, Lookup, missing);
+
+            if (template.Site != null)
+            {
+                template.Site.Name = template.Site.Name == null ? null : Fix(template.Site.Name);
+                template.Site.Tagline = template.Site.Tagline == null ? null : Fix(template.Site.Tagline);
+            }
+
+            if (template.Theme != null)
+            {
+                foreach (var key in template.Theme.Settings.Keys.ToList())
+                    template.Theme.Settings[key] = Fix(template.Theme.Settings[key]);
+            }
+
+            foreach (var page in template.Pages.Concat(template.Posts))
+            {
+                page.Content = Fix(page.Content);
+                page.Excerpt = Fix(page.Excerpt);
+            }
+
+            foreach (var post in template.Posts)
+                post.Image = Fix(post.Image);
+
+            foreach (var widget in template.Widgets.Values.SelectMany(items => items))
+            {
+                foreach (var key in widget.Settings.Keys.ToList())
+                    widget.Settings[key] = Fix(widget.Settings[key]);
+            }
+
+            foreach (var term in template.Categories.Concat(template.Tags))
+                term.Description = Fix(term.Description);
+
+            foreach (var plugin in template.Plugins.Where(plugin => plugin.Content is { ValueKind: JsonValueKind.Object or JsonValueKind.Array }))
+            {
+                var raw = plugin.Content!.Value.GetRawText();
+                var fixedText = Fix(raw);
+                if (fixedText != raw)
+                    plugin.Content = JsonDocument.Parse(fixedText).RootElement.Clone();
+            }
+
+            foreach (var name in missing)
+                result.Errors.Add(new("core.admin.templates.mediaMissing", new { name }));
+        }
+
+        private async Task ApplySiteAsync(TemplateSite? site, string user, TemplateApplyResult result)
+        {
+            if (site == null)
+                return;
+
+            var config = _services.GetRequiredService<ConfigManager>();
+            var settings = config.Config.SiteSettings ??= new SiteSettings();
+            var general = settings.General ??= new GeneralSettings();
+
+            if (!string.IsNullOrWhiteSpace(site.Name))
+                general.SiteName = site.Name.Trim();
+            if (!string.IsNullOrWhiteSpace(site.Tagline))
+                general.SiteDescription = site.Tagline.Trim();
+
+            var available = _services.GetService<TranslationRegistry>()?.AvailableCultures() ?? Array.Empty<string>();
+            string? Known(string? code) => available.FirstOrDefault(item => string.Equals(item, code?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (!string.IsNullOrWhiteSpace(site.DefaultLanguage))
+            {
+                if (Known(site.DefaultLanguage) is { } language)
+                    general.DefaultLanguage = language;
+                else
+                    result.Errors.Add(new("core.admin.templates.languageMissing", new { name = site.DefaultLanguage }));
+            }
+
+            if (site.EnabledLanguages is { Count: > 0 } languages)
+            {
+                foreach (var missing in languages.Where(code => Known(code) == null))
+                    result.Errors.Add(new("core.admin.templates.languageMissing", new { name = missing }));
+                general.EnabledLanguages = languages.Select(Known).Where(code => code != null).Select(code => code!)
+                    .Prepend(general.DefaultLanguage).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            }
+
+            if (!string.IsNullOrWhiteSpace(site.HomePage))
+            {
+                var home = site.HomePage.Trim();
+                var (path, slug) = HomeRoute.Choice(home);
+                if (path == null && slug == null && !string.Equals(home, "posts", StringComparison.OrdinalIgnoreCase))
+                    result.Errors.Add(new("core.admin.templates.homeMissing", new { name = home }));
+                else
+                    general.HomePage = path ?? (slug == null ? string.Empty : TemplatePlan.Slug(slug));
+            }
+
+            if (site.PostsPerPage is { } perPage)
+            {
+                var themes = _services.GetRequiredService<ThemeManager>();
+                if (perPage is < 1 or > 100)
+                    result.Errors.Add(new("core.admin.templates.perPageRange"));
+                else if (themes.FindSetting("postsPerPage") != null)
+                {
+                    var store = _services.GetRequiredService<ThemeSettingsStore>();
+                    var merged = store.EffectiveValues(themes.ActiveId).ToDictionary(pair => pair.Key, pair => (string?)pair.Value, StringComparer.OrdinalIgnoreCase);
+                    merged["postsPerPage"] = perPage.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    store.Save(themes.ActiveId, merged);
+                }
+            }
+
+            await config.SaveConfig();
+            if (_services.GetService<IEventBus>() is { } events)
+                await events.PublishAsync(new SharpPress.Events.SettingsUpdatedEvent(settings, user));
         }
 
         private async Task ApplyPluginsAsync(SiteTemplate template, string user, TemplateApplyResult result, SetupQueue queue, CancellationToken cancellationToken)
@@ -244,7 +525,7 @@ namespace SharpPress.Services
                 {
                     if (widgets.Add(region, item.Type, item.Title) is { } error)
                     {
-                        result.Errors.Add(error);
+                        result.Errors.Add(error.Key == "core.admin.widgets.typeMissing" ? new("core.admin.templates.widgetMissing", new { type = item.Type, region }) : error);
                         continue;
                     }
 

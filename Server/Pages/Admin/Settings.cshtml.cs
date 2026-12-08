@@ -51,6 +51,7 @@ namespace SharpPress.Pages
             Input.AdminEmail = s?.General?.AdminEmail ?? "";
             Input.Timezone = s?.General?.Timezone ?? "UTC";
             Input.FooterText = s?.General?.FooterText ?? "";
+            Input.HomePage = s?.General?.HomePage ?? "";
             Input.SiteUrl = _configManager.Config.PanelDomain;
             Input.ForceHttps = s?.Security?.ForceHttps ?? false;
             Input.AllowRegistration = s?.Security?.AllowRegistration ?? false;
@@ -94,6 +95,7 @@ namespace SharpPress.Pages
                     AdminEmail = Input.AdminEmail ?? "",
                     Timezone = Input.Timezone ?? "UTC",
                     FooterText = Input.FooterText ?? "",
+                    HomePage = (Input.HomePage ?? "").Trim(),
                     DefaultLanguage = defaultLanguage,
                     EnabledLanguages = enabledLanguages
                 },
@@ -141,6 +143,7 @@ namespace SharpPress.Pages
             public string AdminEmail { get; set; }
             public string Timezone { get; set; }
             public string FooterText { get; set; }
+            public string HomePage { get; set; } = "";
             public bool ForceHttps { get; set; }
             public bool AllowRegistration { get; set; }
             public bool Require2FA { get; set; }

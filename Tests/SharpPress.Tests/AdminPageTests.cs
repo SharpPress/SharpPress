@@ -257,11 +257,15 @@ namespace SharpPress.Tests
             Assert.Contains("en", page.AvailableLanguages);
 
             page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
-            page.Input = new SettingsModel.SettingsInput { SiteName = "Renamed", SiteUrl = "site.test", DefaultLanguage = "xx", EnabledLanguages = new() { "en", "../bad" }, SessionTimeout = 30 };
+            page.Input = new SettingsModel.SettingsInput { SiteName = "Renamed", SiteUrl = "site.test", DefaultLanguage = "xx", EnabledLanguages = new() { "en", "../bad" }, SessionTimeout = 30, HomePage = " /shop " };
             await page.OnPost();
 
             Assert.Equal("Settings saved.", page.TempData["SuccessMessage"]);
             Assert.Equal("Renamed", config.Config.SiteSettings.General.SiteName);
+            Assert.Equal("/shop", config.Config.SiteSettings.General.HomePage);
+            page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
+            await page.OnGet();
+            Assert.Equal("/shop", page.Input.HomePage);
             Assert.Equal("en", config.Config.SiteSettings.General.DefaultLanguage);
             Assert.Equal(new[] { "en" }, config.Config.SiteSettings.General.EnabledLanguages);
             Assert.Equal("https://site.test", config.Config.PanelDomain);
@@ -390,6 +394,13 @@ namespace SharpPress.Tests
             Assert.False(queue.AddPlugin("Missing"));
             Assert.Single(new SetupQueue(pluginSettings, _themes, queuePath).Steps);
 
+            var unknownWidget = new TemplateApplyResult();
+            await store.ApplyAsync(new SiteTemplate { Id = "w", Name = "W", Widgets = { ["sidebar"] = new() { new TemplateWidget { Type = "recent" }, new TemplateWidget { Type = "text", Settings = { ["text"] = "Kept" } } } } }, "admin", unknownWidget);
+            var widgetError = Assert.Single(unknownWidget.Errors);
+            Assert.Equal("core.admin.templates.widgetMissing", widgetError.Key);
+            Assert.Contains("\"recent\"", widgetError.In(page.HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()));
+            Assert.Equal("Kept", _widgets.Get("sidebar").Single().Settings["text"]);
+
             var wizardServices = PageHarness.Services(services =>
             {
                 services.AddSingleton(provider2 => _services.GetRequiredService<ThemePages>());
@@ -413,6 +424,55 @@ namespace SharpPress.Tests
             queue.AddTheme("shop");
             Assert.IsType<RedirectResult>(await wizard.OnPostSkipAllAsync());
             Assert.Empty(queue.Steps);
+        }
+
+        [Fact]
+        public async Task TemplatesSetTheSiteNameLanguagesHomePageAndPostsPerPage()
+        {
+            Directory.CreateDirectory(Path.Combine(_root, "paged"));
+            File.WriteAllText(Path.Combine(_root, "paged", "theme.json"), """{ "id": "paged", "name": "Paged", "version": "1.0.0", "parent": "default", "settings": [ { "key": "postsPerPage", "type": "number", "default": "10" } ] }""");
+            _themes.Reload();
+            Assert.Empty(await _installer.ActivateAsync("paged"));
+
+            var configPath = Path.Combine(_root, "site-config.json");
+            File.WriteAllText(configPath, """{ "JwtSecret": "secret-value-that-is-long-enough" }""");
+            var config = new ConfigManager(configPath, Log, _ => null);
+            var published = new List<object>();
+            var (bus, _) = Fake<IEventBus>.Create(new() { ["PublishAsync"] = args => { published.Add(args[0]!); return Task.CompletedTask; } });
+            var provider = new ServiceCollection()
+                .AddSingleton(new SetupQueue(new PluginSettingsStore(Fake<IEventBus>.Create().Instance, Log), _themes, Path.Combine(_root, "site-queue.json")))
+                .AddSingleton(_themes).AddSingleton(_settings).AddSingleton(_menus).AddSingleton(_widgets)
+                .AddSingleton(config).AddSingleton(bus)
+                .AddSingleton(_services.GetRequiredService<TranslationRegistry>())
+                .AddScoped(_ => Fake<IPostService>.Create().Instance)
+                .BuildServiceProvider();
+            var store = new TemplateStore(new HttpClient(), provider, new System.Version(9, 0, 0), "https://store.test/templates.json");
+
+            var good = new TemplateApplyResult();
+            await store.ApplyAsync(new SiteTemplate { Site = new TemplateSite { Name = " My store ", Tagline = "Everything", DefaultLanguage = "FA", EnabledLanguages = new() { "en", "zz" }, HomePage = "About Us", PostsPerPage = 24 } }, "admin", good);
+
+            var general = config.Config.SiteSettings.General;
+            Assert.Equal("My store", general.SiteName);
+            Assert.Equal("Everything", general.SiteDescription);
+            Assert.Equal("fa", general.DefaultLanguage);
+            Assert.Equal(new[] { "fa", "en" }, general.EnabledLanguages);
+            Assert.Equal("about-us", general.HomePage);
+            Assert.Equal("24", _settings.EffectiveValues("paged")["postsPerPage"]);
+            Assert.Equal("core.admin.templates.languageMissing", Assert.Single(good.Errors).Key);
+            Assert.IsType<SharpPress.Events.SettingsUpdatedEvent>(Assert.Single(published));
+
+            var bad = new TemplateApplyResult();
+            await store.ApplyAsync(new SiteTemplate { Site = new TemplateSite { DefaultLanguage = "zz", HomePage = "//evil.test", PostsPerPage = 0 } }, "admin", bad);
+            Assert.Equal(new[] { "core.admin.templates.languageMissing", "core.admin.templates.homeMissing", "core.admin.templates.perPageRange" }, bad.Errors.Select(error => error.Key));
+            Assert.Equal("fa", general.DefaultLanguage);
+            Assert.Equal("about-us", general.HomePage);
+
+            var shop = new TemplateApplyResult();
+            await store.ApplyAsync(new SiteTemplate { Site = new TemplateSite { HomePage = "/shop/" } }, "admin", shop);
+            Assert.Empty(shop.Errors);
+            Assert.Equal("/shop", general.HomePage);
+            await store.ApplyAsync(new SiteTemplate { Site = new TemplateSite { HomePage = "posts" } }, "admin", shop);
+            Assert.Equal(string.Empty, general.HomePage);
         }
 
         private sealed class RoutedHandler : HttpMessageHandler

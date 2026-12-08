@@ -48,6 +48,21 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public void SiteUrlUsesTheConfiguredDomainBehindAProxy()
+        {
+            var http = new DefaultHttpContext();
+            http.Request.Scheme = "http";
+            http.Request.Host = new HostString("81.12.50.10", 1063);
+
+            var configured = new PluginPages(new ServiceCollection().AddSingleton(new ServerConfig { PanelDomain = "sptest.pfmc.ir" }).BuildServiceProvider());
+            Assert.Equal("https://sptest.pfmc.ir", configured.SiteUrl(http));
+
+            var unset = new PluginPages(new ServiceCollection().AddSingleton(new ServerConfig()).BuildServiceProvider());
+            Assert.Equal("http://81.12.50.10:1063", unset.SiteUrl(http));
+            Assert.Equal("http://81.12.50.10:1063", new PluginPages(new ServiceCollection().BuildServiceProvider()).SiteUrl(http));
+        }
+
+        [Fact]
         public async Task PagesCarrySearchEngineDetails()
         {
             var (pages, http, root) = Setup();

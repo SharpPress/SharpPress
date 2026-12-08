@@ -4,6 +4,14 @@ All notable changes to SharpPress will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `context.Pages.SiteUrl(http)` gives plugins the site's configured address, so links sent to other sites (payment gateways, emails) use the real domain behind a proxy instead of the internal address.
+- A "Home page" setting under Settings: leave it empty for the latest posts, name a page (for example `about`) to show it, or enter an address on the site (for example `/shop`) to show it at the root.
+- Templates can describe site settings, images, categories, tags, posts, plugin starter data and setup skips; a plan shows what applying a template adds, keeps and replaces.
+
+### Fixed
+- Templates that ask for a widget the site does not have say which widget and area, and the rest of the template is still applied.
+
 ## [2.10.3] - 2026-12-09
 
 ### Added

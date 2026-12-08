@@ -160,6 +160,7 @@ namespace SharpPress
             builder.Services.AddSingleton<PluginStore>();
             builder.Services.AddSingleton<SetupQueue>();
             builder.Services.AddSingleton<TemplateStore>();
+            builder.Services.AddSingleton<TemplateMediaStore>();
             builder.Services.AddOverridable<IVideoStreamingService, VideoStreamingService>();
             builder.Services.AddSingleton<IAdminMenuService, AdminMenuService>();
             builder.Services.AddSingleton<ThemeManager>();
