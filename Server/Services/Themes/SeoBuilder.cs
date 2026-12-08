@@ -211,7 +211,7 @@ namespace SharpPress.Services.Themes
             {
                 var culture = CultureInfo.GetCultureInfo(lang);
                 var specific = culture.IsNeutralCulture ? CultureInfo.CreateSpecificCulture(culture.Name) : culture;
-                return specific.Name.Replace('-', '_');
+                return string.IsNullOrEmpty(specific.Name) || !specific.Name.Contains('-') ? "en_US" : specific.Name.Replace('-', '_');
             }
             catch (CultureNotFoundException)
             {
