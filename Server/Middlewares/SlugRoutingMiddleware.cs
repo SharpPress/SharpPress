@@ -22,6 +22,17 @@ namespace SharpPress.Middlewares
 
         private static readonly HashSet<string> ArchiveKinds = new(StringComparer.Ordinal) { "category", "tag", "author" };
 
+        public static string? LocalTarget(string? pathBase, string path, string? query)
+        {
+            var prefix = pathBase ?? string.Empty;
+            if (prefix.Length > 0 && (prefix.Length > 20 || !prefix.StartsWith('/') || !prefix[1..].All(c => char.IsAsciiLetterOrDigit(c) || c == '-')))
+                return null;
+
+            var target = prefix + path + (query ?? string.Empty);
+            var local = target.StartsWith('/') && !target.StartsWith("//") && !target.StartsWith("/\\") && Uri.IsWellFormedUriString(target, UriKind.Relative);
+            return local ? target : null;
+        }
+
         public async Task InvokeAsync(HttpContext context, IPostService postService, PluginEndpointDataSource pluginEndpoints)
         {
             var path = context.Request.Path.Value;
@@ -51,8 +62,12 @@ namespace SharpPress.Middlewares
                             var canonical = HomeRoute.LinkFor(post);
                             if (!canonical.StartsWith("/" + prefix + "/", StringComparison.Ordinal))
                             {
-                                context.Response.Redirect(context.Request.PathBase + canonical + context.Request.QueryString, permanent: true);
-                                return;
+                                var target = LocalTarget(context.Request.PathBase.Value, canonical, context.Request.QueryString.Value);
+                                if (target != null)
+                                {
+                                    context.Response.Redirect(target, permanent: true);
+                                    return;
+                                }
                             }
 
                             context.Items["ResolvedPost"] = post;

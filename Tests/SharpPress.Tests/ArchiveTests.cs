@@ -302,6 +302,18 @@ namespace SharpPress.Tests
             Assert.Equal(slug, context.Items[SlugRoutingMiddleware.ArchiveSlugKey]);
         }
 
+        [Theory]
+        [InlineData("/fa", "/page/a", "?x=1", "/fa/page/a?x=1")]
+        [InlineData("", "/page/a", "", "/page/a")]
+        [InlineData(null, "/page/a", null, "/page/a")]
+        [InlineData("/evil.com/x", "/page/a", "", null)]
+        [InlineData("//evil.com", "/page/a", "", null)]
+        [InlineData("", "//evil.com", "", null)]
+        [InlineData("", "/\\evil.com", "", null)]
+        [InlineData("/averyveryverylongprefix", "/page/a", "", null)]
+        public void RedirectTargetsStayOnTheSite(string? pathBase, string path, string? query, string? expected)
+            => Assert.Equal(expected, SlugRoutingMiddleware.LocalTarget(pathBase, path, query));
+
         [Fact]
         public async Task WrongPostPrefixRedirectsPermanently()
         {
