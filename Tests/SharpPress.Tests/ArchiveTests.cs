@@ -278,7 +278,7 @@ namespace SharpPress.Tests
         private static async Task<(HttpContext Context, bool Next)> Route(string path, Post? post = null)
         {
             var (posts, _) = Fake<IPostService>.Create(new() { ["GetPostBySlugAsync"] = _ => Task.FromResult(post) });
-            var context = new DefaultHttpContext();
+            var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider() };
             context.Request.Path = path;
             context.Request.PathBase = "/fa";
             var called = false;

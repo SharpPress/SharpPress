@@ -65,7 +65,7 @@ namespace SharpPress.Middlewares
                                 var target = LocalTarget(context.Request.PathBase.Value, canonical, context.Request.QueryString.Value);
                                 if (target != null)
                                 {
-                                    context.Response.Redirect(target, permanent: true);
+                                    await Results.LocalRedirect(target, permanent: true).ExecuteAsync(context);
                                     return;
                                 }
                             }
