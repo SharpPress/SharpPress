@@ -37,3 +37,4 @@ CONSTRAINTS.md
 SPEC*.md
 tasks/
 .claude/
+spec/
