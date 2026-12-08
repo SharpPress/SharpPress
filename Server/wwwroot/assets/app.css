@@ -1008,6 +1008,17 @@ legend {
     background: var(--surface-alt);
 }
 
+.plugin-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.plugin-icon {
+    width: 40px;
+    height: 40px;
+}
+
 .store-icon-letter {
     display: grid;
     place-items: center;

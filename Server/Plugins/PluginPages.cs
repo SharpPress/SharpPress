@@ -6,10 +6,21 @@ namespace SharpPress.Plugins
     public sealed class PluginPages : IPluginPages
     {
         private readonly IServiceProvider _services;
+        private readonly string _owner;
+        private readonly Action<IDisposable> _track;
 
-        public PluginPages(IServiceProvider services)
+        public PluginPages(IServiceProvider services, string owner = "", Action<IDisposable>? track = null)
         {
             _services = services;
+            _owner = owner;
+            _track = track ?? (_ => { });
+        }
+
+        public IDisposable Share(string key, Func<HttpContext, Task<object?>> provider)
+        {
+            var registration = _services.GetRequiredService<SharedDataRegistry>().Register(_owner, key, provider);
+            _track(registration);
+            return registration;
         }
 
         public async Task<string> RenderAsync(HttpContext http, string title, string bodyHtml, string? bodyClass = null)
@@ -65,6 +76,56 @@ namespace SharpPress.Plugins
             http.Response.ContentType = "text/html; charset=utf-8";
             await http.Response.WriteAsync(html);
             return true;
+        }
+
+        public async Task WritePageAsync(HttpContext http, PluginPage page)
+        {
+            var pages = _services.GetRequiredService<ThemePages>();
+            var view = pages.Create(http, page.Title);
+            view.BodyClass = page.BodyClass ?? string.Empty;
+            view.StatusCode = page.StatusCode;
+            view.Data = page.Data;
+            view.Head = page.Head + view.Head;
+            if (!string.IsNullOrWhiteSpace(page.Description))
+                view.Description = page.Description;
+            if (!string.IsNullOrWhiteSpace(page.Robots))
+                view.Robots = page.Robots;
+            if (!string.IsNullOrWhiteSpace(page.CanonicalPath) && page.CanonicalPath.StartsWith('/') && !page.CanonicalPath.StartsWith("//"))
+                view.CanonicalUrl = view.Absolute(view.PathBase + page.CanonicalPath);
+            if (!string.IsNullOrWhiteSpace(page.Image))
+                view.Image = view.Absolute(page.Image);
+            if (!string.IsNullOrWhiteSpace(page.OgType))
+                view.OgType = page.OgType;
+            if (page.Breadcrumbs.Count > 0)
+                view.Breadcrumbs = new[] { new ThemeLink(view.Site.Name, "/") }.Concat(page.Breadcrumbs.Select(link => new ThemeLink(link.Label, link.Url))).ToList();
+            foreach (var item in page.StructuredData)
+                view.StructuredData.Add(item);
+
+            var template = page.Templates.FirstOrDefault(name => IsValidTemplate(name) && pages.HasTemplate(name, view.ThemeId));
+            string? html = null;
+            if (template != null)
+            {
+                view.Template = template;
+                try
+                {
+                    html = await pages.RenderAsync(view, http.RequestServices);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _services.GetRequiredService<Logger>().LogWarning($"Theme template '{template}' failed, using the plugin page: {ex.Message}");
+                }
+            }
+
+            if (html == null)
+            {
+                view.Template = string.Empty;
+                view.Body = page.Body;
+                html = await pages.RenderAsync(view, http.RequestServices);
+            }
+
+            http.Response.StatusCode = page.StatusCode;
+            http.Response.ContentType = "text/html; charset=utf-8";
+            await http.Response.WriteAsync(html);
         }
 
         public async Task WriteAsync(HttpContext http, string title, string bodyHtml, int statusCode = StatusCodes.Status200OK, string? bodyClass = null)

@@ -14,8 +14,11 @@ Raise the public side of SharpPress to a finished product: a default theme that 
 | shop-reviews-seo | SharpPress_Plugins | schema.org Product data, product sitemap, ratings and moderated reviews | shop-storefront, seo-core |
 | shop-admin-emails | SharpPress_Plugins | Product and order admin, sales report widget, order emails to customer and owner | shop-storefront, shop-accounts |
 | forest-shop | SharpPress_Plugins | Forest versions of every DigiShop page including account and review pages | forest-theme, shop-reviews-seo, shop-accounts |
+| redstore-theme | SharpPress_Plugins | Persian-first red marketplace shopping theme for DigiShop: search-led header, category strip, deals rail, dense product cards, mobile bottom bar, every shop page | shop-storefront, default-theme |
 
-Build order: seo-core → default-theme → forest-theme → shop-storefront → shop-accounts → shop-reviews-seo → shop-admin-emails → forest-shop
+Build order: seo-core → default-theme → forest-theme → shop-storefront → redstore-theme → shop-accounts → shop-reviews-seo → shop-admin-emails → forest-shop
+
+Modules after redstore-theme keep RedStore's templates working for the pages they add or change.
 
 ## Shared assumptions
 

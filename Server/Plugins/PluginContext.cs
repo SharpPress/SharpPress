@@ -64,7 +64,7 @@ namespace SharpPress.Services
             if (translations.RegisterPlugin(pluginName, pluginAssembly, Path.Combine(DataDirectory, "lang")) is { } catalog)
                 _scope.OnDispose(catalog.Dispose);
             Translations = translations.ForPlugin(pluginName);
-            Pages = new PluginPages(serviceProvider);
+            Pages = new PluginPages(serviceProvider, pluginName, registration => _scope.OnDispose(registration.Dispose));
 
             var interop = serviceProvider.GetRequiredService<PluginInterop>();
             Plugins = new PluginDirectory(interop, pluginName, registration => _scope.OnDispose(registration.Dispose));

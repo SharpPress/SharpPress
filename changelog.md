@@ -4,6 +4,13 @@ All notable changes to SharpPress will be documented in this file.
 
 ## [Unreleased]
 
+## [2.9.3] - 2026-12-08
+
+### Added
+- Plugins share data with every page through `context.Pages.Share(key, provider)`, removed when the plugin turns off. Theme templates read it with `await Model.SharedAsync(key)` (or `SharedMapAsync`), loaded once per request; a failing provider gives no data instead of an error page.
+- `context.Pages.WritePageAsync(http, new PluginPage { ... })` shows a plugin page with a list of theme templates to try, extra head tags, and its own description, robots, canonical path, share image, breadcrumbs and schema.org data.
+- The installed plugins page shows each plugin's icon (`icon.svg`, `icon.png` or `icon.webp` beside the plugin's `.dll` in its folder), or its first letter when it has none.
+
 ## [2.8.3] - 2026-12-08
 
 ### Added

@@ -10,6 +10,10 @@ namespace SharpPress.Plugins
 
         bool ThemeHasTemplate(string template);
 
+        Task WritePageAsync(HttpContext http, PluginPage page);
+
+        IDisposable Share(string key, Func<HttpContext, Task<object?>> provider);
+
         Task<bool> WriteTemplateAsync(HttpContext http, string template, string title, IReadOnlyDictionary<string, object?> data, int statusCode = StatusCodes.Status200OK, string? bodyClass = null);
     }
 }

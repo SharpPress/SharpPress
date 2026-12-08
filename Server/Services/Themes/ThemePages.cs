@@ -153,6 +153,9 @@ namespace SharpPress.Services.Themes
                 PathBase = context.Request.PathBase.Value ?? string.Empty,
                 ThemeVersion = Uri.EscapeDataString(_themes.Find(themeId)?.Manifest?.Version ?? version),
                 Stylesheets = Stylesheets(themeId),
+                SharedLoader = key => context.RequestServices?.GetService(typeof(SharpPress.Plugins.SharedDataRegistry)) is SharpPress.Plugins.SharedDataRegistry shared
+                    ? shared.GetAsync(context, key)
+                    : Task.FromResult<object?>(null),
                 IsPreview = preview != null,
                 Alternates = Alternates(siteUrl, path),
                 StructuredDataFilter = items => _filters.Apply<IList<object>>(FilterKeys.StructuredData, items) ?? items,

@@ -54,6 +54,15 @@ else
 
                     <tr>
                         <td>
+                            <div class="plugin-cell">
+                            @if (Model.IconUrl(info.Name, info.FilePath) is { } iconUrl)
+                            {
+                                <img class="store-icon plugin-icon" src="@iconUrl" alt="" width="40" height="40" loading="lazy" decoding="async" />
+                            }
+                            else
+                            {
+                                <span class="store-icon store-icon-letter plugin-icon" aria-hidden="true">@(string.IsNullOrEmpty(info.Name) ? "?" : info.Name[..1].ToUpperInvariant())</span>
+                            }
                             <div>
                                 <p class="cell-title">@info.Name</p>
                                 <p class="field-help" dir="auto">@(string.IsNullOrEmpty(info.Description) ? T["core.admin.plugins.noDescription"] : translations.ForPlugin(info.Name)[info.Description])</p>
@@ -76,6 +85,7 @@ else
                                 {
                                     <p class="field-help">@T.Get("core.admin.plugins.usedBy", new { names = string.Join(", ", info.Dependents) })</p>
                                 }
+                            </div>
                             </div>
                         </td>
                         <td data-label="@T["core.admin.common.version"]" class="cell-muted" dir="ltr">@info.Version</td>

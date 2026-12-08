@@ -36,6 +36,45 @@ namespace SharpPress.Pages
             return Page();
         }
 
+        public static readonly IReadOnlyDictionary<string, string> IconTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["icon.svg"] = "image/svg+xml",
+            ["icon.png"] = "image/png",
+            ["icon.webp"] = "image/webp"
+        };
+
+        public static string? IconFile(string? assemblyPath)
+        {
+            var directory = string.IsNullOrEmpty(assemblyPath) ? null : Path.GetDirectoryName(assemblyPath);
+            if (directory == null || !Directory.Exists(directory))
+                return null;
+
+            var isOwnFolder = !string.Equals(Path.GetFileName(directory), "plugins", StringComparison.OrdinalIgnoreCase);
+            if (!isOwnFolder)
+                return null;
+
+            return IconTypes.Keys.Select(name => Path.Combine(directory, name)).FirstOrDefault(System.IO.File.Exists);
+        }
+
+        public string? IconUrl(string name, string? assemblyPath)
+            => IconFile(assemblyPath) is { } file ? $"/admin/plugins?handler=Icon&name={Uri.EscapeDataString(name)}&v={System.IO.File.GetLastWriteTimeUtc(file).Ticks}" : null;
+
+        public async Task<IActionResult> OnGetIconAsync(string name)
+        {
+            if (await RequireAdminAsync() == null)
+                return Forbid();
+
+            var path = pluginManager.GetLoadedPlugins().TryGetValue(name ?? string.Empty, out var info) ? IconFile(info.FilePath) : null;
+            if (path == null)
+                return NotFound();
+
+            Response.Headers.CacheControl = "private, max-age=86400";
+            Response.Headers.XContentTypeOptions = "nosniff";
+            if (path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+            return PhysicalFile(path, IconTypes[Path.GetFileName(path)]);
+        }
+
         public async Task<IActionResult> OnPostUpload(IFormFile pluginFile)
         {
             var admin = await RequireAdminAsync();

@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 8, Patch = 3 };
+        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 9, Patch = 3 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -167,6 +167,7 @@ namespace SharpPress
             builder.Services.AddSingleton<ThemeRenderer>();
             builder.Services.AddSingleton<ThemePages>();
             builder.Services.AddSingleton<PostQueries>();
+            builder.Services.AddSingleton<SharedDataRegistry>();
             builder.Services.AddSingleton<ThemePreviewStore>();
             builder.Services.AddSingleton<ThemeInstaller>();
             builder.Services.AddSingleton<ThemeStore>();

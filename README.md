@@ -100,7 +100,7 @@ Use `Microsoft.NET.Sdk.Razor` with `<AddRazorSupportForMvc>true</AddRazorSupport
 
 ### Installing and updating
 
-Upload a `.dll`, a `.zip` package (the plugin `.dll` at its top level with any dependencies and files beside it) or a `.pkg` in the admin panel, install it from the plugin store, or copy it to `plugins/` (or `plugins/MyPlugin/MyPlugin.dll` with its dependencies alongside). The server watches the folder, so adding, replacing or deleting a file loads, hot-swaps or unloads the plugin with no restart. Plugin assemblies are loaded from memory, so files are never locked, and a replacement that fails to load is rolled back to the previous version.
+Upload a `.dll`, a `.zip` package (the plugin `.dll` at its top level with any dependencies and files beside it, including an optional `icon.svg`, `icon.png` or `icon.webp` shown in the plugin list) or a `.pkg` in the admin panel, install it from the plugin store, or copy it to `plugins/` (or `plugins/MyPlugin/MyPlugin.dll` with its dependencies alongside). The server watches the folder, so adding, replacing or deleting a file loads, hot-swaps or unloads the plugin with no restart. Plugin assemblies are loaded from memory, so files are never locked, and a replacement that fails to load is rolled back to the previous version.
 
 ### Plugin API
 
@@ -117,7 +117,7 @@ Everything registered through `IPluginContext` is tracked and removed automatica
 | `Plugins` | Share services and messages with other plugins. Declare required or optional dependencies with `[assembly: PluginDependency("Name", MinVersion = "1.0.0")]`. |
 | `Translations` | The plugin's own `lang/<culture>.json` files, embedded in its `.dll`. |
 | `Filters` with `FilterKeys.StructuredData` | Add schema.org objects to the page's search engine data. |
-| `Pages` | Show a page inside the active theme (`WriteAsync`), or let a theme replace it with its own `templates/<name>.cshtml` (`WriteTemplateAsync`, which passes the page's data to the template). |
+| `Pages` | Show a page inside the active theme (`WriteAsync`), or let a theme replace it with its own `templates/<name>.cshtml` (`WriteTemplateAsync`, which passes the page's data to the template). `Share` gives every theme page data such as a cart count, read in templates with `await Model.SharedAsync("key")`. |
 | `PostMeta` | Custom fields shown in the post editor and stored per post. |
 | `Scheduler` | Recurring and daily jobs that remember their last run. |
 | `Database` | Tables for the plugin's own entity types with versioned migrations. |

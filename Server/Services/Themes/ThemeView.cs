@@ -116,6 +116,28 @@ namespace SharpPress.Services.Themes
 
         public string ThemeVersion { get; set; } = string.Empty;
         public IReadOnlyList<string> Stylesheets { get; set; } = Array.Empty<string>();
+        public Func<string, Task<object?>> SharedLoader { get; set; } = _ => Task.FromResult<object?>(null);
+        private readonly Dictionary<string, Task<object?>> _shared = new(StringComparer.OrdinalIgnoreCase);
+
+        public Task<object?> SharedAsync(string key)
+        {
+            lock (_shared)
+            {
+                if (!_shared.TryGetValue(key, out var value))
+                {
+                    value = SharedLoader(key);
+                    _shared[key] = value;
+                }
+
+                return value;
+            }
+        }
+
+        public async Task<IReadOnlyDictionary<string, object?>> SharedMapAsync(string key)
+            => await SharedAsync(key) as IReadOnlyDictionary<string, object?> ?? new Dictionary<string, object?>();
+
+        public static IReadOnlyList<IReadOnlyDictionary<string, object?>> ItemsOf(IReadOnlyDictionary<string, object?> map, string key)
+            => map.TryGetValue(key, out var value) && value is IEnumerable<IReadOnlyDictionary<string, object?>> items ? items.ToList() : Array.Empty<IReadOnlyDictionary<string, object?>>();
         public Func<string, int, IReadOnlyList<ThemePost>> PostsInCategory { get; set; } = (_, _) => Array.Empty<ThemePost>();
 
         public IReadOnlyList<ThemePost> PostsIn(string? slug, int count)
