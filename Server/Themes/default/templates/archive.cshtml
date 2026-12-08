@@ -29,14 +29,7 @@
     }
     else
     {
-        <div class="card-grid">
-            @foreach (var post in Model.Posts)
-            {
-                Model.Item = post;
-                Model.ItemStyle = string.Empty;
-                await IncludeAsync("partials/card.cshtml", Model);
-            }
-        </div>
+        await IncludeAsync("partials/post-list.cshtml", Model);
         await IncludeAsync("partials/pager.cshtml", Model);
     }
 </div>

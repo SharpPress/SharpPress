@@ -64,6 +64,28 @@ namespace SharpPress.Services.Themes
             return request.Host.HasValue ? $"{request.Scheme}://{request.Host.Value}" : ConfigManager.NormalizeUrl(value);
         }
 
+        public IReadOnlyList<string> Stylesheets(string themeId)
+            => _themes.Chain(themeId).Reverse()
+                .Where(theme => theme.Manifest != null)
+                .SelectMany(theme => theme.Manifest!.Styles
+                    .Where(ThemeManifestReader.IsValidStylePath)
+                    .Select(style => $"/theme-assets/{theme.Id}/{style}?v={Uri.EscapeDataString(theme.Manifest.Version)}"))
+                .ToList();
+
+        public static Func<string, int, IReadOnlyList<ThemePost>> CategoryPosts(SharpPress.Services.General.PostIndex index, Func<Post, ThemePost> convert)
+            => (slug, count) => index.Category(slug) is { } category
+                ? index.InCategory(category.Id).Take(count).Select(convert).ToList()
+                : Array.Empty<ThemePost>();
+
+        public async Task AttachPostsAsync(ThemeView view, IServiceProvider? services)
+        {
+            if (services?.GetService(typeof(SharpPress.Services.General.PostQueries)) is not SharpPress.Services.General.PostQueries queries)
+                return;
+
+            var index = await queries.IndexAsync();
+            view.PostsInCategory = CategoryPosts(index, post => ToThemePost(post, index));
+        }
+
         public IReadOnlyList<ThemeAlternate> Alternates(string siteUrl, string path)
         {
             var options = SharpPress.Middlewares.CultureMiddleware.Options(_config);
@@ -130,6 +152,7 @@ namespace SharpPress.Services.Themes
             {
                 PathBase = context.Request.PathBase.Value ?? string.Empty,
                 ThemeVersion = Uri.EscapeDataString(_themes.Find(themeId)?.Manifest?.Version ?? version),
+                Stylesheets = Stylesheets(themeId),
                 IsPreview = preview != null,
                 Alternates = Alternates(siteUrl, path),
                 StructuredDataFilter = items => _filters.Apply<IList<object>>(FilterKeys.StructuredData, items) ?? items,
@@ -204,6 +227,7 @@ namespace SharpPress.Services.Themes
 
         public async Task<string> RenderAsync(ThemeView view, IServiceProvider services)
         {
+            await AttachPostsAsync(view, services);
             view.Regions = await _widgets.RenderAsync(view, services, _logger.Log);
             return await _renderer.RenderPageAsync(view, view.ThemeId);
         }

@@ -1,5 +1,6 @@
 @using SharpPress.Themes
 @model SharpPress.Pages.ThemeFieldView
+@inject SharpPress.Services.ITaxonomyService Taxonomy
 @{
     var setting = Model.Setting;
     var themeT = Model.ThemeT;
@@ -49,9 +50,28 @@
             <label for="@id">@label</label>
             <textarea id="@id" name="@name" rows="3">@value</textarea>
             break;
+        case ThemeSettingTypes.Categories:
+            var chosen = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var categories = await Taxonomy.GetAllCategoriesAsync();
+            <fieldset class="check-list">
+                <legend>@label</legend>
+                <input type="hidden" name="@name" value="" />
+                @if (categories.Count == 0)
+                {
+                    <p class="field-help">@T["core.admin.customize.noCategories"]</p>
+                }
+                @foreach (var category in categories.OrderBy(category => category.SortOrder).ThenBy(category => category.Name))
+                {
+                    <label class="check">
+                        <input type="checkbox" name="@name" value="@category.Slug" checked="@(chosen.Contains(category.Slug, StringComparer.OrdinalIgnoreCase))" />
+                        <span dir="auto">@category.Name</span>
+                    </label>
+                }
+            </fieldset>
+            break;
         case ThemeSettingTypes.Image:
             <label for="@id">@label</label>
-            <input type="url" id="@id" name="@name" value="@value" placeholder="/uploads/logo.png" />
+            <input type="text" inputmode="url" id="@id" name="@name" value="@value" placeholder="/uploads/logo.png" spellcheck="false" autocapitalize="none" dir="ltr" />
             <p class="field-help">@T["core.admin.customize.imageHelp"]</p>
             break;
         default:

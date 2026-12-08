@@ -1,0 +1,8 @@
+<div class="card-grid">
+    @foreach (var post in Model.Posts)
+    {
+        Model.Item = post;
+        Model.ItemStyle = string.Empty;
+        await IncludeAsync("partials/card.cshtml", Model);
+    }
+</div>

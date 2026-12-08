@@ -8,7 +8,7 @@
 <header class="site-header">
     <div class="container site-header-inner">
         <div class="brand">
-            <a class="brand-name" href="/" rel="home" aria-current="@(isHome ? "page" : null)">
+            <a class="brand-name" href="/" rel="home" dir="auto" aria-current="@(isHome ? "page" : null)">
                 @if (!string.IsNullOrEmpty(logo))
                 {
                     <img src="@logo" alt="@Model.Site.Name" class="brand-logo" height="40" />

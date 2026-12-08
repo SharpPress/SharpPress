@@ -12,8 +12,9 @@ namespace SharpPress.Themes
         public const string Toggle = "toggle";
         public const string Select = "select";
         public const string Number = "number";
+        public const string Categories = "categories";
 
-        public static readonly IReadOnlyList<string> All = new[] { Color, Font, Image, Text, Textarea, Toggle, Select, Number };
+        public static readonly IReadOnlyList<string> All = new[] { Color, Font, Image, Text, Textarea, Toggle, Select, Number, Categories };
     }
 
     public class ThemeSettingOption
@@ -98,6 +99,9 @@ namespace SharpPress.Themes
 
         [JsonPropertyName("layouts")]
         public List<string> Layouts { get; set; } = new() { "default" };
+
+        [JsonPropertyName("styles")]
+        public List<string> Styles { get; set; } = new();
 
         [JsonPropertyName("settings")]
         public List<ThemeSetting> Settings { get; set; } = new();

@@ -1,0 +1,4 @@
+@if (!string.IsNullOrWhiteSpace(Model.Setting("announcement")))
+{
+    <div class="announcement" role="note"><div class="container">@Model.Setting("announcement")</div></div>
+}

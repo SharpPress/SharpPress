@@ -4,7 +4,8 @@
     @{ await IncludeAsync("partials/head.cshtml", Model); }
 </head>
 @{ var showSidebar = Model.IsOn("showSidebar") || Model.HasRegion("sidebar"); }
-<body class="theme-default layout-default header-@Model.Setting("headerStyle", "bar") @Model.BodyClass">
+<body class="theme-default theme-@Model.ThemeId layout-default header-@Model.Setting("headerStyle", "bar") @Model.BodyClass">
+    @{ await IncludeAsync("partials/announcement.cshtml", Model); }
     @{ await IncludeAsync("partials/header.cshtml", Model); }
 
     <div class="container site-body @(showSidebar ? "has-sidebar" : null)">

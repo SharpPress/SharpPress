@@ -87,6 +87,12 @@ namespace SharpPress.Services.Themes
             if (manifest.Icon != null && !IsValidIconPath(manifest.Icon))
                 errors.Add("icon must be a .png, .jpg, .webp or .svg file inside the assets folder, for example assets/icon.png.");
 
+            foreach (var style in manifest.Styles)
+            {
+                if (!IsValidStylePath(style))
+                    errors.Add($"style '{style}' must be a .css file inside the assets folder, for example assets/extra.css.");
+            }
+
             if (manifest.Layouts.Count == 0)
                 errors.Add("at least one layout is required.");
 
@@ -142,6 +148,13 @@ namespace SharpPress.Services.Themes
                && !path.Contains("..")
                && !path.Contains('\\')
                && IconExtensions.Contains(Path.GetExtension(path).ToLowerInvariant());
+
+        public static bool IsValidStylePath(string? path)
+            => path != null
+               && path.StartsWith("assets/", StringComparison.Ordinal)
+               && !path.Contains("..")
+               && !path.Contains('\\')
+               && path.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
 
         public static bool IsValidColor(string? value) => value != null && ColorPattern.IsMatch(value);
     }

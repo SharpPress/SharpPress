@@ -467,6 +467,7 @@
           "mono": "Monospace"
         },
         "imageHelp": "Paste the address of an image from the media library.",
+        "noCategories": "There are no categories yet. Add some under Categories.",
         "noSettings": "This theme has no settings.",
         "resetButton": "Reset",
         "confirmReset": "Reset every setting of this theme to its default?",

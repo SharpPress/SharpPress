@@ -115,6 +115,14 @@ namespace SharpPress.Services.Themes
         public ThemePost? Post { get; set; }
 
         public string ThemeVersion { get; set; } = string.Empty;
+        public IReadOnlyList<string> Stylesheets { get; set; } = Array.Empty<string>();
+        public Func<string, int, IReadOnlyList<ThemePost>> PostsInCategory { get; set; } = (_, _) => Array.Empty<ThemePost>();
+
+        public IReadOnlyList<ThemePost> PostsIn(string? slug, int count)
+            => string.IsNullOrWhiteSpace(slug) || count <= 0 ? Array.Empty<ThemePost>() : PostsInCategory(slug.Trim(), count);
+
+        public IReadOnlyList<string> List(string key)
+            => Setting(key).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         public ThemePost? Item { get; set; }
         public string ItemStyle { get; set; } = string.Empty;
         public IReadOnlyList<ThemePost> Related { get; set; } = Array.Empty<ThemePost>();

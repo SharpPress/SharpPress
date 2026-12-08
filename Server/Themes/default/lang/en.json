@@ -18,6 +18,7 @@
       "logo": "Logo",
       "icon": "Site icon",
       "tagline": "Tagline",
+      "announcement": "Announcement above the header",
       "footerText": "Footer text",
       "headerStyle": "Header style",
       "headerBar": "Bar",

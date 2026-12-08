@@ -1,7 +1,7 @@
 {
   "id": "default",
   "name": "theme.default.name",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "SharpPress",
   "description": "theme.default.description",
   "icon": "assets/icon.svg",
@@ -17,6 +17,7 @@
     { "key": "logo", "type": "image", "label": "theme.settings.logo", "group": "theme.settings.branding" },
     { "key": "icon", "type": "image", "label": "theme.settings.icon", "group": "theme.settings.branding" },
     { "key": "tagline", "type": "text", "label": "theme.settings.tagline", "group": "theme.settings.branding" },
+    { "key": "announcement", "type": "text", "label": "theme.settings.announcement", "group": "theme.settings.branding" },
     { "key": "footerText", "type": "textarea", "label": "theme.settings.footerText", "group": "theme.settings.branding" },
     { "key": "headerStyle", "type": "select", "label": "theme.settings.headerStyle", "group": "theme.settings.layout", "default": "bar", "options": [ { "value": "bar", "label": "theme.settings.headerBar" }, { "value": "centered", "label": "theme.settings.headerCentered" } ] },
     { "key": "width", "type": "number", "label": "theme.settings.width", "group": "theme.settings.layout", "default": "1120", "min": 720, "max": 1440, "unit": "px", "cssVar": "--site-width" },

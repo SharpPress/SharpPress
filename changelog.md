@@ -4,6 +4,18 @@ All notable changes to SharpPress will be documented in this file.
 
 ## [Unreleased]
 
+## [2.8.3] - 2026-12-08
+
+### Added
+- Themes list extra stylesheets with `"styles"` in `theme.json`. The default theme loads them on every layout, parent themes first, so child themes no longer copy the head.
+- A `categories` theme setting: the customizer shows a checklist of the site's categories.
+- `Model.PostsIn(category, count)` gives theme templates the latest posts of a category.
+- A `--font-heading` token in the default theme so child themes can set a heading font.
+- Default theme 2.1.0: an optional announcement strip above the header, a `theme-<id>` class on the page, and shared `post-feed` and `post-list` partials that child themes can replace.
+
+### Fixed
+- Image settings in the customizer accept addresses on the site, such as `/uploads/logo.png`. Before, the browser refused to save them.
+
 ## [2.7.3] - 2026-12-08
 
 ### Added

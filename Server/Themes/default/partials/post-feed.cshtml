@@ -1,0 +1,35 @@
+@{
+    var firstPage = Model.Pager == null || Model.Pager.Page == 1;
+    var posts = Model.Posts;
+    var featured = firstPage && posts.Count > 0 ? posts[0] : null;
+}
+@if (posts.Count == 0)
+{
+    <div class="empty-state">
+        <p>@Model.T("theme.home.empty")</p>
+        @if (Model.User.IsAdmin)
+        {
+            <p><a class="button" href="/admin/posts/0/edit">@Model.T("theme.home.write")</a></p>
+        }
+    </div>
+}
+else
+{
+    <section class="post-feed" aria-label="@Model.T("theme.home.latest")">
+        @if (featured != null)
+        {
+            Model.Item = featured;
+            Model.ItemStyle = "featured";
+            await IncludeAsync("partials/card.cshtml", Model);
+        }
+        <div class="card-grid">
+            @foreach (var post in featured == null ? posts : posts.Skip(1))
+            {
+                Model.Item = post;
+                Model.ItemStyle = string.Empty;
+                await IncludeAsync("partials/card.cshtml", Model);
+            }
+        </div>
+    </section>
+    await IncludeAsync("partials/pager.cshtml", Model);
+}

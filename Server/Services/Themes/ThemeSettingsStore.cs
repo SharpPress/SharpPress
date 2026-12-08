@@ -148,9 +148,27 @@ namespace SharpPress.Services.Themes
                     return value.Length == 0 || IsSafeUrl(value) ? value : null;
                 case ThemeSettingTypes.Textarea:
                     return value.Length <= 4000 ? value : null;
+                case ThemeSettingTypes.Categories:
+                    return NormalizeSlugs(value);
                 default:
                     return value.Length <= 500 ? value : null;
             }
+        }
+
+        public const int MaxCategories = 12;
+
+        private static readonly System.Text.RegularExpressions.Regex SlugPattern = new(@"^[\p{L}\p{N}_-]{1,128}$");
+
+        public static string? NormalizeSlugs(string value)
+        {
+            var slugs = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(slug => slug.ToLowerInvariant())
+                .Distinct()
+                .ToList();
+            if (slugs.Count > MaxCategories || slugs.Any(slug => !SlugPattern.IsMatch(slug)))
+                return null;
+
+            return string.Join(",", slugs);
         }
 
         public static bool IsSafeUrl(string value)
