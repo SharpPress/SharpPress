@@ -245,9 +245,7 @@ namespace SharpPress
             await moduleManager.RunAfterBuildAsync(app);
 
             app.UseForwardedHeaders();
-            app.UseStaticFiles();
-            app.UseMiddleware<ThemeAssetMiddleware>();
-            app.UseMiddleware<CultureMiddleware>();
+            app.UseLanguageAndFiles(new StaticFileOptions());
             app.UseMiddleware<SetupRedirectMiddleware>();
             app.UseMiddleware<UserControlMiddleware>();
             app.UsePluginRoutes();
