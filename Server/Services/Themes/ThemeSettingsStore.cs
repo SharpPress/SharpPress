@@ -9,6 +9,7 @@ namespace SharpPress.Services.Themes
     {
         public static readonly IReadOnlyDictionary<string, string> FontStacks = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["theme"] = "var(--theme-font)",
             ["system"] = "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
             ["sans"] = "\"Helvetica Neue\", Arial, \"Liberation Sans\", sans-serif",
             ["serif"] = "Georgia, \"Times New Roman\", Times, serif",

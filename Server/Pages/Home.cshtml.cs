@@ -1,38 +1,50 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using SharpPress.Models;
-using SharpPress.Services;
+using SharpPress.Services.General;
 using SharpPress.Services.Themes;
 
 namespace SharpPress.Pages
 {
     public class HomeModel : PageModel
     {
-        private readonly IPostService _postService;
+        public const int DefaultPerPage = 10;
+
+        private readonly PostQueries _queries;
         private readonly ThemePages _themePages;
 
-        public HomeModel(IPostService postService, ThemePages themePages)
+        public HomeModel(PostQueries queries, ThemePages themePages)
         {
-            _postService = postService;
+            _queries = queries;
             _themePages = themePages;
         }
 
         public string Html { get; private set; } = string.Empty;
 
-        public async Task OnGetAsync()
-        {
-            var posts = (await _postService.GetPublishedPostsAsync())
-                .Where(p => p.Type != PostType.Page)
-                .OrderByDescending(p => p.PublishedAt)
-                .Take(20)
-                .ToList();
+        public static int PerPage(ThemeView view)
+            => int.TryParse(view.Setting("postsPerPage"), NumberStyles.None, CultureInfo.InvariantCulture, out var count) && count > 0 ? Math.Min(count, 50) : DefaultPerPage;
 
+        public async Task<IActionResult> OnGetAsync()
+        {
+            var index = await _queries.IndexAsync();
             var view = _themePages.Create(HttpContext, string.Empty);
+            var perPage = PerPage(view);
+            var requested = ThemePager.Parse(Request.Query["page"]);
+
+            if (ThemePager.IsOutOfRange(requested, perPage, index.Listed.Count))
+            {
+                Html = await _themePages.RenderNotFoundAsync(HttpContext);
+                return Page();
+            }
+
+            view.Pager = new ThemePager(requested, perPage, index.Listed.Count, "/");
             view.Title = view.Site.Name;
             view.Description = view.Site.Description;
             view.Template = "home";
             view.BodyClass = "page-home";
-            view.Posts = posts.Select(post => _themePages.ToThemePost(post, false)).ToList();
+            view.Posts = index.Listed.Skip(view.Pager.Skip).Take(perPage).Select(post => _themePages.ToThemePost(post, index)).ToList();
             Html = await _themePages.RenderAsync(view, HttpContext.RequestServices);
+            return Page();
         }
     }
 }

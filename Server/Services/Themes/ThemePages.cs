@@ -55,6 +55,31 @@ namespace SharpPress.Services.Themes
             }).ToList();
         }
 
+        public static string SiteUrl(string? configured, HttpRequest request)
+        {
+            var value = (configured ?? string.Empty).Trim();
+            if (value.Length > 0 && !string.Equals(value, "example.com", StringComparison.OrdinalIgnoreCase))
+                return ConfigManager.NormalizeUrl(value);
+
+            return request.Host.HasValue ? $"{request.Scheme}://{request.Host.Value}" : ConfigManager.NormalizeUrl(value);
+        }
+
+        public IReadOnlyList<ThemeAlternate> Alternates(string siteUrl, string path)
+        {
+            var options = SharpPress.Middlewares.CultureMiddleware.Options(_config);
+            if (options.Enabled.Count < 2)
+                return Array.Empty<ThemeAlternate>();
+
+            var root = siteUrl.TrimEnd('/');
+            string Url(string code) => string.Equals(code, options.Default, StringComparison.OrdinalIgnoreCase)
+                ? root + path
+                : root + "/" + code + (path == "/" ? "/" : path);
+
+            return options.Enabled.Select(code => new ThemeAlternate(code, Url(code)))
+                .Append(new ThemeAlternate("x-default", Url(options.Default)))
+                .ToList();
+        }
+
         public ThemePages(ThemeManager themes, ThemeSettingsStore settings, ThemeRenderer renderer, IFilterPipeline filters, ServerConfig config, ThemePreviewStore previews, MenuStore menus, WidgetStore widgets, Logger logger, SharpPress.Services.Localization.TranslationRegistry translations)
         {
             _translations = translations;
@@ -98,9 +123,16 @@ namespace SharpPress.Services.Themes
             var version = $"{AppVersion.Version.Major}.{AppVersion.Version.Minor}.{AppVersion.Version.Patch}";
             var culture = System.Globalization.CultureInfo.CurrentUICulture;
             var lang = string.IsNullOrEmpty(culture.Name) ? SharpPress.Services.Localization.TranslationRegistry.DefaultCulture : culture.Name;
+            var settings = _settings.EffectiveValues(themeId, overrides);
+            var siteUrl = SiteUrl(_config.PanelDomain, context.Request);
 
             return new ThemeView
             {
+                PathBase = context.Request.PathBase.Value ?? string.Empty,
+                ThemeVersion = Uri.EscapeDataString(_themes.Find(themeId)?.Manifest?.Version ?? version),
+                IsPreview = preview != null,
+                Alternates = Alternates(siteUrl, path),
+                StructuredDataFilter = items => _filters.Apply<IList<object>>(FilterKeys.StructuredData, items) ?? items,
                 ThemeId = themeId,
                 Translator = TranslatorFor(themeId),
                 PluginVersion = _themes.PluginVersion,
@@ -110,7 +142,10 @@ namespace SharpPress.Services.Themes
                 Site = new ThemeSite
                 {
                     Name = string.IsNullOrWhiteSpace(general?.SiteName) ? "SharpPress" : general.SiteName,
-                    Description = general?.SiteDescription ?? string.Empty
+                    Description = general?.SiteDescription ?? string.Empty,
+                    Url = siteUrl,
+                    Logo = settings.TryGetValue("logo", out var logo) ? logo : string.Empty,
+                    Locale = SharpPress.Middlewares.CultureMiddleware.Options(_config).Default
                 },
                 User = new ThemeUser
                 {
@@ -120,7 +155,7 @@ namespace SharpPress.Services.Themes
                 },
                 Title = title,
                 Path = path,
-                Settings = _settings.EffectiveValues(themeId, overrides),
+                Settings = settings,
                 Menus = _menus.ForView(themeId, path),
                 CssVariables = _settings.CssVariables(themeId, overrides),
                 CoreStylesheet = $"/assets/app.css?v={version}",
@@ -130,9 +165,30 @@ namespace SharpPress.Services.Themes
             };
         }
 
-        public ThemePost ToThemePost(Post post, bool withContent)
+        public static IReadOnlyList<ThemeLink> PostBreadcrumbs(string home, ThemePost post)
+        {
+            var crumbs = new List<ThemeLink> { new(home, "/") };
+            if (post.Categories.Count > 0)
+                crumbs.Add(post.Categories[0]);
+            crumbs.Add(new ThemeLink(post.Title, post.Url));
+            return crumbs;
+        }
+
+        public static string AuthorLink(string? username) => string.IsNullOrEmpty(username) ? string.Empty : "/author/" + Uri.EscapeDataString(username);
+
+        public static string CategoryLink(string? slug) => "/category/" + Uri.EscapeDataString(slug ?? string.Empty);
+
+        public static string TagLink(string? slug) => "/tag/" + Uri.EscapeDataString(slug ?? string.Empty);
+
+        public ThemePost ToThemePost(Post post, bool withContent, IEnumerable<Category>? categories = null, IEnumerable<Tag>? tags = null)
             => new()
             {
+                Id = post.Id,
+                UpdatedAt = post.UpdatedAt,
+                AuthorUrl = AuthorLink(post.AuthorUsername),
+                ReadingMinutes = ThemePost.MinutesToRead(post.Content),
+                Categories = (categories ?? Enumerable.Empty<Category>()).Select(category => new ThemeLink(category.Name, CategoryLink(category.Slug))).ToList(),
+                Tags = (tags ?? Enumerable.Empty<Tag>()).Select(tag => new ThemeLink(tag.Name, TagLink(tag.Slug))).ToList(),
                 Title = _filters.Apply(FilterKeys.PostTitle, post.Title) ?? string.Empty,
                 Url = HomeRoute.LinkFor(post),
                 Excerpt = _filters.Apply(FilterKeys.PostExcerpt, post.Excerpt ?? string.Empty) ?? string.Empty,
@@ -159,13 +215,30 @@ namespace SharpPress.Services.Themes
             await context.Response.WriteAsync(html);
         }
 
-        public async Task WriteNotFoundAsync(HttpContext context)
+        public async Task<ThemeView> NotFoundViewAsync(HttpContext context)
         {
             var view = Create(context, string.Empty);
             view.Title = view.T("theme.notFound.title");
             view.Template = "404";
             view.StatusCode = 404;
-            await WriteAsync(context, view);
+            view.BodyClass = "page-404";
+            if (context.RequestServices?.GetService(typeof(SharpPress.Services.General.PostQueries)) is SharpPress.Services.General.PostQueries queries)
+            {
+                var index = await queries.IndexAsync();
+                view.Posts = index.Listed.Take(3).Select(post => ToThemePost(post, index)).ToList();
+            }
+
+            context.Response.StatusCode = 404;
+            return view;
         }
+
+        public async Task<string> RenderNotFoundAsync(HttpContext context)
+            => await RenderAsync(await NotFoundViewAsync(context), context.RequestServices);
+
+        public async Task WriteNotFoundAsync(HttpContext context)
+            => await WriteAsync(context, await NotFoundViewAsync(context));
+
+        public ThemePost ToThemePost(Post post, SharpPress.Services.General.PostIndex index, bool withContent = false)
+            => ToThemePost(post, withContent, index.CategoriesOf(post.Id), index.TagsOf(post.Id));
     }
 }

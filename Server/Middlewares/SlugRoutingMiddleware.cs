@@ -16,8 +16,13 @@ namespace SharpPress.Middlewares
         }
 
         public const string OriginalPathKey = "OriginalPath";
+        public const string ArchiveKindKey = "ArchiveKind";
+        public const string ArchiveSlugKey = "ArchiveSlug";
+        public const string ArchivePath = "/Archive";
 
-        public async Task InvokeAsync(HttpContext context, IPostService postService, ITaxonomyService taxonomyService, PluginEndpointDataSource pluginEndpoints)
+        private static readonly HashSet<string> ArchiveKinds = new(StringComparer.Ordinal) { "category", "tag", "author" };
+
+        public async Task InvokeAsync(HttpContext context, IPostService postService, PluginEndpointDataSource pluginEndpoints)
         {
             var path = context.Request.Path.Value;
             context.Items[OriginalPathKey] = path ?? "/";
@@ -38,39 +43,40 @@ namespace SharpPress.Middlewares
                     var prefix = segments[0].ToLowerInvariant();
                     var slug = segments[1];
 
-                    if (prefix == "blog" || prefix == "article" || prefix == "page")
+                    if (segments.Length == 2 && (prefix == "blog" || prefix == "article" || prefix == "page"))
                     {
                         var post = await postService.GetPostBySlugAsync(slug);
                         if (post != null && post.Status == PostStatus.Published)
                         {
+                            var canonical = HomeRoute.LinkFor(post);
+                            if (!canonical.StartsWith("/" + prefix + "/", StringComparison.Ordinal))
+                            {
+                                context.Response.Redirect(context.Request.PathBase + canonical + context.Request.QueryString, permanent: true);
+                                return;
+                            }
+
                             context.Items["ResolvedPost"] = post;
                             context.Request.Path = "/PostView";
                             await _next(context);
                             return;
                         }
                     }
-                    else if (prefix == "category")
+                    else if (segments.Length == 2 && ArchiveKinds.Contains(prefix) && slug.Length > 0)
                     {
-                        var category = await taxonomyService.GetCategoryBySlugAsync(slug);
-                        if (category != null)
-                        {
-                            context.Items["ResolvedCategory"] = category;
-                            context.Request.Path = "/CategoryView";
-                            await _next(context);
-                            return;
-                        }
+                        context.Items[ArchiveKindKey] = prefix;
+                        context.Items[ArchiveSlugKey] = slug;
+                        context.Request.Path = ArchivePath;
+                        await _next(context);
+                        return;
                     }
-                    else if (prefix == "tag")
-                    {
-                        var tag = await taxonomyService.GetTagBySlugAsync(slug);
-                        if (tag != null)
-                        {
-                            context.Items["ResolvedTag"] = tag;
-                            context.Request.Path = "/TagView";
-                            await _next(context);
-                            return;
-                        }
-                    }
+                }
+                else if (segments.Length == 1 && string.Equals(segments[0], "search", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Items[ArchiveKindKey] = "search";
+                    context.Items[ArchiveSlugKey] = string.Empty;
+                    context.Request.Path = ArchivePath;
+                    await _next(context);
+                    return;
                 }
             }
 

@@ -1,0 +1,31 @@
+@{ var pager = Model.Pager; }
+@if (pager != null && pager.HasPages)
+{
+    <nav class="pager" aria-label="@Model.T("theme.pager.label")">
+        @if (pager.PrevUrl != null)
+        {
+            <a class="pager-step" href="@pager.PrevUrl" rel="prev">@Model.T("theme.pager.previous")</a>
+        }
+        <ul class="pager-pages">
+            @foreach (var link in pager.Links)
+            {
+                if (link.IsGap)
+                {
+                    <li class="pager-gap" aria-hidden="true">&hellip;</li>
+                }
+                else if (link.IsCurrent)
+                {
+                    <li><span class="pager-current" aria-current="page"><span class="visually-hidden">@Model.T("theme.pager.page") </span>@SharpPress.Localization.CultureFormat.Number(link.Number, System.Globalization.CultureInfo.CurrentUICulture)</span></li>
+                }
+                else
+                {
+                    <li><a href="@link.Url"><span class="visually-hidden">@Model.T("theme.pager.page") </span>@SharpPress.Localization.CultureFormat.Number(link.Number, System.Globalization.CultureInfo.CurrentUICulture)</a></li>
+                }
+            }
+        </ul>
+        @if (pager.NextUrl != null)
+        {
+            <a class="pager-step" href="@pager.NextUrl" rel="next">@Model.T("theme.pager.next")</a>
+        }
+    </nav>
+}

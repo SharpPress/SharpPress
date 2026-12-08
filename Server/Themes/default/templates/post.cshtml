@@ -1,35 +1,107 @@
-@{ var post = Model.Post; }
+@{
+    var post = Model.Post;
+    var shareUrl = Uri.EscapeDataString(Model.CanonicalUrl);
+    var shareTitle = post == null ? string.Empty : Uri.EscapeDataString(post.Title);
+}
 @if (post != null)
 {
-    <article class="article">
-        <header>
-            <h1>@post.Title</h1>
-            <p class="field-help">
+    <article class="entry">
+        <header class="entry-header">
+            @{ await IncludeAsync("partials/breadcrumbs.cshtml", Model); }
+            @if (post.Categories.Count > 0)
+            {
+                <a class="entry-category" href="@post.Categories[0].Url">@post.Categories[0].Label</a>
+            }
+            <h1 class="entry-title" dir="auto">@post.Title</h1>
+            @if (!string.IsNullOrEmpty(post.Excerpt))
+            {
+                <p class="entry-lead" dir="auto">@post.Excerpt</p>
+            }
+            <p class="meta entry-meta">
+                @if (!string.IsNullOrEmpty(post.Author))
+                {
+                    <span>@Model.T("theme.post.author") <a href="@post.AuthorUrl" rel="author">@post.Author</a></span>
+                }
                 @if (post.PublishedAt.HasValue)
                 {
                     <time datetime="@post.PublishedIso">@post.PublishedText</time>
                 }
-                @if (!string.IsNullOrEmpty(post.Author))
+                @if (post.WasUpdated)
                 {
-                    <span> @Model.T("theme.post.by", new { author = post.Author })</span>
+                    <span>@Model.T("theme.post.updated") <time datetime="@post.UpdatedIso">@post.UpdatedText</time></span>
+                }
+                @if (Model.Setting("showReadingTime", "true") == "true")
+                {
+                    <span>@Model.Plural("theme.post.minutes", post.ReadingMinutes, new { count = post.ReadingMinutes })</span>
                 }
             </p>
-            @if (!string.IsNullOrEmpty(post.Excerpt))
-            {
-                <p>@post.Excerpt</p>
-            }
-            @if (!string.IsNullOrEmpty(post.Image))
-            {
-                <img src="@post.Image" alt="@post.Title" class="article-image" />
-            }
         </header>
 
-        <div class="article-body">
+        @if (!string.IsNullOrEmpty(post.Image))
+        {
+            <figure class="entry-image">
+                <img src="@post.Image" alt="@post.Title" width="1200" height="675" fetchpriority="high" decoding="async" />
+            </figure>
+        }
+
+        <div class="entry-content prose" dir="auto">
             @Raw(post.Content)
         </div>
 
-        <footer class="article-footer">
-            <a href="/">@Model.T("theme.post.back")</a>
+        <footer class="entry-footer">
+            @if (post.Tags.Count > 0)
+            {
+                <ul class="tag-list" aria-label="@Model.T("theme.post.tags")">
+                    @foreach (var tag in post.Tags)
+                    {
+                        <li><a href="@tag.Url" rel="tag">@tag.Label</a></li>
+                    }
+                </ul>
+            }
+            <div class="share">
+                <span class="share-label">@Model.T("theme.share.label")</span>
+                <a href="https://twitter.com/intent/tweet?url=@shareUrl&amp;text=@shareTitle" rel="noopener" target="_blank">X</a>
+                <a href="https://www.facebook.com/sharer/sharer.php?u=@shareUrl" rel="noopener" target="_blank">Facebook</a>
+                <a href="https://www.linkedin.com/sharing/share-offsite/?url=@shareUrl" rel="noopener" target="_blank">LinkedIn</a>
+                <a href="https://t.me/share/url?url=@shareUrl&amp;text=@shareTitle" rel="noopener" target="_blank">Telegram</a>
+                <a href="mailto:?subject=@shareTitle&amp;body=@shareUrl">@Model.T("theme.share.email")</a>
+                <button type="button" class="link-button" data-share-copy="@Model.CanonicalUrl" data-copied="@Model.T("theme.share.copied")" hidden><span data-label>@Model.T("theme.share.copy")</span></button>
+            </div>
         </footer>
     </article>
+
+    @if (Model.PreviousPost != null || Model.NextPost != null)
+    {
+        <nav class="post-nav" aria-label="@Model.T("theme.post.more")">
+            @if (Model.PreviousPost != null)
+            {
+                <a class="post-nav-link post-nav-prev" href="@Model.PreviousPost.Url" rel="prev">
+                    <span class="post-nav-label">@Model.T("theme.post.previous")</span>
+                    <span class="post-nav-title">@Model.PreviousPost.Title</span>
+                </a>
+            }
+            @if (Model.NextPost != null)
+            {
+                <a class="post-nav-link post-nav-next" href="@Model.NextPost.Url" rel="next">
+                    <span class="post-nav-label">@Model.T("theme.post.next")</span>
+                    <span class="post-nav-title">@Model.NextPost.Title</span>
+                </a>
+            }
+        </nav>
+    }
+
+    @if (Model.Related.Count > 0 && Model.Setting("showRelated", "true") == "true")
+    {
+        <section class="related" aria-labelledby="related-title">
+            <h2 id="related-title" class="section-title">@Model.T("theme.post.related")</h2>
+            <div class="card-grid">
+                @foreach (var related in Model.Related)
+                {
+                    Model.Item = related;
+                    Model.ItemStyle = "compact";
+                    await IncludeAsync("partials/card.cshtml", Model);
+                }
+            </div>
+        </section>
+    }
 }

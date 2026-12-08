@@ -1,51 +1,89 @@
-<header class="site-bar">
-    <a href="/" class="brand">
-        @if (!string.IsNullOrEmpty(Model.Setting("logo")))
-        {
-            <img src="@Model.Setting("logo")" alt="@Model.Site.Name" class="site-logo" />
-        }
-        else
-        {
-            @Model.Site.Name
-        }
-    </a>
-    @if (!string.IsNullOrEmpty(Model.Setting("tagline")))
-    {
-        <span class="site-tagline">@Model.Setting("tagline")</span>
-    }
-    @if (Model.Menu("primary").Count > 0)
-    {
-        <nav class="site-nav" aria-label="@Model.T("theme.nav.main")">
-            <ul>
-                @foreach (var item in Model.Menu("primary"))
+@{
+    var primary = Model.Menu("primary");
+    var logo = Model.Setting("logo");
+    var tagline = Model.Setting("tagline");
+    var isHome = Model.Template == "home" && (Model.Pager == null || Model.Pager.Page == 1);
+}
+<a class="skip-link" href="#content">@Model.T("theme.nav.skip")</a>
+<header class="site-header">
+    <div class="container site-header-inner">
+        <div class="brand">
+            <a class="brand-name" href="/" rel="home" aria-current="@(isHome ? "page" : null)">
+                @if (!string.IsNullOrEmpty(logo))
                 {
-                    <li>
-                        <a href="@item.Url" aria-current="@(item.IsCurrent ? "page" : null)">@item.Label</a>
-                        @if (item.Children.Count > 0)
-                        {
-                            <ul>
-                                @foreach (var child in item.Children)
-                                {
-                                    <li><a href="@child.Url" aria-current="@(child.IsCurrent ? "page" : null)">@child.Label</a></li>
-                                }
-                            </ul>
-                        }
-                    </li>
+                    <img src="@logo" alt="@Model.Site.Name" class="brand-logo" height="40" />
                 }
-            </ul>
-        </nav>
-    }
-    @if (Model.Languages.Count > 1)
-    {
-        <nav class="site-languages" aria-label="@Model.T("theme.nav.languages")">
-            @foreach (var language in Model.Languages)
+                else
+                {
+                    <span>@Model.Site.Name</span>
+                }
+            </a>
+            @if (!string.IsNullOrEmpty(tagline))
             {
-                <a href="@language.Url" lang="@language.Code" hreflang="@language.Code" aria-current="@(language.IsCurrent ? "true" : null)">@language.Name</a>
+                <p class="brand-tagline">@tagline</p>
             }
-        </nav>
-    }
-    @if (Model.IsOn("showThemeToggle"))
-    {
-        <button type="button" class="btn" data-theme-toggle>@Model.T("theme.toggle")</button>
-    }
+        </div>
+
+        <div class="header-actions">
+            <a class="icon-button" href="/search" aria-label="@Model.T("theme.search.title")">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            </a>
+            @if (Model.IsOn("showThemeToggle"))
+            {
+                <button type="button" class="icon-button" data-theme-toggle aria-label="@Model.T("theme.toggle")" title="@Model.T("theme.toggle")">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+                </button>
+            }
+            @if (primary.Count > 0 || Model.Languages.Count > 1)
+            {
+                <a class="icon-button menu-button" href="#site-menu" data-menu-button aria-controls="site-menu" aria-expanded="false" aria-label="@Model.T("theme.nav.open")">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                </a>
+            }
+        </div>
+
+        @if (primary.Count > 0 || Model.Languages.Count > 1)
+        {
+            <div class="site-menu" id="site-menu">
+                <a class="icon-button menu-close" href="#" data-menu-close aria-label="@Model.T("theme.nav.close")">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                </a>
+                @if (primary.Count > 0)
+                {
+                    <nav class="site-nav" aria-label="@Model.T("theme.nav.main")">
+                        <ul>
+                            @foreach (var item in primary)
+                            {
+                                <li class="@(item.Children.Count > 0 ? "has-children" : null)">
+                                    <a href="@item.Url" aria-current="@(item.IsCurrent ? "page" : null)">@item.Label</a>
+                                    @if (item.Children.Count > 0)
+                                    {
+                                        <ul class="sub-menu">
+                                            @foreach (var child in item.Children)
+                                            {
+                                                <li><a href="@child.Url" aria-current="@(child.IsCurrent ? "page" : null)">@child.Label</a></li>
+                                            }
+                                        </ul>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+                @if (Model.Languages.Count > 1)
+                {
+                    <nav class="language-switch" aria-label="@Model.T("theme.nav.languages")">
+                        @foreach (var language in Model.Languages)
+                        {
+                            <a href="@language.Url" lang="@language.Code" hreflang="@language.Code" aria-current="@(language.IsCurrent ? "true" : null)">@language.Name</a>
+                        }
+                    </nav>
+                }
+            </div>
+        }
+    </div>
 </header>
+@if (Model.HasRegion("header"))
+{
+    <div class="header-widgets"><div class="container">@Raw(Model.Region("header"))</div></div>
+}

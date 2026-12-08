@@ -1,0 +1,39 @@
+@{
+    var archive = Model.Archive;
+    var query = archive?.Query ?? string.Empty;
+}
+<div class="archive archive-search">
+    <header class="archive-header">
+        <h1 class="archive-title">@Model.Title</h1>
+        @{ await IncludeAsync("partials/searchform.cshtml", Model); }
+        @if (query.Length > 0)
+        {
+            <p class="meta" role="status">@Model.Plural("theme.search.count", archive!.Total, new { count = archive.Total })</p>
+        }
+    </header>
+
+    @if (query.Length == 0)
+    {
+        <div class="empty-state">
+            <p>@Model.T("theme.search.prompt")</p>
+        </div>
+    }
+    else if (Model.Posts.Count == 0)
+    {
+        <div class="empty-state">
+            <p>@Model.T("theme.search.none")</p>
+        </div>
+    }
+    else
+    {
+        <div class="card-grid">
+            @foreach (var post in Model.Posts)
+            {
+                Model.Item = post;
+                Model.ItemStyle = string.Empty;
+                await IncludeAsync("partials/card.cshtml", Model);
+            }
+        </div>
+        await IncludeAsync("partials/pager.cshtml", Model);
+    }
+</div>

@@ -1,24 +1,109 @@
 {
   "theme": {
+    "default": {
+      "name": "SharpPress Default",
+      "description": "A clean, readable theme for blogs, small businesses and portfolios, with good search engine support on phones and desktops."
+    },
+    "settings": {
+      "colors": "Colors",
+      "typography": "Typography",
+      "branding": "Branding",
+      "layout": "Layout",
+      "posts": "Posts",
+      "accent": "Accent color",
+      "background": "Background color",
+      "text": "Text color",
+      "font": "Font",
+      "fontSize": "Base font size",
+      "logo": "Logo",
+      "icon": "Site icon",
+      "tagline": "Tagline",
+      "footerText": "Footer text",
+      "headerStyle": "Header style",
+      "headerBar": "Bar",
+      "headerCentered": "Centered",
+      "width": "Content width",
+      "radius": "Corner roundness",
+      "showSidebar": "Show sidebar",
+      "showThemeToggle": "Show light and dark switch",
+      "homeIntro": "Home page introduction",
+      "homeIntroDescription": "Site name and description",
+      "homeIntroNone": "None",
+      "postsPerPage": "Posts per page",
+      "cardImages": "Show images in post lists",
+      "showReadingTime": "Show reading time",
+      "showRelated": "Show related posts"
+    },
     "home": {
       "empty": "Nothing has been published yet.",
+      "write": "Write the first post",
+      "latest": "Latest posts",
       "dashboard": "Dashboard",
       "signIn": "Sign in"
     },
     "post": {
       "by": "by {author}",
+      "author": "By",
+      "updated": "Updated",
+      "minutes": { "one": "{count} min read", "other": "{count} min read" },
+      "tags": "Tags",
+      "more": "More posts",
+      "previous": "Previous post",
+      "next": "Next post",
+      "related": "Related posts",
       "back": "Back to home"
+    },
+    "share": {
+      "label": "Share",
+      "email": "Email",
+      "copy": "Copy link",
+      "copied": "Link copied"
+    },
+    "archive": {
+      "category": "Category",
+      "tag": "Tag",
+      "author": "Author",
+      "count": { "one": "{count} post", "other": "{count} posts" },
+      "empty": "There are no posts here yet."
+    },
+    "search": {
+      "title": "Search",
+      "resultsFor": "Results for “{query}”",
+      "label": "Search the site",
+      "placeholder": "Search posts and pages",
+      "submit": "Search",
+      "count": { "one": "{count} result", "other": "{count} results" },
+      "prompt": "Type a word or two to find posts and pages.",
+      "none": "Nothing matched your search. Try different or fewer words."
+    },
+    "pager": {
+      "label": "Pages",
+      "page": "Page",
+      "previous": "Previous",
+      "next": "Next"
     },
     "notFound": {
       "title": "Page not found",
-      "text": "The page you are looking for does not exist or has moved.",
-      "home": "Go to the home page"
+      "text": "The page you are looking for does not exist or has moved. Try searching for it.",
+      "home": "Go to the home page",
+      "latest": "Latest posts"
     },
     "nav": {
       "main": "Main",
       "footer": "Footer",
+      "home": "Home",
+      "breadcrumbs": "Breadcrumbs",
       "languages": "Languages",
+      "open": "Open menu",
+      "close": "Close menu",
       "skip": "Skip to content"
+    },
+    "sidebar": {
+      "label": "Sidebar",
+      "about": "About"
+    },
+    "footer": {
+      "rss": "RSS feed"
     },
     "toggle": "Light / dark"
   }

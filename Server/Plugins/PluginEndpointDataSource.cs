@@ -25,7 +25,8 @@ namespace SharpPress.Plugins
     {
         private static readonly string[] ReservedPrefixes =
         {
-            "/login", "/logout", "/register", "/setup", "/health", "/api/plugins", "/api/marketplace", "/sitemap.xml", "/robots.txt", "/rss"
+            "/login", "/logout", "/register", "/setup", "/health", "/api/plugins", "/api/marketplace", "/sitemap.xml", "/robots.txt", "/rss",
+            "/category", "/tag", "/author", "/search"
         };
 
         private readonly object _lock = new();

@@ -129,10 +129,10 @@ namespace SharpPress
                 await next();
             });
 
-            app.MapGet("/rss.xml", async (HttpRequest request, HttpResponse response, IPostService postService, ConfigManager configManager, IFilterPipeline filters) =>
+            app.MapGet("/rss.xml", async (HttpRequest request, HttpResponse response, PostQueries queries, ConfigManager configManager, IFilterPipeline filters) =>
             {
-                string baseUrl = ConfigManager.NormalizeUrl(configManager.Config.PanelDomain);
-                var posts = await postService.GetPublishedPostsAsync();
+                string baseUrl = SharpPress.Services.Themes.ThemePages.SiteUrl(configManager.Config.PanelDomain, request);
+                var posts = (await queries.IndexAsync()).Listed;
 
                 var rss = new XElement("rss", new XAttribute("version", "2.0"),
                     new XElement("channel",
@@ -145,8 +145,8 @@ namespace SharpPress
                             .Take(20)
                             .Select(p => new XElement("item",
                                 new XElement("title", p.Title),
-                                new XElement("link", $"{baseUrl}/blog/{p.Slug}"),
-                                new XElement("guid", $"{baseUrl}/blog/{p.Slug}"),
+                                new XElement("link", baseUrl + HomeRoute.LinkFor(p)),
+                                new XElement("guid", baseUrl + HomeRoute.LinkFor(p)),
                                 new XElement("description", filters.Apply(FilterKeys.RssItemDescription, p.Excerpt ?? "")),
                                 new XElement("pubDate", p.PublishedAt.Value.ToString("R"))))));
 
@@ -154,26 +154,22 @@ namespace SharpPress
                 return Results.Text(rss.ToString(), "application/rss+xml", Encoding.UTF8);
             });
 
-            app.MapGet("/sitemap.xml", async (HttpRequest request, HttpResponse response, IPostService postService, ConfigManager configManager, IFilterPipeline filters) =>
+            app.MapGet("/sitemap.xml", async (HttpRequest request, HttpResponse response, PostQueries queries, ConfigManager configManager, IFilterPipeline filters) =>
             {
-                string baseUrl = ConfigManager.NormalizeUrl(configManager.Config.PanelDomain);
-                var posts = await postService.GetPublishedPostsAsync();
-                var staticPaths = filters.Apply(FilterKeys.SitemapUrls, new List<string> { "/", "/login", "/register" });
-
-                var sitemap = new XElement(XNamespace.Get("http://www.sitemaps.org/schemas/sitemap/0.9") + "urlset",
-                    staticPaths.Select(path => BuildSitemapUrl(baseUrl, path, null))
-                    .Concat(posts.Select(p => BuildSitemapUrl(baseUrl, $"/blog/{p.Slug}", p.UpdatedAt))));
+                string baseUrl = SharpPress.Services.Themes.ThemePages.SiteUrl(configManager.Config.PanelDomain, request);
+                var staticPaths = filters.Apply(FilterKeys.SitemapUrls, new List<string> { "/" });
+                var sitemap = SitemapBuilder.Build(baseUrl, await queries.IndexAsync(), staticPaths);
 
                 response.Headers.CacheControl = "public, max-age=600";
-                return Results.Text(sitemap.ToString(), "application/xml", Encoding.UTF8);
+                return Results.Text(new XDeclaration("1.0", "utf-8", null) + "\n" + sitemap, "application/xml", Encoding.UTF8);
             });
 
             app.MapGet("/robots.txt", (HttpRequest request, HttpResponse response, ConfigManager configManager) =>
             {
-                string baseUrl = ConfigManager.NormalizeUrl(configManager.Config.PanelDomain);
+                string baseUrl = SharpPress.Services.Themes.ThemePages.SiteUrl(configManager.Config.PanelDomain, request);
 
                 response.Headers.CacheControl = "public, max-age=600";
-                return Results.Text($"User-agent: *\nAllow: /\n\nSitemap: {baseUrl}/sitemap.xml\n", "text/plain", Encoding.UTF8);
+                return Results.Text(SitemapBuilder.Robots(baseUrl), "text/plain", Encoding.UTF8);
             });
 
             bool ValidateAdmin(HttpRequest request, IAuthenticationService authService)
@@ -1187,16 +1183,6 @@ namespace SharpPress
         }
 
         public static void SignalShutdown() => _isShuttingDown = true;
-        private static XElement BuildSitemapUrl(string baseUrl, string path, DateTime? lastModified)
-        {
-            XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
-
-            var url = new XElement(ns + "url", new XElement(ns + "loc", $"{baseUrl}{path}"));
-            if (lastModified.HasValue)
-                url.Add(new XElement(ns + "lastmod", lastModified.Value.ToString("yyyy-MM-dd")));
-
-            return url;
-        }
 
         public static async Task RegisterServices(ServerConfig serverConfig)
         {

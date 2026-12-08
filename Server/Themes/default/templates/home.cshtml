@@ -1,46 +1,53 @@
-<div class="article">
-    <header>
-        <h1>@Model.Site.Name</h1>
-        @if (!string.IsNullOrEmpty(Model.Site.Description))
-        {
-            <p class="field-help">@Model.Site.Description</p>
-        }
-    </header>
-
-    @if (Model.Posts.Count == 0)
+@{
+    var firstPage = Model.Pager == null || Model.Pager.Page == 1;
+    var showIntro = firstPage && Model.Setting("homeIntro", "description") != "none";
+    var posts = Model.Posts;
+    var featured = firstPage && posts.Count > 0 ? posts[0] : null;
+}
+<div class="home">
+    @if (showIntro)
     {
-        <div class="empty">
+        <header class="intro">
+            <h1 class="intro-title">@Model.Site.Name</h1>
+            @if (!string.IsNullOrEmpty(Model.Site.Description))
+            {
+                <p class="intro-text">@Model.Site.Description</p>
+            }
+        </header>
+    }
+    else
+    {
+        <h1 class="visually-hidden">@Model.Site.Name</h1>
+    }
+
+    @if (posts.Count == 0)
+    {
+        <div class="empty-state">
             <p>@Model.T("theme.home.empty")</p>
+            @if (Model.User.IsAdmin)
+            {
+                <p><a class="button" href="/admin/posts/0/edit">@Model.T("theme.home.write")</a></p>
+            }
         </div>
     }
     else
     {
-        <ul class="post-list">
-            @foreach (var post in Model.Posts)
+        <section class="post-feed" aria-label="@Model.T("theme.home.latest")">
+            @if (featured != null)
             {
-                <li>
-                    <h2><a href="@post.Url">@post.Title</a></h2>
-                    @if (post.PublishedAt.HasValue)
-                    {
-                        <p class="field-help"><time datetime="@post.PublishedIso">@post.PublishedText</time></p>
-                    }
-                    @if (!string.IsNullOrEmpty(post.Excerpt))
-                    {
-                        <p>@post.Excerpt</p>
-                    }
-                </li>
+                Model.Item = featured;
+                Model.ItemStyle = "featured";
+                await IncludeAsync("partials/card.cshtml", Model);
             }
-        </ul>
+            <div class="card-grid">
+                @foreach (var post in featured == null ? posts : posts.Skip(1))
+                {
+                    Model.Item = post;
+                    Model.ItemStyle = string.Empty;
+                    await IncludeAsync("partials/card.cshtml", Model);
+                }
+            </div>
+        </section>
+        await IncludeAsync("partials/pager.cshtml", Model);
     }
-
-    <footer class="article-footer">
-        @if (Model.User.IsSignedIn)
-        {
-            <a href="/admin">@Model.T("theme.home.dashboard")</a>
-        }
-        else
-        {
-            <a href="/login">@Model.T("theme.home.signIn")</a>
-        }
-    </footer>
 </div>

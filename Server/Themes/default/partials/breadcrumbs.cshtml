@@ -1,0 +1,19 @@
+@if (Model.Breadcrumbs.Count > 1)
+{
+    <nav class="breadcrumbs" aria-label="@Model.T("theme.nav.breadcrumbs")">
+        <ol>
+            @for (var i = 0; i < Model.Breadcrumbs.Count; i++)
+            {
+                var crumb = Model.Breadcrumbs[i];
+                if (i == Model.Breadcrumbs.Count - 1)
+                {
+                    <li><span aria-current="page">@crumb.Label</span></li>
+                }
+                else
+                {
+                    <li><a href="@crumb.Url">@(i == 0 ? Model.T("theme.nav.home") : crumb.Label)</a></li>
+                }
+            }
+        </ol>
+    </nav>
+}

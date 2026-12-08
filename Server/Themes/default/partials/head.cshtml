@@ -1,15 +1,21 @@
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>@(string.IsNullOrEmpty(Model.Title) || Model.Title == Model.Site.Name ? Model.Site.Name : Model.Title + " - " + Model.Site.Name)</title>
-@if (!string.IsNullOrEmpty(Model.Description))
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#15181b" media="(prefers-color-scheme: dark)" />
+@Raw(Model.SeoHead())
+<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch { delete document.documentElement.dataset.theme; }</script>
+@if (Model.Dir == "rtl")
 {
-    <meta name="description" content="@Model.Description" />
+    <link rel="preload" href="@Model.Asset("assets/fonts/vazirmatn-arabic.woff2")" as="font" type="font/woff2" crossorigin />
 }
-<script>
-    try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch { delete document.documentElement.dataset.theme; }
-</script>
-<link rel="stylesheet" href="@Model.CoreStylesheet" />
-<link rel="stylesheet" href="@Model.Asset("assets/theme.css")" />
+else
+{
+    <link rel="preload" href="@Model.Asset("assets/fonts/inter-latin.woff2")" as="font" type="font/woff2" crossorigin />
+}
+<link rel="stylesheet" href="@Model.Asset("assets/theme.css")?v=@Model.ThemeVersion" />
 <style>@Raw(Model.CssVariables)</style>
-<script src="@Model.CoreScript" defer></script>
+<script src="@Model.Asset("assets/theme.js")?v=@Model.ThemeVersion" defer></script>
+<link rel="icon" href="@(string.IsNullOrEmpty(Model.Setting("icon")) ? "/assets/logo.svg" : Model.Setting("icon"))" />
 @Raw(Model.Head)

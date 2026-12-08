@@ -5,10 +5,11 @@
 else
 {
     <section class="widget">
-        <h2 class="widget-title">@Model.Site.Name</h2>
-        @if (!string.IsNullOrEmpty(Model.Site.Description))
-        {
-            <p>@Model.Site.Description</p>
-        }
+        <h2 class="widget-title">@Model.T("theme.sidebar.about")</h2>
+        <p>@(string.IsNullOrEmpty(Model.Site.Description) ? Model.Site.Name : Model.Site.Description)</p>
+    </section>
+    <section class="widget">
+        <h2 class="widget-title">@Model.T("theme.search.title")</h2>
+        @{ await IncludeAsync("partials/searchform.cshtml", Model); }
     </section>
 }

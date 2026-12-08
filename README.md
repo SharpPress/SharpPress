@@ -14,7 +14,8 @@ A plugin-first content management system built on C# and .NET 8. SharpPress stor
 
 - **Content:** posts, pages, categories, tags, scheduled publishing, media library with thumbnails, RSS, sitemap and robots.txt.
 - **Interface:** responsive admin panel with light and dark themes. Plugin pages can use the same classes from `/assets/app.css`.
-- **Themes:** regions, widgets, menus, child themes, layouts per post, a customizer with live preview, and a theme store.
+- **Themes:** a responsive default theme with bundled fonts, regions, widgets, menus, child themes, layouts per post, a customizer with live preview, and a theme store.
+- **Search engines:** canonical links, Open Graph and Twitter tags, schema.org data, language alternates, category, tag, author and search pages, a sitemap and robots.txt.
 - **Templates:** ready websites that install a theme, plugins, their settings, menus, widgets and starter pages in one step, followed by an optional setup.
 - **Languages:** translated admin, themes and plugins, right-to-left layouts, and numbers and dates in each language's format. English and Persian are included.
 - **Users and security:** JWT and cookie authentication, TOTP two-factor authentication, role-based access (User, Moderator, Support, Admin) and login lockout.
@@ -115,6 +116,7 @@ Everything registered through `IPluginContext` is tracked and removed automatica
 | `Settings` | Typed per-plugin settings with an automatically generated admin form. `Settings.Setup(...)` picks fields for the optional setup shown after the plugin is turned on. |
 | `Plugins` | Share services and messages with other plugins. Declare required or optional dependencies with `[assembly: PluginDependency("Name", MinVersion = "1.0.0")]`. |
 | `Translations` | The plugin's own `lang/<culture>.json` files, embedded in its `.dll`. |
+| `Filters` with `FilterKeys.StructuredData` | Add schema.org objects to the page's search engine data. |
 | `Pages` | Show a page inside the active theme (`WriteAsync`), or let a theme replace it with its own `templates/<name>.cshtml` (`WriteTemplateAsync`, which passes the page's data to the template). |
 | `PostMeta` | Custom fields shown in the post editor and stored per post. |
 | `Scheduler` | Recurring and daily jobs that remember their last run. |

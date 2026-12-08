@@ -1,5 +1,24 @@
-<div class="status-page">
-    <h1>@Model.T("theme.notFound.title")</h1>
-    <p>@Model.T("theme.notFound.text")</p>
-    <p><a href="/">@Model.T("theme.notFound.home")</a></p>
+<div class="not-found">
+    <header class="archive-header">
+        <p class="archive-kind">404</p>
+        <h1 class="archive-title">@Model.T("theme.notFound.title")</h1>
+        <p class="archive-description">@Model.T("theme.notFound.text")</p>
+        @{ await IncludeAsync("partials/searchform.cshtml", Model); }
+        <p><a class="button button-quiet" href="/">@Model.T("theme.notFound.home")</a></p>
+    </header>
+
+    @if (Model.Posts.Count > 0)
+    {
+        <section aria-labelledby="latest-title">
+            <h2 id="latest-title" class="section-title">@Model.T("theme.notFound.latest")</h2>
+            <div class="card-grid">
+                @foreach (var post in Model.Posts)
+                {
+                    Model.Item = post;
+                    Model.ItemStyle = "compact";
+                    await IncludeAsync("partials/card.cshtml", Model);
+                }
+            </div>
+        </section>
+    }
 </div>

@@ -119,6 +119,97 @@ namespace SharpPress.Tests
             Assert.Contains("site-sidebar", html);
         }
 
+        private static ThemePost SamplePost(int id, string image = "/media/a.jpg") => new()
+        {
+            Id = id,
+            Title = "Post " + id,
+            Url = "/blog/p" + id,
+            Excerpt = "Excerpt " + id,
+            Content = "<p>Body " + id + "</p>",
+            Author = "ana",
+            AuthorUrl = "/author/ana",
+            Image = image,
+            PublishedAt = new DateTime(2026, 1, 2),
+            UpdatedAt = new DateTime(2026, 3, 4),
+            ReadingMinutes = 4,
+            Categories = new[] { new ThemeLink("News", "/category/news") },
+            Tags = new[] { new ThemeLink("Hot", "/tag/hot") }
+        };
+
+        private static ThemeView FullView(string template)
+        {
+            var post = SamplePost(1);
+            return new ThemeView
+            {
+                Template = template,
+                Title = "Title",
+                Site = new ThemeSite { Name = "Site", Description = "About", Url = "https://site.test" },
+                Posts = Enumerable.Range(1, 12).Select(id => SamplePost(id, id % 2 == 0 ? string.Empty : "/media/a.jpg")).ToList(),
+                Post = post,
+                Related = new[] { SamplePost(2), SamplePost(3) },
+                PreviousPost = SamplePost(4),
+                NextPost = SamplePost(5),
+                Breadcrumbs = ThemePages.PostBreadcrumbs("Site", post),
+                Pager = new ThemePager(3, 10, 120, "/"),
+                Archive = new ThemeArchive { Kind = "category", Name = "News", Description = "All news", Query = "news", Total = 120 },
+                Menus = new Dictionary<string, IReadOnlyList<ThemeMenuItem>>
+                {
+                    ["primary"] = new[] { new ThemeMenuItem { Label = "Topics", Url = "/category/news", Children = new[] { new ThemeMenuItem { Label = "Child", Url = "/c" } } } },
+                    ["footer"] = new[] { new ThemeMenuItem { Label = "Legal", Url = "/page/legal" } }
+                },
+                Languages = new[] { ("en", "English", "/?lang=en", true), ("fa", "Farsi", "/fa/", false) },
+                Regions = new Dictionary<string, string> { ["footer"] = "<section class=\"widget\">W</section>", ["header"] = "<p>H</p>" },
+                Settings = new Dictionary<string, string> { ["showSidebar"] = "true", ["logo"] = "/logo.png", ["tagline"] = "Tag", ["showThemeToggle"] = "true", ["headerStyle"] = "centered" },
+                User = new ThemeUser { IsAdmin = true, IsSignedIn = true }
+            };
+        }
+
+        [Theory]
+        [InlineData("home", "visually-hidden\">Site</h1>", "rel=\"next\"")]
+        [InlineData("post", "post-nav-prev", "rel=\"tag\"")]
+        [InlineData("page", "entry-page", "Body 1")]
+        [InlineData("archive", "archive-kind", "rel=\"prev\"")]
+        [InlineData("search", "search-form", "pager-current")]
+        [InlineData("404", "not-found", "Post 3")]
+        public async Task DefaultTemplatesRenderWithFullData(string template, string first, string second)
+        {
+            var renderer = new ThemeRenderer(new ThemeManager(), new Logger(Path.Combine(Path.GetTempPath(), "sharppress-tests")));
+
+            var html = await renderer.RenderPageAsync(FullView(template));
+
+            Assert.Contains(first, html);
+            Assert.Contains(second, html);
+            Assert.Contains("application/ld+json", html);
+            Assert.Contains("sub-menu", html);
+            Assert.Contains("footer-widgets", html);
+            Assert.Contains("brand-logo", html);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "<h1[ >]"));
+        }
+
+        [Theory]
+        [InlineData("home", "empty-state")]
+        [InlineData("post", "site-footer")]
+        [InlineData("page", "site-footer")]
+        [InlineData("archive", "empty-state")]
+        [InlineData("search", "empty-state")]
+        [InlineData("404", "not-found")]
+        public async Task DefaultTemplatesRenderWithNoData(string template, string expected)
+        {
+            var renderer = new ThemeRenderer(new ThemeManager(), new Logger(Path.Combine(Path.GetTempPath(), "sharppress-tests")));
+
+            var html = await renderer.RenderPageAsync(new ThemeView { Template = template, Layout = "full-width", Settings = new Dictionary<string, string> { ["homeIntro"] = "none", ["cardImages"] = "false" } });
+
+            Assert.Contains(expected, html);
+            Assert.DoesNotContain("class=\"pager\"", html);
+        }
+
+        [Theory]
+        [InlineData("/theme-assets/default/assets/fonts/inter-latin.woff2", false, "public, max-age=2592000")]
+        [InlineData("/x/theme.css", true, "public, max-age=2592000")]
+        [InlineData("/x/theme.css", false, "public, max-age=300")]
+        public void ThemeAssetCacheLifetimes(string path, bool versioned, string expected)
+            => Assert.Equal(expected, SharpPress.Middlewares.ThemeAssetMiddleware.CacheControlFor(path, versioned));
+
         [Fact]
         public void ThemeAssetsResolveOnlyInsideTheAssetsFolder()
         {

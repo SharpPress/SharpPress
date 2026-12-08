@@ -1,25 +1,41 @@
-@if (!string.IsNullOrEmpty(Model.Setting("footerText")) || Model.Menu("footer").Count > 0 || Model.HasRegion("footer"))
-{
-    <footer class="site-footer">
+@{
+    var footerMenu = Model.Menu("footer");
+    var footerText = Model.Setting("footerText");
+}
+<footer class="site-footer">
+    <div class="container">
         @if (Model.HasRegion("footer"))
         {
             <div class="footer-widgets">@Raw(Model.Region("footer"))</div>
         }
-        @if (Model.Menu("footer").Count > 0)
-        {
-            <nav aria-label="@Model.T("theme.nav.footer")">
-                <ul class="footer-links">
-                    @foreach (var item in Model.Menu("footer"))
-                    {
-                        <li><a href="@item.Url">@item.Label</a></li>
-                    }
-                </ul>
-            </nav>
-        }
-        @if (!string.IsNullOrEmpty(Model.Setting("footerText")))
-        {
-            <p>@Model.Setting("footerText")</p>
-        }
-    </footer>
-}
+        <div class="footer-bottom">
+            <div class="footer-about">
+                <p class="footer-brand">@Model.Site.Name</p>
+                @if (!string.IsNullOrEmpty(footerText))
+                {
+                    <p class="footer-text">@footerText</p>
+                }
+                else if (!string.IsNullOrEmpty(Model.Site.Description))
+                {
+                    <p class="footer-text">@Model.Site.Description</p>
+                }
+            </div>
+            @if (footerMenu.Count > 0)
+            {
+                <nav class="footer-nav" aria-label="@Model.T("theme.nav.footer")">
+                    <ul>
+                        @foreach (var item in footerMenu)
+                        {
+                            <li><a href="@item.Url">@item.Label</a></li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+        <div class="footer-legal">
+            <p>@Raw("&copy;") @DateTime.UtcNow.Year @Model.Site.Name</p>
+            <p><a href="/rss.xml">@Model.T("theme.footer.rss")</a></p>
+        </div>
+    </div>
+</footer>
 @Raw(Model.Footer)

@@ -4,6 +4,26 @@ All notable changes to SharpPress will be documented in this file.
 
 ## [Unreleased]
 
+## [2.7.3] - 2026-12-08
+
+### Added
+- Search engine data for every theme page through `Model.SeoHead()`: canonical link, robots, prev and next links, language alternates, Open Graph and Twitter tags, an RSS link and one schema.org block (site, organization, post or page, breadcrumbs). Plugins add schema.org objects with `FilterKeys.StructuredData` or the `structuredData` page data key.
+- Category, tag, author and search pages at `/category/{slug}`, `/tag/{slug}`, `/author/{name}` and `/search?q=`, and numbered pages on the home page.
+- Theme data for update dates, categories, tags, reading time, breadcrumbs, related posts and the previous and next post.
+- A new default theme: a header menu that folds away on phones, a featured post and card grid on the home page, readable articles with share links, archive, search and 404 pages, a three column footer, bundled Inter and Vazirmatn fonts, and new settings for posts per page, home introduction, images in lists, reading time and related posts.
+- A "Theme font" choice in the customizer.
+
+### Changed
+- The default theme loads only its own stylesheet and script on public pages.
+- The 404 page lists the latest posts.
+- Theme files with a version in their address, and fonts, are cached for 30 days.
+
+### Fixed
+- The sitemap and RSS feed list pages and articles at their real addresses instead of `/blog/...`, the sitemap includes archives and leaves out sign-in pages, and robots.txt blocks the admin, API, sign-in and search pages.
+- Menu links to categories no longer lead to a missing page.
+- A post opened with the wrong prefix, such as `/blog/about` for a page, redirects permanently to its real address.
+- Post dates and page numbers on public pages follow the visitor's language.
+
 ## [2.6.3] - 2026-12-08
 
 ### Added

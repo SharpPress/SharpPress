@@ -6,6 +6,22 @@ namespace SharpPress.Services.Themes
     {
         public string Name { get; init; } = "SharpPress";
         public string Description { get; init; } = string.Empty;
+        public string Url { get; init; } = string.Empty;
+        public string Logo { get; init; } = string.Empty;
+        public string Locale { get; init; } = "en";
+    }
+
+    public sealed record ThemeLink(string Label, string Url);
+
+    public sealed record ThemeAlternate(string Code, string Url);
+
+    public sealed class ThemeArchive
+    {
+        public string Kind { get; init; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
+        public string Description { get; init; } = string.Empty;
+        public string Query { get; init; } = string.Empty;
+        public int Total { get; init; }
     }
 
     public class ThemeUser
@@ -25,9 +41,28 @@ namespace SharpPress.Services.Themes
         public string Image { get; init; } = string.Empty;
         public string Type { get; init; } = string.Empty;
         public DateTime? PublishedAt { get; init; }
+        public DateTime? UpdatedAt { get; init; }
+        public int Id { get; init; }
+        public string AuthorUrl { get; init; } = string.Empty;
+        public int ReadingMinutes { get; init; } = 1;
+        public IReadOnlyList<ThemeLink> Categories { get; init; } = Array.Empty<ThemeLink>();
+        public IReadOnlyList<ThemeLink> Tags { get; init; } = Array.Empty<ThemeLink>();
 
         public string PublishedIso => PublishedAt?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
-        public string PublishedText => (PublishedAt == null ? string.Empty : SharpPress.Localization.CultureFormat.Date(PublishedAt.Value, CultureInfo.CurrentCulture));
+        public string PublishedText => (PublishedAt == null ? string.Empty : SharpPress.Localization.CultureFormat.Date(PublishedAt.Value, CultureInfo.CurrentUICulture));
+        public string UpdatedIso => UpdatedAt?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+        public string UpdatedText => (UpdatedAt == null ? string.Empty : SharpPress.Localization.CultureFormat.Date(UpdatedAt.Value, CultureInfo.CurrentUICulture));
+        public bool WasUpdated => UpdatedAt.HasValue && PublishedAt.HasValue && UpdatedAt.Value.Date > PublishedAt.Value.Date;
+
+        public static int MinutesToRead(string? html)
+        {
+            if (string.IsNullOrWhiteSpace(html))
+                return 1;
+
+            var text = System.Text.RegularExpressions.Regex.Replace(html, "<[^>]*>", " ");
+            var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+            return Math.Max(1, (int)Math.Ceiling(words / 200.0));
+        }
     }
 
     public sealed class KeyTranslator : SharpPress.Localization.ITranslator
@@ -78,6 +113,59 @@ namespace SharpPress.Services.Themes
         public int StatusCode { get; set; } = 200;
         public IReadOnlyList<ThemePost> Posts { get; set; } = Array.Empty<ThemePost>();
         public ThemePost? Post { get; set; }
+
+        public string ThemeVersion { get; set; } = string.Empty;
+        public ThemePost? Item { get; set; }
+        public string ItemStyle { get; set; } = string.Empty;
+        public IReadOnlyList<ThemePost> Related { get; set; } = Array.Empty<ThemePost>();
+        public ThemePost? PreviousPost { get; set; }
+        public ThemePost? NextPost { get; set; }
+
+        public string PathBase { get; set; } = string.Empty;
+        public bool IsPreview { get; set; }
+        public string OgType { get; set; } = "website";
+        public IReadOnlyList<ThemeAlternate> Alternates { get; set; } = Array.Empty<ThemeAlternate>();
+        public IReadOnlyList<ThemeLink> Breadcrumbs { get; set; } = Array.Empty<ThemeLink>();
+        public ThemePager? Pager { get; set; }
+        public ThemeArchive? Archive { get; set; }
+        public IList<object> StructuredData { get; } = new List<object>();
+        public Func<IList<object>, IList<object>> StructuredDataFilter { get; set; } = items => items;
+
+        private string? _canonicalUrl;
+        private string? _robots;
+        private string? _image;
+
+        public string CanonicalUrl
+        {
+            get => _canonicalUrl ?? Absolute(PathBase + Path + (Pager is { Page: > 1 } pager ? "?page=" + pager.Page.ToString(CultureInfo.InvariantCulture) : string.Empty));
+            set => _canonicalUrl = value;
+        }
+
+        public string Robots
+        {
+            get => _robots ?? (IsPreview ? "noindex,nofollow" : StatusCode >= 400 ? "noindex,follow" : "index,follow");
+            set => _robots = value;
+        }
+
+        public string Image
+        {
+            get => _image ?? Absolute(Post?.Image is { Length: > 0 } image ? image : Site.Logo);
+            set => _image = value;
+        }
+
+        public string Absolute(string url)
+        {
+            if (string.IsNullOrEmpty(url))
+                return string.Empty;
+            if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                return url;
+            if (url.StartsWith("//", StringComparison.Ordinal))
+                return "https:" + url;
+
+            return Site.Url.TrimEnd('/') + "/" + url.TrimStart('/');
+        }
+
+        public string SeoHead() => SeoBuilder.Head(this);
 
         public IReadOnlyDictionary<string, object?> Data { get; set; } = new Dictionary<string, object?>();
 

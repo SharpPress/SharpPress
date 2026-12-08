@@ -1,0 +1,7 @@
+<form class="search-form" action="/search" method="get" role="search">
+    <label class="search-field">
+        <span class="visually-hidden">@Model.T("theme.search.label")</span>
+        <input type="search" name="q" value="@(Model.Archive?.Kind == "search" ? Model.Archive.Query : null)" placeholder="@Model.T("theme.search.placeholder")" maxlength="100" />
+    </label>
+    <button type="submit" class="button">@Model.T("theme.search.submit")</button>
+</form>

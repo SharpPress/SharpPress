@@ -459,6 +459,7 @@
       },
       "customize": {
         "font": {
+          "theme": "Theme font",
           "system": "System",
           "sans": "Sans serif",
           "serif": "Serif",

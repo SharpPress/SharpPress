@@ -1,0 +1,42 @@
+@{
+    var archive = Model.Archive;
+    var kind = archive?.Kind ?? string.Empty;
+}
+<div class="archive">
+    <header class="archive-header">
+        @{ await IncludeAsync("partials/breadcrumbs.cshtml", Model); }
+        @if (kind == "category" || kind == "tag" || kind == "author")
+        {
+            <p class="archive-kind">@Model.T("theme.archive." + kind)</p>
+        }
+        <h1 class="archive-title">@Model.Title</h1>
+        @if (!string.IsNullOrEmpty(archive?.Description))
+        {
+            <p class="archive-description">@archive.Description</p>
+        }
+        @if (archive != null && archive.Total > 0)
+        {
+            <p class="meta">@Model.Plural("theme.archive.count", archive.Total, new { count = archive.Total })</p>
+        }
+    </header>
+
+    @if (Model.Posts.Count == 0)
+    {
+        <div class="empty-state">
+            <p>@Model.T("theme.archive.empty")</p>
+            @{ await IncludeAsync("partials/searchform.cshtml", Model); }
+        </div>
+    }
+    else
+    {
+        <div class="card-grid">
+            @foreach (var post in Model.Posts)
+            {
+                Model.Item = post;
+                Model.ItemStyle = string.Empty;
+                await IncludeAsync("partials/card.cshtml", Model);
+            }
+        </div>
+        await IncludeAsync("partials/pager.cshtml", Model);
+    }
+</div>

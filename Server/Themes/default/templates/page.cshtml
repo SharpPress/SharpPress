@@ -1,16 +1,24 @@
 @{ var post = Model.Post; }
 @if (post != null)
 {
-    <article class="article">
-        <header>
-            <h1>@post.Title</h1>
-            @if (!string.IsNullOrEmpty(post.Image))
+    <article class="entry entry-page">
+        <header class="entry-header">
+            @{ await IncludeAsync("partials/breadcrumbs.cshtml", Model); }
+            <h1 class="entry-title" dir="auto">@post.Title</h1>
+            @if (!string.IsNullOrEmpty(post.Excerpt))
             {
-                <img src="@post.Image" alt="@post.Title" class="article-image" />
+                <p class="entry-lead" dir="auto">@post.Excerpt</p>
             }
         </header>
 
-        <div class="article-body">
+        @if (!string.IsNullOrEmpty(post.Image))
+        {
+            <figure class="entry-image">
+                <img src="@post.Image" alt="@post.Title" width="1200" height="675" fetchpriority="high" decoding="async" />
+            </figure>
+        }
+
+        <div class="entry-content prose" dir="auto">
             @Raw(post.Content)
         </div>
     </article>

@@ -44,6 +44,11 @@ namespace SharpPress.Middlewares
             return null;
         }
 
+        public static string CacheControlFor(string path, bool versioned)
+            => versioned || path.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".woff", StringComparison.OrdinalIgnoreCase)
+                ? "public, max-age=2592000"
+                : "public, max-age=300";
+
         public async Task InvokeAsync(HttpContext context, ThemeManager themes)
         {
             var path = Resolve(themes, context.Request.Path.Value ?? string.Empty);
@@ -57,7 +62,7 @@ namespace SharpPress.Middlewares
                 contentType = "application/octet-stream";
 
             context.Response.ContentType = contentType;
-            context.Response.Headers.CacheControl = "public, max-age=300";
+            context.Response.Headers.CacheControl = CacheControlFor(path, context.Request.Query.ContainsKey("v"));
             context.Response.Headers.XContentTypeOptions = "nosniff";
             if (path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
                 context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";

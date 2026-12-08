@@ -9,6 +9,7 @@ namespace SharpPress.Services
         public const string PageFooter = "page.footer";
         public const string RssItemDescription = "rss.item.description";
         public const string SitemapUrls = "sitemap.urls";
+        public const string StructuredData = "seo.structured-data";
     }
 
     public sealed class ShortcodeContext

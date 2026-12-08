@@ -1,0 +1,48 @@
+@{
+    var post = Model.Item;
+    var featured = Model.ItemStyle == "featured";
+    var showImage = Model.Setting("cardImages", "true") == "true" && post != null && !string.IsNullOrEmpty(post.Image);
+}
+@if (post != null)
+{
+    <article class="card @(featured ? "card-featured" : null) @(showImage ? "has-image" : "no-image")">
+        @if (showImage)
+        {
+            <a class="card-media" href="@post.Url" tabindex="-1" aria-hidden="true">
+                <img src="@post.Image" alt="" width="1200" height="675" loading="@(featured ? "eager" : "lazy")" decoding="async" fetchpriority="@(featured ? "high" : null)" />
+            </a>
+        }
+        <div class="card-body">
+            @if (post.Categories.Count > 0)
+            {
+                <a class="card-category" href="@post.Categories[0].Url">@post.Categories[0].Label</a>
+            }
+            @if (featured)
+            {
+                <h2 class="card-title card-title-large" dir="auto"><a href="@post.Url">@post.Title</a></h2>
+            }
+            else if (Model.ItemStyle == "compact")
+            {
+                <h3 class="card-title" dir="auto"><a href="@post.Url">@post.Title</a></h3>
+            }
+            else
+            {
+                <h2 class="card-title" dir="auto"><a href="@post.Url">@post.Title</a></h2>
+            }
+            @if (!string.IsNullOrEmpty(post.Excerpt))
+            {
+                <p class="card-excerpt" dir="auto">@post.Excerpt</p>
+            }
+            <p class="meta">
+                @if (post.PublishedAt.HasValue)
+                {
+                    <time datetime="@post.PublishedIso">@post.PublishedText</time>
+                }
+                @if (Model.Setting("showReadingTime", "true") == "true")
+                {
+                    <span>@Model.Plural("theme.post.minutes", post.ReadingMinutes, new { count = post.ReadingMinutes })</span>
+                }
+            </p>
+        </div>
+    </article>
+}
