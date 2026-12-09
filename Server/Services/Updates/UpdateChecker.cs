@@ -14,6 +14,8 @@ namespace SharpPress.Services.Updates
         public const string LatestUrl = "https://api.github.com/repos/SharpPress/SharpPress/releases/latest";
         public const string ReleasePrefix = "https://github.com/SharpPress/SharpPress/releases/";
         public const string AssetName = "SharpPress.zip";
+        public const string ChecksumName = AssetName + ".sha256";
+        public const string LatestPage = ReleasePrefix + "latest";
         public const long MaxPackageBytes = 200L * 1024 * 1024;
 
         private static readonly TimeSpan FreshFor = TimeSpan.FromHours(6);
@@ -68,13 +70,8 @@ namespace SharpPress.Services.Updates
             UpdateCheck result;
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, LatestUrl);
-                request.Headers.UserAgent.ParseAdd("SharpPress");
-                request.Headers.Accept.ParseAdd("application/vnd.github+json");
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-                using var response = await _http.SendAsync(request, timeout.Token);
-                response.EnsureSuccessStatusCode();
-                var release = Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+                var release = await FromReleasePageAsync(timeout.Token) ?? await FromApiAsync(timeout.Token);
                 result = release == null ? new UpdateCheck("failed", Current, null) : new UpdateCheck("ready", Current, release);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or JsonException)
@@ -91,6 +88,58 @@ namespace SharpPress.Services.Updates
                 _running = null;
                 return _last!;
             }
+        }
+
+        private async Task<ReleaseInfo?> FromReleasePageAsync(CancellationToken token)
+        {
+            string? tag;
+            using (var request = new HttpRequestMessage(HttpMethod.Get, LatestPage))
+            {
+                request.Headers.UserAgent.ParseAdd("SharpPress");
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+                var landed = (int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } location
+                    ? new Uri(new Uri(LatestPage), location)
+                    : response.IsSuccessStatusCode ? response.RequestMessage?.RequestUri : null;
+                tag = TagFrom(landed);
+            }
+
+            if (tag == null)
+                return null;
+
+            using var checksum = new HttpRequestMessage(HttpMethod.Get, $"{ReleasePrefix}download/{tag}/{ChecksumName}");
+            checksum.Headers.UserAgent.ParseAdd("SharpPress");
+            using var answer = await _http.SendAsync(checksum, token);
+            if (!answer.IsSuccessStatusCode)
+                return null;
+
+            var sha = ChecksumFrom(await answer.Content.ReadAsStringAsync(token));
+            return sha == null ? null : new ReleaseInfo(Normalize(tag)!, $"{ReleasePrefix}tag/{tag}", $"{ReleasePrefix}download/{tag}/{AssetName}", sha, 0, null);
+        }
+
+        private async Task<ReleaseInfo?> FromApiAsync(CancellationToken token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, LatestUrl);
+            request.Headers.UserAgent.ParseAdd("SharpPress");
+            request.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var response = await _http.SendAsync(request, token);
+            response.EnsureSuccessStatusCode();
+            return Parse(await response.Content.ReadAsStringAsync(token));
+        }
+
+        public static string? TagFrom(Uri? landed)
+        {
+            var address = landed?.GetLeftPart(UriPartial.Path) ?? string.Empty;
+            if (!address.StartsWith(ReleasePrefix + "tag/", StringComparison.Ordinal))
+                return null;
+
+            var tag = Uri.UnescapeDataString(address[(ReleasePrefix.Length + 4)..]);
+            return tag.Length > 0 && tag.All(c => char.IsAsciiDigit(c) || c is '.' or 'v' or 'V') && Normalize(tag) != null ? tag : null;
+        }
+
+        public static string? ChecksumFrom(string text)
+        {
+            var sha = text.Trim().Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToUpperInvariant() ?? string.Empty;
+            return sha.Length == 64 && sha.All(Uri.IsHexDigit) ? sha : null;
         }
 
         public static ReleaseInfo? Parse(string json)

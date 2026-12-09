@@ -2,6 +2,12 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.13.7] - 2026-12-09
+
+### Changed
+- The update check no longer depends on GitHub's API, which allows only 60 requests an hour per IP address and often runs out on shared hosting. SharpPress now reads the latest version from the release page's redirect and the package checksum from a `SharpPress.zip.sha256` file published with each release. The API is still used for older releases that have no checksum file.
+- Each release now includes `SharpPress.zip.sha256` next to `SharpPress.zip`.
+
 ## [2.13.6] - 2026-12-09
 
 ### Changed

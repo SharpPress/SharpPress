@@ -97,6 +97,67 @@ namespace SharpPress.Tests
         public void VersionsCompareByNumber(string offered, string current, bool newer)
             => Assert.Equal(newer, UpdateChecker.IsNewer(offered, current));
 
+        [Theory]
+        [InlineData("https://github.com/SharpPress/SharpPress/releases/tag/v2.13.6", "v2.13.6")]
+        [InlineData("https://github.com/SharpPress/SharpPress/releases/tag/2.13.6?x=1", "2.13.6")]
+        [InlineData("https://github.com/SharpPress/SharpPress/releases/tag/v2.13.6-beta", null)]
+        [InlineData("https://github.com/SharpPress/SharpPress/releases/tag/..%2Fx", null)]
+        [InlineData("https://github.com/SharpPress/SharpPress/releases", null)]
+        [InlineData("https://evil.test/SharpPress/SharpPress/releases/tag/v9.9.9", null)]
+        public void TagsComeOnlyFromTheReleasePage(string landed, string? tag)
+            => Assert.Equal(tag, UpdateChecker.TagFrom(new Uri(landed)));
+
+        [Fact]
+        public void ChecksumFilesAreReadInSha256sumFormat()
+        {
+            var sha = new string('c', 64);
+            Assert.Equal(sha.ToUpperInvariant(), UpdateChecker.ChecksumFrom($"{sha}  SharpPress.zip\n"));
+            Assert.Equal(sha.ToUpperInvariant(), UpdateChecker.ChecksumFrom(sha));
+            Assert.Null(UpdateChecker.ChecksumFrom("abc  SharpPress.zip"));
+            Assert.Null(UpdateChecker.ChecksumFrom(new string('z', 64)));
+            Assert.Null(UpdateChecker.ChecksumFrom(""));
+        }
+
+        [Fact]
+        public async Task TheReleasePageAndChecksumFileAreUsedBeforeTheApi()
+        {
+            var web = new Web();
+            var sha = new string('d', 64);
+            web.Routes[UpdateChecker.LatestPage] = () =>
+            {
+                var moved = new HttpResponseMessage(HttpStatusCode.Found);
+                moved.Headers.Location = new Uri("/SharpPress/SharpPress/releases/tag/v2.14.0", UriKind.Relative);
+                return moved;
+            };
+            web.Routes["https://github.com/SharpPress/SharpPress/releases/download/v2.14.0/SharpPress.zip.sha256"] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{sha}  SharpPress.zip\n") };
+            web.Routes[UpdateChecker.LatestUrl] = () => throw new InvalidOperationException("the API must not be called");
+
+            var check = await new UpdateChecker(new HttpClient(web), () => DateTime.UtcNow, "2.13.6").RefreshAsync();
+            Assert.Equal("ready", check.State);
+            Assert.True(check.Newer);
+            Assert.Equal("2.14.0", check.Latest!.Version);
+            Assert.Equal(sha.ToUpperInvariant(), check.Latest.Sha256);
+            Assert.Equal("https://github.com/SharpPress/SharpPress/releases/download/v2.14.0/SharpPress.zip", check.Latest.AssetUrl);
+            Assert.Equal("https://github.com/SharpPress/SharpPress/releases/tag/v2.14.0", check.Latest.Url);
+        }
+
+        [Fact]
+        public async Task ReleasesWithoutAChecksumFileFallBackToTheApi()
+        {
+            var web = new Web();
+            web.Routes[UpdateChecker.LatestPage] = () =>
+            {
+                var moved = new HttpResponseMessage(HttpStatusCode.Found);
+                moved.Headers.Location = new Uri("https://github.com/SharpPress/SharpPress/releases/tag/v2.14.0");
+                return moved;
+            };
+            web.Routes[UpdateChecker.LatestUrl] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Release("v2.14.0", new string('e', 64))) };
+
+            var check = await new UpdateChecker(new HttpClient(web), () => DateTime.UtcNow, "2.13.6").RefreshAsync();
+            Assert.Equal("ready", check.State);
+            Assert.Equal(new string('E', 64), check.Latest!.Sha256);
+        }
+
         [Fact]
         public async Task TheCheckNeverWaitsAndKeepsTheLastGoodAnswer()
         {
