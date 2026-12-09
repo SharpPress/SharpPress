@@ -65,6 +65,10 @@ namespace SharpPress.Services.Updates
                 Directory.Delete(staging, true);
             Directory.CreateDirectory(staging);
 
+            var root = Path.GetFullPath(staging);
+            if (!root.EndsWith(Path.DirectorySeparatorChar))
+                root += Path.DirectorySeparatorChar;
+
             var files = new List<string>();
             using var archive = ZipFile.OpenRead(zipPath);
             foreach (var entry in archive.Entries)
@@ -76,7 +80,9 @@ namespace SharpPress.Services.Updates
                 if (IsKept(relative))
                     continue;
 
-                var target = Path.Combine(staging, relative.Replace('/', Path.DirectorySeparatorChar));
+                var target = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+                if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException(entry.FullName);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 entry.ExtractToFile(target, true);
                 files.Add(relative);

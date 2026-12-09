@@ -2,6 +2,11 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.13.5] - 2026-12-09
+
+### Security
+- When an update package is unpacked, each file's full path is checked to be inside the staging folder before anything is written, so a crafted package cannot write files elsewhere.
+
 ## [2.13.4] - 2026-12-09
 
 ### Added
