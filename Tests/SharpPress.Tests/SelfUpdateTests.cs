@@ -245,7 +245,7 @@ namespace SharpPress.Tests
 
             Assert.True(installer.TryStart(release, "admin"));
             Assert.False(installer.TryStart(release, "admin"));
-            await installer.Running!;
+            await (installer.Running ?? Task.CompletedTask);
             Assert.Equal("restartByHand", installer.Status.Step);
             Assert.Equal(1, stops());
             Assert.Equal("new", Text("SharpPress.dll"));
@@ -264,26 +264,26 @@ namespace SharpPress.Tests
             Write("SharpPress.dll", "old");
             var (wrong, wrongChecker, _, wrongStops) = Installer(Package(("SharpPress.dll", "new")), new string('c', 64));
             wrong.TryStart((await wrongChecker.RefreshAsync()).Latest!, "admin");
-            await wrong.Running!;
+            await (wrong.Running ?? Task.CompletedTask);
             Assert.Equal("checksum", wrong.Status.Error);
             Assert.Equal(0, wrongStops());
             Assert.Equal("old", Text("SharpPress.dll"));
 
             var (noDll, noDllChecker, _, _) = Installer(Package(("readme.txt", "hi")));
             noDll.TryStart((await noDllChecker.RefreshAsync()).Latest!, "admin");
-            await noDll.Running!;
+            await (noDll.Running ?? Task.CompletedTask);
             Assert.Equal("badPackage", noDll.Status.Error);
 
             var (evil, evilChecker, _, _) = Installer(Package(("../evil.dll", "x")));
             evil.TryStart((await evilChecker.RefreshAsync()).Latest!, "admin");
-            await evil.Running!;
+            await (evil.Running ?? Task.CompletedTask);
             Assert.Equal("badPackage", evil.Status.Error);
 
             var (missing, missingChecker, missingWeb, _) = Installer(Package(("SharpPress.dll", "new")));
             var release = (await missingChecker.RefreshAsync()).Latest!;
             missingWeb.Routes.Clear();
             missing.TryStart(release, "admin");
-            await missing.Running!;
+            await (missing.Running ?? Task.CompletedTask);
             Assert.Equal("download", missing.Status.Error);
 
             var (old, oldChecker, _, _) = Installer(Package(("SharpPress.dll", "new")));
@@ -352,7 +352,7 @@ namespace SharpPress.Tests
 
             var install = JsonSerializer.Serialize(((JsonResult)await admin.OnPostInstallAsync()).Value);
             Assert.Contains("\"started\":true", install);
-            await installer.Running!;
+            await (installer.Running ?? Task.CompletedTask);
             var status = JsonSerializer.Serialize(((JsonResult)await admin.OnGetStatusAsync()).Value);
             Assert.Contains("\"step\":\"restartByHand\"", status);
 
