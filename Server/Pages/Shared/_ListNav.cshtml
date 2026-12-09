@@ -1,0 +1,66 @@
+@model SharpPress.Pages.ListNavView
+@{
+    var view = Model.View;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var which = Model.Which;
+}
+<div class="sp-list-nav sp-list-nav-@which">
+    @if (view.BulkActions.Count > 0 && view.Total > 0)
+    {
+        <div class="sp-list-bulk">
+            <label class="visually-hidden" for="@(view.Screen)-bulk-@which">@T["core.admin.list.bulkLabel"]</label>
+            <select id="@(view.Screen)-bulk-@which" name="bulkAction" form="@Model.FormId" data-bulk-select>
+                <option value="">@T["core.admin.list.bulk"]</option>
+                @foreach (var action in view.BulkActions)
+                {
+                    <option value="@action.Key" data-confirm="@action.Confirm">@action.Label</option>
+                }
+            </select>
+            <button type="submit" class="btn" form="@Model.FormId" formaction="?handler=Bulk&amp;bulkFrom=@which" data-bulk-apply data-busy-text="@T["core.admin.list.applying"]">@T["core.admin.list.apply"]</button>
+        </div>
+    }
+    <div class="sp-list-pages">
+        <span class="sp-list-count" @(which == "top" ? "aria-live=polite" : "")>@T.Plural("core.admin.list.items", view.Total)</span>
+        @if (view.Pages > 1)
+        {
+            <nav class="sp-pagination" aria-label="@T["core.admin.list.pages"]">
+                @if (view.Page > 1)
+                {
+                    <a class="btn" href="@view.PageUrl(1)" aria-label="@T["core.admin.list.first"]">«</a>
+                    <a class="btn" href="@view.PageUrl(view.Page - 1)" aria-label="@T["core.admin.list.previous"]">‹</a>
+                }
+                else
+                {
+                    <span class="btn is-disabled" aria-hidden="true">«</span>
+                    <span class="btn is-disabled" aria-hidden="true">‹</span>
+                }
+                @if (which == "top")
+                {
+                    <form method="get" action="@view.Path" class="sp-page-jump">
+                        @foreach (var (key, value) in new Dictionary<string, string> { ["status"] = view.Query.Status, ["s"] = view.Query.Search, ["orderby"] = view.Query.OrderBy, ["order"] = view.Query.Order }.Concat(view.Query.Filters).Where(pair => pair.Value.Length > 0))
+                        {
+                            <input type="hidden" name="@key" value="@value" />
+                        }
+                        <label class="visually-hidden" for="@(view.Screen)-page">@T["core.admin.list.current"]</label>
+                        <input type="number" id="@(view.Screen)-page" name="paged" value="@view.Page" min="1" max="@view.Pages" size="@view.Pages.ToString().Length" inputmode="numeric" />
+                        <span>@T.Get("core.admin.list.of", new { total = view.Pages.ToString(culture) })</span>
+                    </form>
+                }
+                else
+                {
+                    <span class="sp-page-of">@T.Get("core.admin.list.pageOf", new { page = view.Page.ToString(culture), total = view.Pages.ToString(culture) })</span>
+                }
+                @if (view.Page < view.Pages)
+                {
+                    <a class="btn" href="@view.PageUrl(view.Page + 1)" aria-label="@T["core.admin.list.next"]">›</a>
+                    <a class="btn" href="@view.PageUrl(view.Pages)" aria-label="@T["core.admin.list.last"]">»</a>
+                }
+                else
+                {
+                    <span class="btn is-disabled" aria-hidden="true">›</span>
+                    <span class="btn is-disabled" aria-hidden="true">»</span>
+                }
+            </nav>
+        }
+    </div>
+</div>

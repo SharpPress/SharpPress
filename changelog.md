@@ -2,6 +2,13 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.16.9] - 2026-12-10
+
+### Added
+- Every admin list (Posts, Categories, Tags, Users, Plugins, Media, and DigiShop's Products and Orders) works like WordPress's list tables. Each has status links with counts, a search box, sortable columns, a bulk action menu with Apply (confirmation is asked before anything is deleted or disabled), and row actions. Pages show 20 items by default, with a page box and Previous and Next links.
+- Screen Options lets each admin choose how many items a page shows and which columns appear. It is saved per user and per list.
+- Plugins can use the same list table: `ListTable` and its types live in `SharpPress.Abstractions` (see the README).
+
 ## [2.15.9] - 2026-12-09
 
 ### Added

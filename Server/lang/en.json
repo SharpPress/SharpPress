@@ -124,6 +124,7 @@
       "recent": { "name": "Recent posts", "count": "How many" }
     },
     "admin": {
+      "list": {"count": "Count", "screenOptions": "Screen Options", "columns": "Columns", "perPage": "Number of items per page", "apply": "Apply", "applying": "Applying…", "bulk": "Bulk actions", "bulkLabel": "Select bulk action", "selectAll": "Select all", "select": "Select {name}", "items": {"one": "{count} item", "other": "{count} items"}, "pages": "Pages", "first": "First page", "previous": "Previous page", "next": "Next page", "last": "Last page", "current": "Current page", "of": "of {total}", "pageOf": "{page} of {total}", "filter": "Filter", "allDates": "All dates", "allCategories": "All categories", "allTypes": "All types", "noneChosen": "Choose an action and at least one item first.", "search": "Search", "date": "Date", "all": "All", "mine": "Mine", "publish": "Publish", "toDraft": "Set to draft", "modified": "Last modified", "view": "View", "delete": "Delete"},
       "mediaPicker": {"image": {"select": "Select image", "change": "Change image", "choose": "Choose image", "title": "Select image"}, "video": {"select": "Select video", "change": "Change video", "choose": "Choose video", "title": "Select video"}, "audio": {"select": "Select audio", "change": "Change audio", "choose": "Choose audio", "title": "Select audio"}, "file": {"select": "Select file", "change": "Change file", "choose": "Choose file", "title": "Select file"}, "remove": "Remove", "default": "Default", "address": "Use an address instead", "loadFailed": "The media library could not be loaded. Close this window and try again.", "upload": "Upload files", "library": "Media Library", "search": "Search media", "none": "No files found.", "drop": "Drop files to upload, or", "selectFiles": "Select files", "more": "Load more", "alt": "Alternative text", "url": "File address", "kilobytes": "{value} KB", "wrongType": "{name} is not the right kind of file for this field, so it was not added."},
       "notices": { "dismiss": "Dismiss this notice." },
       "nav": {
@@ -256,6 +257,10 @@
         "Archived": "Archived"
       },
       "posts": {
+        "confirmBulkDelete": "Delete the selected posts? This cannot be undone.",
+        "search": "Search posts",
+        "notFound": "No posts found.",
+        "bulk": {"delete": {"one": "{count} post deleted.", "other": "{count} posts deleted."}, "publish": {"one": "{count} post published.", "other": "{count} posts published."}, "draft": {"one": "{count} post set to draft.", "other": "{count} posts set to draft."}},
         "new": "New post",
         "edit": "Edit post",
         "write": "Write a post",
@@ -299,6 +304,8 @@
         "noImages": "No images yet. Upload one on the Media page first."
       },
       "media": {
+        "search": "Search media",
+        "notFound": "No media files found.",
         "choose": "Choose files, or drop them on this box",
         "empty": "No files yet. Choose a file above and press Upload.",
         "show": "Show",
@@ -322,6 +329,10 @@
         "deleted": "File deleted."
       },
       "categories": {
+        "confirmBulkDelete": "Delete the selected categories? This cannot be undone.",
+        "search": "Search categories",
+        "notFound": "No categories found.",
+        "bulkDeleted": {"one": "{count} category deleted.", "other": "{count} categories deleted."},
         "new": "New category",
         "add": "Add category",
         "inside": "Inside",
@@ -332,6 +343,10 @@
         "deleted": "Category deleted."
       },
       "tags": {
+        "confirmBulkDelete": "Delete the selected tags? This cannot be undone.",
+        "search": "Search tags",
+        "notFound": "No tags found.",
+        "bulkDeleted": {"one": "{count} tag deleted.", "other": "{count} tags deleted."},
         "add": "Add tag",
         "empty": "No tags yet. Add one above to label your posts.",
         "confirmDelete": "Delete the tag \"{name}\"? This cannot be undone.",
@@ -339,6 +354,13 @@
         "deleted": "Tag deleted."
       },
       "users": {
+        "email": "Email",
+        "roles": {"Admin": "Administrator", "Moderator": "Moderator", "Support": "Support", "User": "User", "Banned": "Banned"},
+        "confirmBulkDelete": "Delete the selected users? This cannot be undone.",
+        "search": "Search users",
+        "notFound": "No users found.",
+        "bulkDeleted": {"one": "{count} user deleted.", "other": "{count} users deleted."},
+        "bulkSkipped": {"one": "{count} administrator was skipped. Administrators can't be deleted.", "other": "{count} administrators were skipped. Administrators can't be deleted."},
         "empty": "No users yet. They appear here once they register.",
         "user": "User",
         "role": "Role",
@@ -399,6 +421,15 @@
         "cancelled": "Saving the settings was cancelled by a plugin."
       },
       "plugins": {
+        "active": "Active",
+        "inactive": "Inactive",
+        "updates": "Update available",
+        "search": "Search plugins",
+        "notFound": "No plugins found.",
+        "confirmBulkDisable": "Turn off the selected plugins? Plugins that need them stop too.",
+        "confirmBulkRemove": "Delete the selected plugins? Their files are removed.",
+        "bulkFailed": "These plugins could not be changed: {names}",
+        "bulk": {"enable": {"one": "{count} plugin turned on.", "other": "{count} plugins turned on."}, "disable": {"one": "{count} plugin turned off.", "other": "{count} plugins turned off."}, "update": {"one": "{count} plugin updated.", "other": "{count} plugins updated."}, "remove": {"one": "{count} plugin deleted.", "other": "{count} plugins deleted."}},
         "browse": "Browse the store",
         "uploadLabel": "Add a plugin from your computer (.dll or .zip)",
         "package": {

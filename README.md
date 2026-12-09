@@ -129,6 +129,8 @@ Admin pages show messages with `SharpPress.Pages.AdminNotice`: call `TempData.No
 
 Any admin input with `data-media-picker="image"` (or `video`, `audio`, `file`) becomes a media field with Select, Change and Remove buttons that open the shared media window, where people can upload or pick from the library. The input keeps the file's address. `data-media-default="/path"` adds a Default button, and `data-media-alt="name"` fills the input with that name in the same row or form with the file's alt text. Scripts can open the window with `window.sharpPressMedia.open({ type: "image", onSelect: file => ... })`, and the input fires `sp:media-select` with `{ id, url, alt, type, name }` after a choice.
 
+Admin list pages use the same list table as the built-in screens. Define a `ListDefinition<T>` (columns, statuses, search) and call `ListTable.Apply(items, ListQuery.From(Request.Query), definition, path, options)`, then render the shared `_ListTop`, `_ListNav` and `_ListHead` partials. `ListTable`, `ListQuery`, `ListDefinition<T>`, `ListResult<T>` and `IScreenOptionsStore` are in `SharpPress.Abstractions` (namespace `SharpPress.Pages`), so a plugin can build a list that matches the rest of the admin. The primary column can never be hidden, and each page shows at most 999 items.
+
 ### Sample plugin
 
 `Samples/SamplePlugin` uses every feature above. Build it, upload `SamplePlugin.dll` in the admin panel and open **Sample feature check** in the sidebar to see each feature run live.

@@ -1,12 +1,10 @@
 @page "/admin/users"
-@using SharpPress.Services.Database
 @model SharpPress.Pages.UsersModel
-@inject FeatherDatabase database
 
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.users"];
-    var users = (await database.GetPagedByLinq<User>(1, 100, u => true, u => u.Id, true)).ToList();
+    var list = Model.List;
     var text = new Dictionary<string, string>
     {
         ["locked"] = T["core.admin.users.locked"],
@@ -35,7 +33,7 @@
 
 <div id="user-message" class="sp-notice inline" role="status" hidden></div>
 
-@if (users.Count == 0)
+@if (!list.AnyItems)
 {
     <div class="empty">
         <p>@T["core.admin.users.empty"]</p>
@@ -43,44 +41,47 @@
 }
 else
 {
-    <div class="table-container">
-        <table class="table-stack">
-            <thead>
-                <tr>
-                    <th>@T["core.admin.users.user"]</th>
-                    <th>@T["core.admin.users.role"]</th>
-                    <th>@T["core.admin.posts.status"]</th>
-                    <th>@T["core.admin.users.lastActive"]</th>
-                    <th>@T["core.admin.common.actions"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var user in users)
-                {
-                    var locked = user.LockedUntil.HasValue && user.LockedUntil > DateTime.UtcNow;
-
-                    <tr>
-                        <td>
-                            <div>
-                                <p class="cell-title" dir="auto">@user.Username</p>
-                                <p class="field-help" dir="ltr">@user.Email</p>
-                            </div>
-                        </td>
-                        <td data-label="@T["core.admin.users.role"]"><span class="badge">@user.Roles</span></td>
-                        <td data-label="@T["core.admin.posts.status"]">
-                            <span class="badge @(locked ? "badge-danger" : user.IsActive ? "badge-success" : "")">@(locked ? text["locked"] : user.IsActive ? text["active"] : text["inactive"])</span>
-                        </td>
-                        <td data-label="@T["core.admin.users.lastActive"]" class="cell-muted">@T.Date(user.LastActive, "g")</td>
-                        <td>
-                            <div class="actions">
-                                <button type="button" class="btn" data-user="@user.UUID" aria-label="@T.Get("core.admin.users.manageNamed", new { name = user.Username })">@T["core.admin.users.manage"]</button>
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <partial name="_ListTop" model="list" />
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "top", "users-list"))" />
+    <form method="post" id="users-list" action="?handler=Bulk">
+        <div class="table-container">
+            <table class="table-stack">
+                <thead><partial name="_ListHead" model="list" /></thead>
+                <tbody>
+                    @if (Model.Users.Count == 0)
+                    {
+                        <tr><td colspan="@list.VisibleColumns">@list.Empty</td></tr>
+                    }
+                    @foreach (var user in Model.Users)
+                    {
+                        var locked = user.LockedUntil.HasValue && user.LockedUntil > DateTime.UtcNow;
+                        var isSelf = string.Equals(user.Username, Model.CurrentUsername, StringComparison.OrdinalIgnoreCase);
+                        <tr>
+                            <td class="sp-list-check">
+                                @if (!isSelf && !user.HasRole(UserRole.Admin))
+                                {
+                                    <input type="checkbox" name="ids" value="@user.UUID" aria-label="@T.Get("core.admin.list.select", new { name = user.Username })" />
+                                }
+                            </td>
+                            <td class="cell-title" data-column="username">
+                                <strong dir="auto">@user.Username</strong>
+                                <div class="sp-row-actions">
+                                    <button type="button" data-user="@user.UUID" aria-label="@T.Get("core.admin.users.manageNamed", new { name = user.Username })">@T["core.admin.users.manage"]</button>
+                                </div>
+                            </td>
+                            <td data-column="email" data-label="@T["core.admin.users.email"]" class="cell-muted" dir="ltr" hidden="@list.IsHidden("email")">@user.Email</td>
+                            <td data-column="role" data-label="@T["core.admin.users.role"]" hidden="@list.IsHidden("role")"><span class="badge">@user.Roles</span></td>
+                            <td data-column="status" data-label="@T["core.admin.posts.status"]" hidden="@list.IsHidden("status")">
+                                <span class="badge @(locked ? "badge-danger" : user.IsActive ? "badge-success" : "")">@(locked ? text["locked"] : user.IsActive ? text["active"] : text["inactive"])</span>
+                            </td>
+                            <td data-column="lastActive" data-label="@T["core.admin.users.lastActive"]" class="cell-muted" hidden="@list.IsHidden("lastActive")">@T.Date(user.LastActive, "g")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </form>
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "bottom", "users-list"))" />
 }
 
 <dialog class="dialog" id="user-dialog" aria-labelledby="user-title">

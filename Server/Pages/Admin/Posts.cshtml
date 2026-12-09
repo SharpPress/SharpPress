@@ -4,6 +4,8 @@
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.posts"];
+    var list = Model.List;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
 }
 
 <header class="page-header">
@@ -11,7 +13,7 @@
     <a href="/admin/posts/0/edit" class="btn btn-primary">@T["core.admin.posts.new"]</a>
 </header>
 
-@if (!Model.Posts.Any())
+@if (!list.AnyItems)
 {
     <div class="empty">
         <p>@T["core.admin.posts.empty"]</p>
@@ -20,47 +22,104 @@
 }
 else
 {
-    <div class="table-container">
-        <table class="table-stack">
-            <thead>
-                <tr>
-                    <th>@T["core.admin.posts.title"]</th>
-                    <th>@T["core.admin.posts.type"]</th>
-                    <th>@T["core.admin.posts.status"]</th>
-                    <th>@T["core.admin.posts.author"]</th>
-                    <th>@T["core.admin.posts.changed"]</th>
-                    <th>@T["core.admin.common.actions"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var post in Model.Posts.OrderByDescending(p => p.UpdatedAt))
-                {
-                    var statusClass = post.Status switch
-                    {
-                        PostStatus.Draft => "badge-warning",
-                        PostStatus.Published => "badge-success",
-                        PostStatus.Scheduled => "badge-primary",
-                        _ => ""
-                    };
-                    var name = string.IsNullOrWhiteSpace(post.Title) ? T["core.admin.posts.untitled"] : post.Title;
+    <partial name="_ListTop" model="list" />
 
-                    <tr>
-                        <td class="cell-title" dir="auto">@name</td>
-                        <td data-label="@T["core.admin.posts.type"]">@T["core.admin.postType." + post.Type]</td>
-                        <td data-label="@T["core.admin.posts.status"]"><span class="badge @statusClass">@T["core.admin.postStatus." + post.Status]</span></td>
-                        <td data-label="@T["core.admin.posts.author"]" class="cell-muted">@post.AuthorUsername</td>
-                        <td data-label="@T["core.admin.posts.changed"]" class="cell-muted">@T.Date(post.UpdatedAt, "g")</td>
-                        <td>
-                            <div class="actions">
-                                <a href="/admin/posts/@post.Id/edit" class="btn">@T["core.admin.common.edit"]</a>
-                                <form method="post" asp-page-handler="Delete" asp-route-id="@post.Id" data-confirm="@T.Get("core.admin.posts.confirmDelete", new { name })">
-                                    <button type="submit" class="btn btn-danger">@T["core.admin.common.delete"]</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <form method="get" action="@list.Path" class="sp-list-filters">
+        @foreach (var (key, value) in new Dictionary<string, string> { ["status"] = list.Query.Status, ["s"] = list.Query.Search, ["orderby"] = list.Query.OrderBy, ["order"] = list.Query.Order }.Where(pair => pair.Value.Length > 0))
+        {
+            <input type="hidden" name="@key" value="@value" />
+        }
+        <label class="visually-hidden" for="filter-month">@T["core.admin.list.allDates"]</label>
+        <select id="filter-month" name="month">
+            <option value="">@T["core.admin.list.allDates"]</option>
+            @foreach (var month in Model.Months)
+            {
+                var date = DateTime.ParseExact(month + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                <option value="@month" selected="@(list.Query.Filter("month") == month)">@date.ToString("MMMM yyyy", culture)</option>
+            }
+        </select>
+        <label class="visually-hidden" for="filter-category">@T["core.admin.list.allCategories"]</label>
+        <select id="filter-category" name="category">
+            <option value="">@T["core.admin.list.allCategories"]</option>
+            @foreach (var category in Model.Categories.OrderBy(category => category.Name))
+            {
+                <option value="@category.Id" selected="@(list.Query.Filter("category") == category.Id.ToString())">@category.Name</option>
+            }
+        </select>
+        <label class="visually-hidden" for="filter-type">@T["core.admin.list.allTypes"]</label>
+        <select id="filter-type" name="type">
+            <option value="">@T["core.admin.list.allTypes"]</option>
+            @foreach (var type in Enum.GetValues<PostType>())
+            {
+                <option value="@type" selected="@(string.Equals(list.Query.Filter("type"), type.ToString(), StringComparison.OrdinalIgnoreCase))">@T["core.admin.postType." + type]</option>
+            }
+        </select>
+        <button type="submit" class="btn">@T["core.admin.list.filter"]</button>
+    </form>
+
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "top", "posts-list"))" />
+
+    <form method="post" id="posts-list" action="?handler=Bulk">
+        <div class="table-container">
+            <table class="table-stack">
+                <thead><partial name="_ListHead" model="list" /></thead>
+                <tbody>
+                    @if (Model.Posts.Count == 0)
+                    {
+                        <tr><td colspan="@list.VisibleColumns">@list.Empty</td></tr>
+                    }
+                    @foreach (var post in Model.Posts)
+                    {
+                        var statusClass = post.Status switch
+                        {
+                            PostStatus.Draft => "badge-warning",
+                            PostStatus.Published => "badge-success",
+                            PostStatus.Scheduled => "badge-primary",
+                            _ => ""
+                        };
+                        var name = string.IsNullOrWhiteSpace(post.Title) ? T["core.admin.posts.untitled"] : post.Title;
+                        var dateLabel = post.Status switch
+                        {
+                            PostStatus.Published => T["core.admin.postStatus.Published"],
+                            PostStatus.Scheduled => T["core.admin.postStatus.Scheduled"],
+                            _ => T["core.admin.list.modified"]
+                        };
+
+                        <tr>
+                            <td class="sp-list-check"><input type="checkbox" name="ids" value="@post.Id" aria-label="@T.Get("core.admin.list.select", new { name })" /></td>
+                            <td class="cell-title" data-column="title">
+                                <a href="/admin/posts/@post.Id/edit" dir="auto"><strong>@name</strong></a>
+                                @if (post.Status != PostStatus.Published && list.Query.Status != post.Status.ToString().ToLowerInvariant())
+                                {
+                                    <span class="cell-muted">— @T["core.admin.postStatus." + post.Status]</span>
+                                }
+                                <div class="sp-row-actions">
+                                    <a href="/admin/posts/@post.Id/edit">@T["core.admin.common.edit"]</a>
+                                    <button type="submit" class="is-danger" formaction="?handler=Delete&amp;id=@post.Id" data-confirm="@T.Get("core.admin.posts.confirmDelete", new { name })">@T["core.admin.common.delete"]</button>
+                                    @if (post.Status == PostStatus.Published && !string.IsNullOrEmpty(post.Slug))
+                                    {
+                                        <a href="/@post.Slug" hx-boost="false" target="_blank" rel="noopener">@T["core.admin.list.view"]</a>
+                                    }
+                                </div>
+                            </td>
+                            <td data-column="type" data-label="@T["core.admin.posts.type"]" hidden="@list.IsHidden("type")">@T["core.admin.postType." + post.Type]</td>
+                            <td data-column="status" data-label="@T["core.admin.posts.status"]" hidden="@list.IsHidden("status")"><span class="badge @statusClass">@T["core.admin.postStatus." + post.Status]</span></td>
+                            <td data-column="author" data-label="@T["core.admin.posts.author"]" class="cell-muted" hidden="@list.IsHidden("author")">@post.AuthorUsername</td>
+                            <td data-column="categories" data-label="@T["core.admin.nav.categories"]" hidden="@list.IsHidden("categories")">
+                                @{ var cats = Model.CategoriesOf.TryGetValue(post.Id, out var found) ? found : new List<Category>(); }
+                                @if (cats.Count == 0) { <span class="cell-muted">—</span> }
+                                @for (var c = 0; c < cats.Count; c++)
+                                {
+                                    <a href="@list.Query.Url(list.Path, new Dictionary<string, string?> { ["category"] = cats[c].Id.ToString(), ["paged"] = null })">@cats[c].Name</a>@(c < cats.Count - 1 ? ", " : "")
+                                }
+                            </td>
+                            <td data-column="date" data-label="@T["core.admin.list.date"]" class="cell-muted" hidden="@list.IsHidden("date")">@dateLabel<br />@T.Date(SharpPress.Pages.PostsModel.DateOf(post), "g")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </form>
+
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "bottom", "posts-list"))" />
 }

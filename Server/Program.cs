@@ -169,6 +169,8 @@ namespace SharpPress
             builder.Services.AddSingleton<SetupQueue>();
             builder.Services.AddSingleton<TemplateStore>();
             builder.Services.AddSingleton<TemplateMediaStore>();
+            builder.Services.AddSingleton<SharpPress.Pages.ScreenOptionsStore>();
+            builder.Services.AddSingleton<SharpPress.Pages.IScreenOptionsStore>(services => services.GetRequiredService<SharpPress.Pages.ScreenOptionsStore>());
             builder.Services.AddOverridable<IVideoStreamingService, VideoStreamingService>();
             builder.Services.AddSingleton<IAdminMenuService, AdminMenuService>();
             builder.Services.AddSingleton<ThemeManager>();

@@ -4,6 +4,7 @@
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.media"];
+    var list = Model.List;
 }
 
 <header class="page-header">
@@ -18,7 +19,7 @@
     <button type="submit" class="btn btn-primary">@T["core.admin.common.upload"]</button>
 </form>
 
-@if (!Model.MediaItems.Any())
+@if (!list.AnyItems)
 {
     <div class="empty">
         <p>@T["core.admin.media.empty"]</p>
@@ -26,19 +27,14 @@
 }
 else
 {
-    <div class="field">
-        <label for="media-filter">@T["core.admin.media.show"]</label>
-        <select id="media-filter">
-            <option value="all">@T["core.admin.media.all"]</option>
-            <option value="image">@T["core.admin.media.images"]</option>
-            <option value="video">@T["core.admin.media.videos"]</option>
-            <option value="audio">@T["core.admin.media.audio"]</option>
-            <option value="document">@T["core.admin.media.documents"]</option>
-        </select>
-    </div>
-
-    <div class="media-grid">
-        @foreach (var media in Model.MediaItems.OrderByDescending(m => m.CreatedAt))
+    <partial name="_ListTop" model="list" />
+    <p class="sp-list-count" aria-live="polite">@T.Plural("core.admin.list.items", list.Total)</p>
+    @if (Model.MediaItems.Count == 0)
+    {
+        <p class="field-help">@list.Empty</p>
+    }
+    <div class="media-grid" id="media-grid">
+        @foreach (var media in Model.MediaItems)
         {
             <article class="media-card" data-type="@media.MediaType">
                 @if (media.MediaType == "image")
@@ -63,6 +59,12 @@ else
             </article>
         }
     </div>
+    <div id="media-more">
+        @if (list.Page < list.Pages)
+        {
+            <a class="btn sp-media-more" href="@list.PageUrl(list.Page + 1)" hx-get="@list.PageUrl(list.Page + 1)" hx-select="#media-grid > *" hx-target="#media-grid" hx-swap="beforeend" hx-select-oob="#media-more" hx-push-url="false" data-busy-text="@T["core.admin.mediaPicker.more"]">@T["core.admin.mediaPicker.more"]</a>
+        }
+    </div>
 }
 
 @section Scripts {
@@ -70,7 +72,6 @@ else
     (() => {
         const form = document.getElementById("upload-form");
         const input = document.getElementById("upload-files");
-        const filter = document.getElementById("media-filter");
 
         form.addEventListener("dragover", event => event.preventDefault());
 
@@ -78,12 +79,6 @@ else
             event.preventDefault();
             input.files = event.dataTransfer.files;
             form.requestSubmit();
-        });
-
-        filter?.addEventListener("change", () => {
-            document.querySelectorAll(".media-card").forEach(card => {
-                card.hidden = filter.value !== "all" && card.dataset.type !== filter.value;
-            });
         });
     })();
 </script>

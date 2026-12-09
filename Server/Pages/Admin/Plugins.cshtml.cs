@@ -42,7 +42,81 @@ namespace SharpPress.Pages
                 Updates = await store.UpdatesAsync(timeout.Token);
             }
 
+            var admin = await RequireAdminAsync();
+            var options = HttpContext.RequestServices.GetRequiredService<SharpPress.Pages.ScreenOptionsStore>().Get(admin?.Username, Screen);
+            var result = ListTable.Apply(pluginManager.GetLoadedPlugins().Values, ListQuery.From(Request.Query), Definition(T, Updates), Request.PathBase + "/admin/plugins", options);
+            Rows = result.Rows;
+            List = result.View.With(new[]
+            {
+                new ListBulkAction("enable", T["core.admin.plugins.turnOn"]),
+                new ListBulkAction("disable", T["core.admin.plugins.turnOff"], T["core.admin.plugins.confirmBulkDisable"]),
+                new ListBulkAction("update", T["core.admin.plugins.update"]),
+                new ListBulkAction("remove", T["core.admin.plugins.remove"], T["core.admin.plugins.confirmBulkRemove"])
+            }, T["core.admin.plugins.search"], T["core.admin.plugins.notFound"]);
             return Page();
+        }
+
+        public const string Screen = "plugins";
+
+        public IReadOnlyList<PluginInfo> Rows { get; private set; } = Array.Empty<PluginInfo>();
+        public ListView List { get; private set; } = null!;
+
+        public static ListDefinition<PluginInfo> Definition(SharpPress.Localization.ITranslator t, IReadOnlyDictionary<string, StorePlugin> updates)
+            => new()
+            {
+                Screen = Screen,
+                Columns = new[]
+                {
+                    new ListColumn<PluginInfo>("plugin", t["core.admin.plugins.plugin"], plugin => plugin.Name.ToLowerInvariant(), Primary: true),
+                    new ListColumn<PluginInfo>("version", t["core.admin.common.version"]),
+                    new ListColumn<PluginInfo>("author", t["core.admin.posts.author"], plugin => plugin.Author.ToLowerInvariant()),
+                    new ListColumn<PluginInfo>("status", t["core.admin.posts.status"])
+                },
+                Statuses = new[]
+                {
+                    new ListStatus<PluginInfo>("all", t["core.admin.list.all"], _ => true),
+                    new ListStatus<PluginInfo>("active", t["core.admin.plugins.active"], plugin => plugin.Enabled),
+                    new ListStatus<PluginInfo>("inactive", t["core.admin.plugins.inactive"], plugin => !plugin.Enabled),
+                    new ListStatus<PluginInfo>("update", t["core.admin.plugins.updates"], plugin => updates.ContainsKey(plugin.Name))
+                },
+                Search = (plugin, text) => ListTable.Contains(plugin.Name, text) || ListTable.Contains(plugin.Description, text) || ListTable.Contains(plugin.Author, text),
+                DefaultOrderBy = "plugin"
+            };
+
+        public async Task<IActionResult> OnPostBulkAsync(string? bulkAction, string[]? ids)
+        {
+            var admin = await RequireAdminAsync();
+            if (admin == null)
+                return RedirectToPage("/Login");
+
+            var names = (ids ?? Array.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var loaded = pluginManager.GetLoadedPlugins();
+            var done = 0;
+            var failed = new List<string>();
+            var store = HttpContext.RequestServices.GetService<PluginStore>();
+            var updates = bulkAction == "update" && store != null ? await store.UpdatesAsync(HttpContext.RequestAborted) : new Dictionary<string, StorePlugin>();
+            foreach (var name in names.Where(loaded.ContainsKey))
+            {
+                var info = loaded[name];
+                bool? ok = bulkAction switch
+                {
+                    "enable" when !info.Enabled => await pluginManager.EnablePluginAsync(name),
+                    "disable" when info.Enabled => await pluginManager.DisablePluginAsync(name),
+                    "remove" => await pluginManager.RemovePluginAsync(name),
+                    "update" when store != null && updates.ContainsKey(name) => (await store.UpdateAsync(name, admin.Username, HttpContext.RequestAborted)).Succeeded,
+                    _ => null
+                };
+                if (ok == true)
+                    done++;
+                else if (ok == false)
+                    failed.Add(name);
+            }
+
+            if (done > 0 && bulkAction is "enable" or "disable" or "update" or "remove")
+                TempData.Notify(AdminNotice.Success(T.Plural("core.admin.plugins.bulk." + bulkAction, done)));
+            if (failed.Count > 0)
+                TempData.Notify(AdminNotice.Error(T.Get("core.admin.plugins.bulkFailed", new { names = string.Join(", ", failed) })));
+            return RedirectToPage();
         }
 
         public async Task<IActionResult> OnPostUpdateAsync(string name)

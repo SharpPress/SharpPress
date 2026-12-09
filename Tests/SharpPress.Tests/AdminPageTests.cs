@@ -51,6 +51,9 @@ namespace SharpPress.Tests
             _installer = new ThemeInstaller(_themes, renderer);
             _services = PageHarness.Services(services =>
             {
+                services.AddSingleton(new ScreenOptionsStore(Path.Combine(_root, "screen-options.json")));
+                services.AddSingleton(Fake<ITaxonomyService>.Create().Instance);
+                services.AddSingleton(Fake<IPostService>.Create().Instance);
                 services.AddSingleton(provider => new ThemePages(_themes, _settings, renderer, new FilterPipeline(Log), new ServerConfig(), _previews, _menus, _widgets, Log, provider.GetRequiredService<TranslationRegistry>()));
             });
         }
@@ -777,7 +780,7 @@ namespace SharpPress.Tests
             await templates.ApplyAsync(new SiteTemplate { Id = "t", Name = "T", Plugins = { new TemplatePlugin { Name = "Gone" }, new TemplatePlugin { Name = "../bad" } } }, "admin", applied);
             Assert.Equal("core.admin.store.downloadFailed", applied.Errors.Single().Key);
 
-            var pluginsPage = Prepare(new SharpPress.Pages.PluginsModel(Users(true), manager), PageHarness.Services(services => services.AddSingleton(packages).AddSingleton(store)));
+            var pluginsPage = Prepare(new SharpPress.Pages.PluginsModel(Users(true), manager), PageHarness.Services(services => services.AddSingleton(packages).AddSingleton(store).AddSingleton(new ScreenOptionsStore(Path.Combine(_root, "plugin-screen.json")))));
             Assert.IsType<PageResult>(await pluginsPage.OnGet());
             Assert.Empty(pluginsPage.Updates);
             Assert.IsType<RedirectToPageResult>(await pluginsPage.OnPostUpdateAsync("Shop"));
@@ -889,7 +892,7 @@ namespace SharpPress.Tests
             Assert.Single(postsPage.Posts);
             await postsPage.OnPostDeleteAsync(3);
             Assert.True(postControl.WasCalled("DeletePostAsync"));
-            Assert.Equal("Post deleted.", Flash(postsPage));
+            Assert.Equal("Post deleted.", postsPage.TempData.Take().Single().Message);
 
             var categories = Prepare(new CategoriesModel(taxonomy, Users(true)), _services);
             Assert.IsType<PageResult>(await categories.OnGet());
@@ -982,6 +985,170 @@ namespace SharpPress.Tests
             var widget = _widgets.Get(region).Last();
             Assert.Equal("core.admin.widgets.badUrl", _widgets.Update(region, widget.Id, "", new Dictionary<string, string> { ["src"] = "javascript:alert(1)" })!.Key);
             Assert.Null(_widgets.Update(region, widget.Id, "", new Dictionary<string, string> { ["src"] = "/media/a.png" }));
+        }
+
+        [Fact]
+        public async Task PostBulkActionsCountWhatChangedAndIgnoreEmptyChoices()
+        {
+            var stored = new Dictionary<int, Post>
+            {
+                [1] = new() { Id = 1, Title = "One", Status = PostStatus.Draft },
+                [2] = new() { Id = 2, Title = "Two", Status = PostStatus.Published, PublishedAt = new DateTime(2026, 1, 1) },
+                [3] = new() { Id = 3, Title = "Three", Status = PostStatus.Draft }
+            };
+            var (posts, control) = Fake<IPostService>.Create(new()
+            {
+                ["GetAllPostsAsync"] = _ => Task.FromResult(stored.Values.ToList()),
+                ["GetPostByIdAsync"] = args => Task.FromResult(stored.TryGetValue((int)args[0]!, out var post) ? post : null),
+                ["UpdatePostAsync"] = args => Task.FromResult((Post)args[0]!)
+            });
+
+            var page = Prepare(new PostsModel(posts, Users(true)), _services);
+            Assert.IsType<RedirectResult>(await page.OnPostBulkAsync("publish", new[] { 1, 2, 2, 9 }));
+            Assert.Equal(PostStatus.Published, stored[1].Status);
+            Assert.NotNull(stored[1].PublishedAt);
+            Assert.Equal(new DateTime(2026, 1, 1), stored[2].PublishedAt);
+            Assert.Equal("1 post published.", page.TempData.Take().Single().Message);
+
+            page = Prepare(new PostsModel(posts, Users(true)), _services);
+            await page.OnPostBulkAsync("draft", new[] { 1, 2, 3 });
+            Assert.Equal("2 posts set to draft.", page.TempData.Take().Single().Message);
+
+            page = Prepare(new PostsModel(posts, Users(true)), _services);
+            await page.OnPostBulkAsync("", new[] { 1 });
+            await page.OnPostBulkAsync("delete", null);
+            Assert.Empty(page.TempData.Take());
+            Assert.False(control.WasCalled("DeletePostAsync"));
+
+            await page.OnPostBulkAsync("delete", new[] { 1, 3 });
+            Assert.Equal("2 posts deleted.", page.TempData.Take().Single().Message);
+
+            Assert.IsType<RedirectToPageResult>(await Prepare(new PostsModel(posts, Users(false)), _services).OnPostBulkAsync("delete", new[] { 1 }));
+        }
+
+        [Fact]
+        public async Task PostListFiltersByStatusMonthTypeAndCategory()
+        {
+            var all = new List<Post>
+            {
+                new() { Id = 1, Title = "Alpha", Status = PostStatus.Published, Type = PostType.Page, PublishedAt = new DateTime(2026, 3, 2), AuthorUsername = "admin" },
+                new() { Id = 2, Title = "Beta", Status = PostStatus.Draft, UpdatedAt = new DateTime(2026, 4, 2), AuthorUsername = "sam" },
+                new() { Id = 3, Title = "Gamma", Status = PostStatus.Scheduled, ScheduledAt = new DateTime(2026, 5, 2), AuthorUsername = "admin" }
+            };
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetAllPostsAsync"] = _ => Task.FromResult(all.ToList()),
+                ["GetPostCategoriesAsync"] = args => Task.FromResult((int)args[0]! == 2 ? new List<Category> { new() { Id = 7, Name = "News" } } : new List<Category>())
+            });
+
+            async Task<PostsModel> Load(string query)
+            {
+                var page = Prepare(new PostsModel(posts, Users(true)), _services, query: query);
+                await page.OnGet();
+                return page;
+            }
+
+            Assert.Equal(new[] { 3, 2, 1 }, (await Load("")).Posts.Select(post => post.Id));
+            Assert.Equal(new[] { 3, 1 }, (await Load("?status=mine")).Posts.Select(post => post.Id));
+            Assert.Equal(new[] { 2 }, (await Load("?category=7")).Posts.Select(post => post.Id));
+            Assert.Equal(new[] { 1 }, (await Load("?month=2026-03")).Posts.Select(post => post.Id));
+            Assert.Equal(new[] { 1 }, (await Load("?type=page")).Posts.Select(post => post.Id));
+            Assert.Equal(new[] { 1, 2, 3 }, (await Load("?orderby=title&order=asc")).Posts.Select(post => post.Id));
+            var searched = await Load("?s=gam");
+            Assert.Equal(3, searched.Posts.Single().Id);
+            Assert.Equal("No posts found.", searched.List.Empty);
+            Assert.Equal(new[] { "2026-05", "2026-04", "2026-03" }, searched.Months);
+            Assert.Equal(new[] { "all", "mine", "published", "draft", "scheduled" }, searched.List.Statuses.Select(status => status.Key));
+        }
+
+        [Fact]
+        public void UsersCanNeverBulkDeleteThemselvesOrAnAdministrator()
+        {
+            var admin = new User { UUID = "a", Username = "boss", Roles = UserRole.Admin };
+            Assert.False(UsersModel.CanBulkDelete(admin, admin));
+            Assert.False(UsersModel.CanBulkDelete(new User { UUID = "b", Username = "other", Roles = UserRole.Admin }, admin));
+            Assert.False(UsersModel.CanBulkDelete(new User { UUID = "c", Username = "BOSS", Roles = UserRole.User }, admin));
+            Assert.True(UsersModel.CanBulkDelete(new User { UUID = "d", Username = "reader", Roles = UserRole.User }, admin));
+        }
+
+        [Fact]
+        public async Task TaxonomyBulkDeleteAndScreenOptionsSave()
+        {
+            var (taxonomy, control) = Fake<ITaxonomyService>.Create(new()
+            {
+                ["GetAllTagsAsync"] = _ => Task.FromResult(new List<Tag> { new() { Id = 1, Name = "b" }, new() { Id = 2, Name = "a" } })
+            });
+            var categories = Prepare(new CategoriesModel(taxonomy, Users(true)), _services);
+            await categories.OnPostBulkAsync("delete", new[] { 4, 5 });
+            Assert.Equal("2 categories deleted.", categories.TempData.Take().Single().Message);
+            var tags = Prepare(new TagsModel(taxonomy, Users(true)), _services);
+            Assert.IsType<PageResult>(await tags.OnGet());
+            Assert.Equal(new[] { "a", "b" }, tags.Tags.Select(tag => tag.Name));
+            await tags.OnPostBulkAsync("delete", new[] { 1 });
+            Assert.Equal("1 tag deleted.", tags.TempData.Take().Single().Message);
+            Assert.True(control.WasCalled("DeleteTagAsync"));
+
+            var options = Prepare(new ScreenOptionsModel(_services.GetRequiredService<ScreenOptionsStore>(), Users(true)), _services);
+            Assert.IsType<LocalRedirectResult>(await options.OnPostAsync("tags", 5, new[] { "slug", "count" }, new[] { "count" }, "/admin/tags?s=a"));
+            var saved = _services.GetRequiredService<ScreenOptionsStore>().Get("admin", "tags");
+            Assert.Equal(5, saved.PerPage);
+            Assert.Equal(new[] { "slug" }, saved.Hidden);
+            Assert.IsType<RedirectResult>(await options.OnPostAsync("tags", 0, null, null, "https://evil.test/"));
+            Assert.Equal(ListTable.DefaultPerPage, _services.GetRequiredService<ScreenOptionsStore>().Get("admin", "tags").PerPage);
+            Assert.IsType<RedirectToPageResult>(await Prepare(new ScreenOptionsModel(_services.GetRequiredService<ScreenOptionsStore>(), Users(false)), _services).OnPostAsync("tags", 5, null, null, null));
+        }
+
+        [Fact]
+        public async Task ScreenOptionsOnlyRedirectsToLocalPaths()
+        {
+            Assert.True(ScreenOptionsModel.IsLocal("/admin/posts?s=a"));
+            Assert.True(ScreenOptionsModel.IsLocal("/"));
+            Assert.False(ScreenOptionsModel.IsLocal(null));
+            Assert.False(ScreenOptionsModel.IsLocal(""));
+            Assert.False(ScreenOptionsModel.IsLocal("//evil.test"));
+            Assert.False(ScreenOptionsModel.IsLocal("/\\evil.test"));
+            Assert.False(ScreenOptionsModel.IsLocal("https://evil.test/"));
+            var options = Prepare(new ScreenOptionsModel(_services.GetRequiredService<ScreenOptionsStore>(), Users(true)), _services);
+            Assert.IsType<RedirectResult>(options.OnGet());
+            Assert.IsType<RedirectToPageResult>(await Prepare(new CategoriesModel(Fake<ITaxonomyService>.Create().Instance, Users(false)), _services).OnPostBulkAsync("delete", new[] { 1 }));
+        }
+
+        [Fact]
+        public async Task CategoriesListShowsTheTreeAndCounts()
+        {
+            var parent = new Category { Id = 1, Name = "Parent", Slug = "parent" };
+            var child = new Category { Id = 2, Name = "Child", Slug = "child", ParentId = 1 };
+            var (taxonomy, _) = Fake<ITaxonomyService>.Create(new()
+            {
+                ["GetAllCategoriesAsync"] = _ => Task.FromResult(new List<Category> { parent, child }),
+                ["BuildCategoryTree"] = _ => new List<CategoryNode> { new() { Category = parent, Children = new List<CategoryNode> { new() { Category = child } } } }
+            });
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetAllPostsAsync"] = _ => Task.FromResult(new List<Post> { new() { Id = 7 } }),
+                ["GetPostCategoriesAsync"] = _ => Task.FromResult(new List<Category> { child, child })
+            });
+            var services = PageHarness.Services(s => s.AddSingleton(posts).AddSingleton(new ScreenOptionsStore(Path.Combine(_root, "categories-screen.json"))));
+            var page = Prepare(new CategoriesModel(taxonomy, Users(true)), services);
+            Assert.IsType<PageResult>(await page.OnGet());
+            Assert.Equal(2, page.Rows.Count);
+            Assert.Equal(1, page.Counts[2]);
+            Assert.False(page.Counts.ContainsKey(1));
+        }
+
+        [Fact]
+        public async Task UsersAndPluginsListsRejectNonAdminsAndIgnoreEmptySelections()
+        {
+            var guest = Users(false);
+            var users = Prepare(new UsersModel(guest, null!, Log), _services);
+            Assert.IsType<RedirectToPageResult>(await users.OnGet());
+            Assert.IsType<RedirectToPageResult>(await users.OnPostBulkAsync("delete", new[] { "x" }));
+            var plugins = Prepare(new PluginsModel(guest, null!), _services);
+            Assert.IsType<RedirectToPageResult>(await plugins.OnGet());
+            Assert.IsType<RedirectToPageResult>(await plugins.OnPostBulkAsync("disable", new[] { "Shop" }));
+            var admin = Prepare(new UsersModel(Users(true), null!, Log), _services);
+            Assert.IsType<RedirectToPageResult>(await admin.OnPostBulkAsync("delete", null));
+            Assert.Empty(admin.TempData.Take());
         }
 
         [Fact]

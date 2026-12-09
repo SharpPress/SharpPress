@@ -22,13 +22,85 @@ namespace SharpPress.Pages
         [BindProperty(SupportsGet = true)]
         public string? SearchQuery { get; set; }
 
+        public IReadOnlyList<User> Users { get; private set; } = Array.Empty<User>();
+        public ListView List { get; private set; } = null!;
+        public string CurrentUsername { get; private set; } = "";
+
+        public const string Screen = "users";
+
+        public static ListDefinition<User> Definition(SharpPress.Localization.ITranslator t)
+            => new()
+            {
+                Screen = Screen,
+                Columns = new[]
+                {
+                    new ListColumn<User>("username", t["core.admin.users.user"], user => user.Username.ToLowerInvariant(), Primary: true),
+                    new ListColumn<User>("email", t["core.admin.users.email"], user => user.Email.ToLowerInvariant()),
+                    new ListColumn<User>("role", t["core.admin.users.role"]),
+                    new ListColumn<User>("status", t["core.admin.posts.status"]),
+                    new ListColumn<User>("lastActive", t["core.admin.users.lastActive"], user => user.LastActive, DescendingFirst: true)
+                },
+                Statuses = new[]
+                {
+                    new ListStatus<User>("all", t["core.admin.list.all"], _ => true),
+                    new ListStatus<User>("admin", t["core.admin.users.roles.Admin"], user => user.HasRole(UserRole.Admin)),
+                    new ListStatus<User>("moderator", t["core.admin.users.roles.Moderator"], user => !user.HasRole(UserRole.Admin) && user.HasAnyRole(UserRole.Moderator)),
+                    new ListStatus<User>("support", t["core.admin.users.roles.Support"], user => !user.HasRole(UserRole.Admin) && user.HasAnyRole(UserRole.Support)),
+                    new ListStatus<User>("user", t["core.admin.users.roles.User"], user => user.Roles == UserRole.User),
+                    new ListStatus<User>("banned", t["core.admin.users.roles.Banned"], user => user.Roles == UserRole.Banned)
+                },
+                Search = (user, text) => ListTable.Contains(user.Username, text) || ListTable.Contains(user.Email, text),
+                DefaultOrderBy = "username"
+            };
+
         public async Task<IActionResult> OnGet()
         {
             var user = await _userService.GetUserAsync(User);
             if (user == null || !user.HasRole(UserRole.Admin))
                 return RedirectToPage("/Login");
 
+            CurrentUsername = user.Username;
+            var options = HttpContext.RequestServices.GetRequiredService<ScreenOptionsStore>().Get(user.Username, Screen);
+            var result = ListTable.Apply(await _database.GetAll<User>(), ListQuery.From(Request.Query), Definition(T), Request.PathBase + "/admin/users", options);
+            Users = result.Rows;
+            List = result.View.With(new[] { new ListBulkAction("delete", T["core.admin.users.delete"], T["core.admin.users.confirmBulkDelete"]) }, T["core.admin.users.search"], T["core.admin.users.notFound"]);
             return Page();
+        }
+
+        public static bool CanBulkDelete(User target, User admin)
+            => !target.HasRole(UserRole.Admin) && target.UUID != admin.UUID && !string.Equals(target.Username, admin.Username, StringComparison.OrdinalIgnoreCase);
+
+        public async Task<IActionResult> OnPostBulkAsync(string? bulkAction, string[]? ids)
+        {
+            var admin = await _userService.GetUserAsync(User);
+            if (admin == null || !admin.HasRole(UserRole.Admin))
+                return RedirectToPage("/Login");
+
+            var deleted = 0;
+            var skipped = 0;
+            if (bulkAction == "delete")
+            {
+                foreach (var uuid in (ids ?? Array.Empty<string>()).Distinct())
+                {
+                    var user = await _database.GetByLinq<User>(u => u.UUID == uuid);
+                    if (user == null)
+                        continue;
+                    if (!CanBulkDelete(user, admin))
+                    {
+                        skipped++;
+                        continue;
+                    }
+                    await _database.Delete<User>(user.Id);
+                    _userService.InvalidateUserCache(user.Username);
+                    _logger.Log($"User '{user.Username}' (UUID: {user.UUID}) was deleted by {admin.Username}");
+                    deleted++;
+                }
+            }
+            if (deleted > 0)
+                TempData.Notify(AdminNotice.Success(T.Plural("core.admin.users.bulkDeleted", deleted)));
+            if (skipped > 0)
+                TempData.Notify(AdminNotice.Warning(T.Plural("core.admin.users.bulkSkipped", skipped)));
+            return RedirectToPage();
         }
 
         public async Task<IActionResult> OnGetViewUser(string uuid)

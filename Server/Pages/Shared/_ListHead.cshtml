@@ -1,0 +1,20 @@
+@model SharpPress.Pages.ListView
+<tr>
+    @if (Model.BulkActions.Count > 0)
+    {
+        <td class="sp-list-check"><input type="checkbox" data-select-all aria-label="@T["core.admin.list.selectAll"]" /></td>
+    }
+    @foreach (var column in Model.Columns)
+    {
+        <th scope="col" class="column-@column.Key" hidden="@column.Hidden" aria-sort="@column.AriaSort" data-column="@column.Key">
+            @if (column.Sortable)
+            {
+                <a href="@column.SortUrl" class="sp-sort @(column.AriaSort != null ? "is-sorted is-" + column.AriaSort : null)">@column.Label<span class="sp-sort-arrow" aria-hidden="true"></span></a>
+            }
+            else
+            {
+                @column.Label
+            }
+        </th>
+    }
+</tr>

@@ -6,18 +6,7 @@
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.categories"];
 
-    var rows = new List<(Category Category, int Depth)>();
-
-    void Add(IEnumerable<CategoryNode> nodes, int depth)
-    {
-        foreach (var node in nodes)
-        {
-            rows.Add((node.Category, depth));
-            Add(node.Children, depth + 1);
-        }
-    }
-
-    Add(Model.CategoryTree, 0);
+    var list = Model.List;
 }
 
 <header class="page-header">
@@ -53,7 +42,7 @@
     <button type="submit" class="btn btn-primary">@T["core.admin.categories.add"]</button>
 </form>
 
-@if (!rows.Any())
+@if (!list.AnyItems)
 {
     <div class="empty">
         <p>@T["core.admin.categories.empty"]</p>
@@ -61,33 +50,40 @@
 }
 else
 {
-    <div class="table-container">
-        <table class="table-stack">
-            <thead>
-                <tr>
-                    <th>@T["core.admin.common.name"]</th>
-                    <th>@T["core.admin.common.slug"]</th>
-                    <th>@T["core.admin.common.description"]</th>
-                    <th>@T["core.admin.common.actions"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in rows)
-                {
-                    <tr>
-                        <td class="cell-title" dir="auto">@(new string('—', row.Depth)) @row.Category.Name</td>
-                        <td data-label="@T["core.admin.common.slug"]" class="cell-muted" dir="auto">/@row.Category.Slug</td>
-                        <td data-label="@T["core.admin.common.description"]" class="cell-muted" dir="auto">@row.Category.Description</td>
-                        <td>
-                            <div class="actions">
-                                <form method="post" asp-page-handler="Delete" asp-route-id="@row.Category.Id" data-confirm="@T.Get("core.admin.categories.confirmDelete", new { name = row.Category.Name })">
-                                    <button type="submit" class="btn btn-danger">@T["core.admin.common.delete"]</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <partial name="_ListTop" model="list" />
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "top", "categories-list"))" />
+    <form method="post" id="categories-list" action="?handler=Bulk">
+        <div class="table-container">
+            <table class="table-stack">
+                <thead><partial name="_ListHead" model="list" /></thead>
+                <tbody>
+                    @if (Model.Rows.Count == 0)
+                    {
+                        <tr><td colspan="@list.VisibleColumns">@list.Empty</td></tr>
+                    }
+                    @foreach (var row in Model.Rows)
+                    {
+                        var category = row.Category;
+                        var depth = list.OrderBy.Length == 0 && list.Query.Search.Length == 0 ? row.Depth : 0;
+                        <tr>
+                            <td class="sp-list-check"><input type="checkbox" name="ids" value="@category.Id" aria-label="@T.Get("core.admin.list.select", new { name = category.Name })" /></td>
+                            <td class="cell-title" data-column="name">
+                                <strong dir="auto">@(new string('—', depth)) @category.Name</strong>
+                                <div class="sp-row-actions">
+                                    <a href="@SharpPress.Services.Themes.ThemePages.CategoryLink(category.Slug)" hx-boost="false" target="_blank" rel="noopener">@T["core.admin.list.view"]</a>
+                                    <button type="submit" class="is-danger" formaction="?handler=Delete&amp;id=@category.Id" data-confirm="@T.Get("core.admin.categories.confirmDelete", new { name = category.Name })">@T["core.admin.common.delete"]</button>
+                                </div>
+                            </td>
+                            <td data-column="description" data-label="@T["core.admin.common.description"]" class="cell-muted" dir="auto" hidden="@list.IsHidden("description")">@(string.IsNullOrWhiteSpace(category.Description) ? "—" : category.Description)</td>
+                            <td data-column="slug" data-label="@T["core.admin.common.slug"]" class="cell-muted" dir="auto" hidden="@list.IsHidden("slug")">@category.Slug</td>
+                            <td data-column="count" data-label="@T["core.admin.list.count"]" hidden="@list.IsHidden("count")">
+                                <a href="/admin/posts?category=@category.Id">@(Model.Counts.TryGetValue(category.Id, out var count) ? count : 0)</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </form>
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "bottom", "categories-list"))" />
 }

@@ -18,6 +18,27 @@ namespace SharpPress.Pages
         }
 
         public List<MediaItem> MediaItems { get; set; } = new();
+        public ListView List { get; private set; } = null!;
+
+        public const string Screen = "media";
+
+        public static ListDefinition<MediaItem> Definition(SharpPress.Localization.ITranslator t)
+            => new()
+            {
+                Screen = Screen,
+                Columns = new[] { new ListColumn<MediaItem>("date", t["core.admin.list.date"], item => item.CreatedAt, DescendingFirst: true, Primary: true) },
+                Statuses = new[]
+                {
+                    new ListStatus<MediaItem>("all", t["core.admin.media.all"], _ => true),
+                    new ListStatus<MediaItem>("image", t["core.admin.media.images"], item => item.MediaType == "image"),
+                    new ListStatus<MediaItem>("video", t["core.admin.media.videos"], item => item.MediaType == "video"),
+                    new ListStatus<MediaItem>("audio", t["core.admin.media.audio"], item => item.MediaType == "audio"),
+                    new ListStatus<MediaItem>("document", t["core.admin.media.documents"], item => item.MediaType is "document" or "other")
+                },
+                Search = (item, text) => ListTable.Contains(item.FileName, text) || ListTable.Contains(item.AltText, text),
+                DefaultOrderBy = "date",
+                DefaultOrder = "desc"
+            };
 
         [BindProperty]
         public string AltText { get; set; } = "";
@@ -28,7 +49,11 @@ namespace SharpPress.Pages
             if (user == null || !user.HasRole(UserRole.Admin))
                 return RedirectToPage("/Login");
 
-            MediaItems = await _mediaService.GetAllAsync();
+            var stored = HttpContext.RequestServices.GetRequiredService<ScreenOptionsStore>().Get(user.Username, Screen);
+            var options = stored == ScreenOptions.Default ? stored with { PerPage = MediaPicker.PageSize } : stored;
+            var result = ListTable.Apply(await _mediaService.GetAllAsync(), ListQuery.From(Request.Query), Definition(T), Request.PathBase + "/admin/media", options);
+            MediaItems = result.Rows.ToList();
+            List = result.View.With(searchLabel: T["core.admin.media.search"], empty: T["core.admin.media.notFound"]);
             return Page();
         }
 

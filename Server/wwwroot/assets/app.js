@@ -147,6 +147,18 @@
         dialog.showModal();
     });
 
+    document.addEventListener("submit", event => {
+        const apply = event.submitter?.closest("[data-bulk-apply]");
+        if (!apply) return;
+        const form = event.target;
+        const select = document.querySelector(`[data-bulk-select][form="${form.id}"]`);
+        const any = form.querySelector("input[name=ids]:checked");
+        if (!select?.value || !any) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
     document.addEventListener("submit", async event => {
         const form = event.target;
         const submitter = event.submitter;
@@ -161,6 +173,49 @@
         form.requestSubmit(submitter);
         delete form.dataset.confirmed;
     }, true);
+
+    const syncSelectAll = form => {
+        const boxes = [...form.querySelectorAll("input[name=ids]")];
+        const checked = boxes.filter(box => box.checked).length;
+        form.querySelectorAll("[data-select-all]").forEach(all => {
+            all.checked = boxes.length > 0 && checked === boxes.length;
+            all.indeterminate = checked > 0 && checked < boxes.length;
+        });
+    };
+
+    document.addEventListener("change", event => {
+        const all = event.target.closest("[data-select-all]");
+        if (all) {
+            const form = all.closest("form");
+            form.querySelectorAll("input[name=ids]").forEach(box => { box.checked = all.checked; });
+            syncSelectAll(form);
+            return;
+        }
+        const box = event.target.closest("input[name=ids]");
+        if (box) {
+            syncSelectAll(box.closest("form"));
+            return;
+        }
+        const select = event.target.closest("[data-bulk-select]");
+        if (select) {
+            const confirm = select.selectedOptions[0]?.dataset.confirm;
+            document.querySelectorAll(`[data-bulk-select][form="${select.getAttribute("form")}"]`).forEach(other => { if (other !== select) other.value = select.value; });
+            document.querySelectorAll(`[data-bulk-apply][form="${select.getAttribute("form")}"]`).forEach(button => {
+                if (confirm) button.dataset.confirm = confirm;
+                else delete button.dataset.confirm;
+            });
+            return;
+        }
+        const toggle = event.target.closest("[data-column-toggle]");
+        if (toggle) {
+            document.querySelectorAll(`[data-column="${CSS.escape(toggle.dataset.columnToggle)}"]`).forEach(cell => { cell.hidden = !toggle.checked; });
+        }
+    });
+
+    document.addEventListener("change", event => {
+        const jump = event.target.closest(".sp-page-jump input[name=paged]");
+        if (jump) jump.form.requestSubmit();
+    });
 
     const page = () => {
         notices();

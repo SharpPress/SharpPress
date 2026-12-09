@@ -5,7 +5,7 @@
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.groupPlugins"];
-    var plugins = pluginManager.GetLoadedPlugins();
+    var list = Model.List;
 }
 
 <header class="page-header">
@@ -26,7 +26,7 @@
     <button type="submit" class="btn btn-primary">@T["core.admin.plugins.upload"]</button>
 </form>
 
-@if (plugins.Count == 0)
+@if (!list.AnyItems)
 {
     <div class="empty">
         <p>@T["core.admin.plugins.empty"]</p>
@@ -34,26 +34,28 @@
 }
 else
 {
+    <partial name="_ListTop" model="list" />
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "top", "plugins-list"))" />
+    <form method="post" id="plugins-list" action="?handler=Bulk">
     <div class="table-container">
         <table class="table-stack">
-            <thead>
-                <tr>
-                    <th>@T["core.admin.plugins.plugin"]</th>
-                    <th>@T["core.admin.common.version"]</th>
-                    <th>@T["core.admin.posts.author"]</th>
-                    <th>@T["core.admin.posts.status"]</th>
-                    <th>@T["core.admin.common.actions"]</th>
-                </tr>
-            </thead>
+            <thead><partial name="_ListHead" model="list" /></thead>
             <tbody>
-                @foreach (var plugin in plugins)
+                @if (Model.Rows.Count == 0)
                 {
-                    var info = plugin.Value;
+                    <tr><td colspan="@list.VisibleColumns">@list.Empty</td></tr>
+                }
+                @foreach (var info in Model.Rows)
+                {
                     var enabled = pluginManager.IsPluginEnabled(info.Name);
                     var failed = !string.IsNullOrEmpty(info.Error);
 
+                    var alsoStops = info.Dependents.Count > 0 ? " " + T.Get("core.admin.plugins.alsoStops", new { names = string.Join(", ", info.Dependents) }) : "";
+                    var isOn = info.Enabled;
+                    var nameQuery = Uri.EscapeDataString(info.Name);
                     <tr>
-                        <td>
+                        <td class="sp-list-check"><input type="checkbox" name="ids" value="@info.Name" aria-label="@T.Get("core.admin.list.select", new { name = info.Name })" /></td>
+                        <td data-column="plugin">
                             <div class="plugin-cell">
                             @if (Model.IconUrl(info.Name, info.FilePath) is { } iconUrl)
                             {
@@ -85,18 +87,26 @@ else
                                 {
                                     <p class="field-help">@T.Get("core.admin.plugins.usedBy", new { names = string.Join(", ", info.Dependents) })</p>
                                 }
+                                <div class="sp-row-actions">
+                                    @if (Model.Updates.TryGetValue(info.Name, out var update))
+                                    {
+                                        <button type="submit" formaction="?handler=Update&amp;name=@nameQuery" data-busy-text="@T["core.admin.plugins.updating"]" aria-label="@T.Get("core.admin.plugins.updateNamed", new { name = info.Name, version = update.Version })">@T["core.admin.plugins.update"]</button>
+                                    }
+                                    <button type="submit" formaction="?handler=@(isOn ? "Disable" : "Enable")&amp;name=@nameQuery" data-confirm="@(isOn && alsoStops.Length > 0 ? T.Get("core.admin.plugins.confirmDisable", new { name = info.Name }) + alsoStops : null)">@(isOn ? T["core.admin.plugins.turnOff"] : T["core.admin.plugins.turnOn"])</button>
+                                    <button type="submit" class="is-danger" formaction="?handler=Remove&amp;name=@nameQuery" data-confirm="@(T.Get("core.admin.plugins.confirmRemove", new { name = info.Name }) + alsoStops)">@T["core.admin.plugins.remove"]</button>
+                                </div>
                             </div>
                             </div>
                         </td>
-                        <td data-label="@T["core.admin.common.version"]" class="cell-muted" dir="ltr">
+                        <td data-column="version" data-label="@T["core.admin.common.version"]" class="cell-muted" dir="ltr" hidden="@list.IsHidden("version")">
                             @info.Version
                             @if (Model.Updates.TryGetValue(info.Name, out var offer))
                             {
                                 <span class="badge badge-warning" dir="auto">@T.Get("core.admin.plugins.updateAvailable", new { version = offer.Version })</span>
                             }
                         </td>
-                        <td data-label="@T["core.admin.posts.author"]" class="cell-muted">@(info.Author ?? T["core.admin.common.unknown"])</td>
-                        <td data-label="@T["core.admin.posts.status"]">
+                        <td data-column="author" data-label="@T["core.admin.posts.author"]" class="cell-muted" hidden="@list.IsHidden("author")">@(info.Author ?? T["core.admin.common.unknown"])</td>
+                        <td data-column="status" data-label="@T["core.admin.posts.status"]" hidden="@list.IsHidden("status")">
                             @if (info.Enabled && !info.Running && info.WaitingFor.Count > 0)
                             {
                                 <span class="badge badge-warning">@T.Get("core.admin.plugins.waiting", new { names = string.Join(", ", info.WaitingFor) })</span>
@@ -106,32 +116,11 @@ else
                                 <span class="badge @(failed ? "badge-danger" : enabled ? "badge-success" : "")">@(failed ? T["core.admin.plugins.failed"] : enabled ? T["core.admin.plugins.on"] : T["core.admin.plugins.off"])</span>
                             }
                         </td>
-                        <td>
-                            <div class="actions">
-                                @{
-                                    var alsoStops = info.Dependents.Count > 0 ? " " + T.Get("core.admin.plugins.alsoStops", new { names = string.Join(", ", info.Dependents) }) : "";
-                                    var isOn = info.Enabled;
-                                }
-                                @if (Model.Updates.TryGetValue(info.Name, out var update))
-                                {
-                                    <form method="post" asp-page-handler="Update" data-busy="@T["core.admin.plugins.updating"]">
-                                        <input type="hidden" name="name" value="@info.Name" />
-                                        <button type="submit" class="btn btn-primary" data-busy-text="@T["core.admin.plugins.updating"]" aria-label="@T.Get("core.admin.plugins.updateNamed", new { name = info.Name, version = update.Version })">@T["core.admin.plugins.update"]</button>
-                                    </form>
-                                }
-                                <form method="post" asp-page-handler="@(isOn ? "Disable" : "Enable")" data-confirm="@(isOn && alsoStops.Length > 0 ? T.Get("core.admin.plugins.confirmDisable", new { name = info.Name }) + alsoStops : null)">
-                                    <input type="hidden" name="name" value="@info.Name" />
-                                    <button type="submit" class="btn">@(isOn ? T["core.admin.plugins.turnOff"] : T["core.admin.plugins.turnOn"])</button>
-                                </form>
-                                <form method="post" asp-page-handler="Remove" data-confirm="@(T.Get("core.admin.plugins.confirmRemove", new { name = info.Name }) + alsoStops)">
-                                    <input type="hidden" name="name" value="@info.Name" />
-                                    <button type="submit" class="btn btn-danger">@T["core.admin.plugins.remove"]</button>
-                                </form>
-                            </div>
-                        </td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
+    </form>
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "bottom", "plugins-list"))" />
 }

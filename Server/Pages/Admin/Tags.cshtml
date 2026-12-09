@@ -4,6 +4,7 @@
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.tags"];
+    var list = Model.List;
 }
 
 <header class="page-header">
@@ -22,7 +23,7 @@
     <button type="submit" class="btn btn-primary">@T["core.admin.tags.add"]</button>
 </form>
 
-@if (!Model.Tags.Any())
+@if (!list.AnyItems)
 {
     <div class="empty">
         <p>@T["core.admin.tags.empty"]</p>
@@ -30,31 +31,35 @@
 }
 else
 {
-    <div class="table-container">
-        <table class="table-stack">
-            <thead>
-                <tr>
-                    <th>@T["core.admin.common.name"]</th>
-                    <th>@T["core.admin.common.slug"]</th>
-                    <th>@T["core.admin.common.actions"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var tag in Model.Tags)
-                {
-                    <tr>
-                        <td class="cell-title" dir="auto">@tag.Name</td>
-                        <td data-label="@T["core.admin.common.slug"]" class="cell-muted" dir="auto">/@tag.Slug</td>
-                        <td>
-                            <div class="actions">
-                                <form method="post" asp-page-handler="Delete" asp-route-id="@tag.Id" data-confirm="@T.Get("core.admin.tags.confirmDelete", new { name = tag.Name })">
-                                    <button type="submit" class="btn btn-danger">@T["core.admin.common.delete"]</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <partial name="_ListTop" model="list" />
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "top", "tags-list"))" />
+    <form method="post" id="tags-list" action="?handler=Bulk">
+        <div class="table-container">
+            <table class="table-stack">
+                <thead><partial name="_ListHead" model="list" /></thead>
+                <tbody>
+                    @if (Model.Tags.Count == 0)
+                    {
+                        <tr><td colspan="@list.VisibleColumns">@list.Empty</td></tr>
+                    }
+                    @foreach (var tag in Model.Tags)
+                    {
+                        <tr>
+                            <td class="sp-list-check"><input type="checkbox" name="ids" value="@tag.Id" aria-label="@T.Get("core.admin.list.select", new { name = tag.Name })" /></td>
+                            <td class="cell-title" data-column="name">
+                                <strong dir="auto">@tag.Name</strong>
+                                <div class="sp-row-actions">
+                                    <a href="/tag/@Uri.EscapeDataString(tag.Slug)" hx-boost="false" target="_blank" rel="noopener">@T["core.admin.list.view"]</a>
+                                    <button type="submit" class="is-danger" formaction="?handler=Delete&amp;id=@tag.Id" data-confirm="@T.Get("core.admin.tags.confirmDelete", new { name = tag.Name })">@T["core.admin.common.delete"]</button>
+                                </div>
+                            </td>
+                            <td data-column="slug" data-label="@T["core.admin.common.slug"]" class="cell-muted" dir="auto" hidden="@list.IsHidden("slug")">@tag.Slug</td>
+                            <td data-column="count" data-label="@T["core.admin.list.count"]" hidden="@list.IsHidden("count")">@(Model.Counts.TryGetValue(tag.Id, out var count) ? count : 0)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </form>
+    <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "bottom", "tags-list"))" />
 }

@@ -1,0 +1,62 @@
+@model SharpPress.Pages.ListView
+@{
+    var hideable = Model.Columns.Where(column => !column.Primary && column.Key != "cb").ToList();
+}
+<div class="sp-list-top">
+    @if (Model.Statuses.Count > 1)
+    {
+        <ul class="sp-list-views">
+            @foreach (var status in Model.Statuses)
+            {
+                <li><a href="@status.Url" class="@(status.Current ? "current" : null)" aria-current="@(status.Current ? "page" : null)">@status.Label <span class="count">(@status.Count.ToString(System.Globalization.CultureInfo.CurrentCulture))</span></a></li>
+            }
+        </ul>
+    }
+    <div class="sp-list-tools">
+        @if (Model.Searchable && (Model.AnyItems || Model.Query.Search.Length > 0))
+        {
+            <form method="get" action="@Model.Path" class="sp-list-search" role="search">
+                @if (Model.Query.Status.Length > 0) { <input type="hidden" name="status" value="@Model.Query.Status" /> }
+                @if (Model.Query.OrderBy.Length > 0) { <input type="hidden" name="orderby" value="@Model.Query.OrderBy" /> }
+                @if (Model.Query.Order.Length > 0) { <input type="hidden" name="order" value="@Model.Query.Order" /> }
+                @foreach (var (key, value) in Model.Query.Filters)
+                {
+                    <input type="hidden" name="@key" value="@value" />
+                }
+                <label class="visually-hidden" for="@(Model.Screen)-search">@Model.SearchLabel</label>
+                <input type="search" id="@(Model.Screen)-search" name="s" value="@Model.Query.Search" dir="auto" />
+                <button type="submit" class="btn">@Model.SearchLabel</button>
+            </form>
+        }
+        @if (hideable.Count > 0 || Model.Pages > 0)
+        {
+            <details class="sp-screen-options">
+                <summary class="btn">@T["core.admin.list.screenOptions"]</summary>
+                <form method="post" action="/admin/screen-options" class="sp-screen-options-panel">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="screen" value="@Model.Screen" />
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)" />
+                    @if (hideable.Count > 0)
+                    {
+                        <fieldset>
+                            <legend>@T["core.admin.list.columns"]</legend>
+                            @foreach (var column in hideable)
+                            {
+                                <label class="check"><input type="checkbox" name="shown" value="@column.Key" checked="@(!column.Hidden)" data-column-toggle="@column.Key" /> @column.Label</label>
+                            }
+                        </fieldset>
+                    }
+                    <div class="field">
+                        <label for="@(Model.Screen)-per-page">@T["core.admin.list.perPage"]</label>
+                        <input type="number" id="@(Model.Screen)-per-page" name="perPage" min="1" max="999" step="1" value="@Model.PerPage" />
+                    </div>
+                    @foreach (var column in hideable)
+                    {
+                        <input type="hidden" name="columns" value="@column.Key" />
+                    }
+                    <button type="submit" class="btn btn-primary">@T["core.admin.list.apply"]</button>
+                </form>
+            </details>
+        }
+    </div>
+</div>
