@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 10, Patch = 3 };
+        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 11, Patch = 3 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -154,6 +154,7 @@ namespace SharpPress
             builder.Services.AddSingleton<PluginSettingsStore>();
             builder.Services.AddOverridable<IScheduler, SchedulerService>();
             builder.Services.AddSingleton<PluginMiddlewareRegistry>();
+            builder.Services.AddSingleton<PluginTemplateRegistry>();
             builder.Services.AddSingleton<DownloadJobProcessor>();
             builder.Services.AddOverridable<IAuthenticationService, AuthenticationService>();
             builder.Services.AddSingleton<PackageManager>();

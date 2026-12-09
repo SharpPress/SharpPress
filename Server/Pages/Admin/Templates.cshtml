@@ -69,7 +69,20 @@ else
                         {
                             <span class="badge">@T.Plural("core.admin.templates.pages", template.Pages.Count)</span>
                         }
+                        @if (template.Posts.Count > 0)
+                        {
+                            <span class="badge">@T.Plural("core.admin.templates.addedPosts", template.Posts.Count)</span>
+                        }
                     </p>
+                    @if (template.Labels.Count > 0)
+                    {
+                        <p class="plugin-deps">
+                            @foreach (var label in template.Labels)
+                            {
+                                <span class="badge" dir="auto">@label</span>
+                            }
+                        </p>
+                    }
                 </div>
 
                 <div class="theme-actions">
@@ -79,10 +92,7 @@ else
                     }
                     else
                     {
-                        <form method="post" asp-page-handler="Apply" data-busy="@T["core.admin.templates.applying"]" data-confirm="@T.Get("core.admin.templates.confirm", new { name = template.Name })">
-                            <input type="hidden" name="id" value="@template.Id" />
-                            <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.templates.useNamed", new { name = template.Name })">@T["core.admin.templates.use"]</button>
-                        </form>
+                        <a href="/admin/templates/@Uri.EscapeDataString(template.Id)" class="btn btn-primary" aria-label="@T.Get("core.admin.templates.useNamed", new { name = template.Name })">@T["core.admin.templates.use"]</a>
                     }
                 </div>
             </li>

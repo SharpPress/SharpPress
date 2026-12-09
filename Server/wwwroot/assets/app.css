@@ -989,6 +989,38 @@ legend {
     margin-top: var(--space-1);
 }
 
+.template-plan {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    margin: 0 0 var(--space-3);
+}
+
+.template-plan dt {
+    font-weight: 600;
+}
+
+.template-plan dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: 0;
+}
+
+.template-plan dd .plain-list {
+    inline-size: 100%;
+}
+
+@media (max-width: 600px) {
+    .template-plan {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .template-plan dd {
+        margin-block-end: var(--space-2);
+    }
+}
+
 .store-head {
     display: flex;
     align-items: center;
@@ -1261,6 +1293,34 @@ h2.card-title {
     .table-stack td:not([data-label]) {
         justify-content: flex-start;
     }
+}
+
+.setup-templates {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.setup-template {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.setup-template > span {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.setup-language {
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    background: none;
+    text-align: start;
 }
 
 @media (prefers-reduced-motion: reduce) {

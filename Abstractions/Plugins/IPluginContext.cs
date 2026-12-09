@@ -18,6 +18,7 @@ namespace SharpPress.Plugins
         IPluginMeta PostMeta { get; }
         IPluginDirectory Plugins { get; }
         IPluginPages Pages { get; }
+        IPluginTemplates Templates { get; }
         SharpPress.Localization.ITranslator Translations { get; }
         CancellationToken PluginStopping { get; }
         string DataDirectory { get; }

@@ -359,6 +359,7 @@ namespace SharpPress.Tests
             var (posts, _) = Fake<IPostService>.Create(new()
             {
                 ["GetPostBySlugAsync"] = args => Task.FromResult((string)args[0]! == "contact" ? new Post() : null),
+                ["GetAllPostsAsync"] = _ => Task.FromResult(new List<Post> { new() { Slug = "contact" } }),
                 ["CreatePostAsync"] = args => { created.Add((Post)args[0]!); return Task.FromResult((Post)args[0]!); }
             });
 
@@ -367,6 +368,7 @@ namespace SharpPress.Tests
             var queue = new SetupQueue(pluginSettings, _themes, queuePath);
             var provider = new ServiceCollection()
                 .AddSingleton(queue).AddSingleton(_themes).AddSingleton(_settings).AddSingleton(_installer).AddSingleton(_menus).AddSingleton(_widgets).AddSingleton(_registry)
+                .AddSingleton<PluginTemplateRegistry>()
                 .AddScoped(_ => posts)
                 .BuildServiceProvider();
 
@@ -377,6 +379,31 @@ namespace SharpPress.Tests
             Assert.IsType<PageResult>(await page.OnGetAsync());
             Assert.Equal(new[] { "shop", "future" }, page.Templates.Select(template => template.Id));
             Assert.True(page.IsIncompatible(page.Templates[1]));
+
+            var preview = Prepare(new TemplatePreviewModel(Users(true), store), _services);
+            Assert.IsType<PageResult>(await preview.OnGetAsync("shop"));
+            Assert.Equal("shop", preview.Plan!.Theme);
+            Assert.Equal(new[] { "about" }, preview.Plan.AddPages);
+            Assert.Equal(new[] { "primary" }, preview.Plan.ReplaceMenus);
+            Assert.Null(preview.Summary);
+
+            preview = Prepare(new TemplatePreviewModel(Users(true), store), _services);
+            Assert.IsType<PageResult>(await preview.OnGetAsync("missing"));
+            Assert.Equal("That template is not available.", preview.ErrorMessage);
+            Assert.Null(preview.Plan);
+
+            preview = Prepare(new TemplatePreviewModel(Users(true), store), _services);
+            Assert.IsType<PageResult>(await preview.OnGetAsync("future"));
+            Assert.True(preview.Incompatible);
+            Assert.Contains("99.0", preview.ErrorMessage);
+            Assert.IsType<PageResult>(await preview.OnPostApplyAsync("future"));
+            Assert.IsType<PageResult>(await preview.OnPostApplyAsync("missing"));
+            Assert.IsType<PageResult>(await preview.OnPostApplyAsync("../bad"));
+            Assert.Equal("That template is not available.", preview.ErrorMessage);
+            Assert.Empty(created);
+
+            Assert.IsType<RedirectToPageResult>(await Prepare(new TemplatePreviewModel(Users(false), store), _services).OnGetAsync("shop"));
+            Assert.IsType<RedirectToPageResult>(await Prepare(new TemplatePreviewModel(Users(false), store), _services).OnPostApplyAsync("shop"));
 
             Assert.IsType<RedirectToPageResult>(await page.OnPostApplyAsync("future"));
             Assert.Contains("99.0", FlashError(page));
@@ -400,6 +427,15 @@ namespace SharpPress.Tests
             Assert.Equal("core.admin.templates.widgetMissing", widgetError.Key);
             Assert.Contains("\"recent\"", widgetError.In(page.HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()));
             Assert.Equal("Kept", _widgets.Get("sidebar").Single().Settings["text"]);
+
+            var finish = Prepare(new TemplatePreviewModel(Users(true), store), _services);
+            Assert.IsType<RedirectToPageResult>(await finish.OnPostApplyAsync("shop"));
+            Assert.IsType<PageResult>(await finish.OnGetAsync("shop"));
+            Assert.Equal("Shop", finish.Summary!.Name);
+            Assert.Equal(1, finish.Summary.Pages);
+            Assert.True(finish.Summary.NeedsSetup);
+            Assert.Empty(finish.Summary.Problems);
+            Assert.Null(finish.Plan);
 
             var wizardServices = PageHarness.Services(services =>
             {
@@ -427,6 +463,32 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public async Task TemplateSkipSetupMarksTheThemeStepDone()
+        {
+            Directory.CreateDirectory(Path.Combine(_root, "shop"));
+            File.WriteAllText(Path.Combine(_root, "shop", "theme.json"), """{ "id": "shop", "name": "Shop", "version": "1.0.0", "parent": "default", "settings": [ { "key": "banner", "type": "text" } ], "setup": [ "banner" ] }""");
+            _themes.Reload();
+
+            var queue = new SetupQueue(new PluginSettingsStore(Fake<IEventBus>.Create().Instance, Log), _themes, Path.Combine(_root, "skip-queue.json"));
+            var provider = new ServiceCollection()
+                .AddSingleton(queue).AddSingleton(_themes).AddSingleton(_settings).AddSingleton(_installer).AddSingleton(_menus).AddSingleton(_widgets).AddSingleton(_registry)
+                .AddSingleton<PluginTemplateRegistry>()
+                .AddScoped(_ => Fake<IPostService>.Create().Instance)
+                .BuildServiceProvider();
+            var store = new TemplateStore(new HttpClient(), provider, new System.Version(9, 0, 0), "https://store.test/templates.json");
+
+            var first = new TemplateApplyResult();
+            await store.ApplyAsync(new SiteTemplate { Id = "shop", Name = "Shop", Theme = new TemplateTheme { Id = "shop" } }, "admin", first);
+            Assert.True(first.NeedsSetup);
+            Assert.Equal(new SetupStep(SetupStep.Theme, "shop"), queue.Current);
+
+            var second = new TemplateApplyResult();
+            await store.ApplyAsync(new SiteTemplate { Id = "shop", Name = "Shop", Theme = new TemplateTheme { Id = "shop", SkipSetup = true } }, "admin", second);
+            Assert.False(second.NeedsSetup);
+            Assert.Empty(queue.Steps);
+        }
+
+        [Fact]
         public async Task TemplatesSetTheSiteNameLanguagesHomePageAndPostsPerPage()
         {
             Directory.CreateDirectory(Path.Combine(_root, "paged"));
@@ -443,6 +505,7 @@ namespace SharpPress.Tests
                 .AddSingleton(new SetupQueue(new PluginSettingsStore(Fake<IEventBus>.Create().Instance, Log), _themes, Path.Combine(_root, "site-queue.json")))
                 .AddSingleton(_themes).AddSingleton(_settings).AddSingleton(_menus).AddSingleton(_widgets)
                 .AddSingleton(config).AddSingleton(bus)
+                .AddSingleton<PluginTemplateRegistry>()
                 .AddSingleton(_services.GetRequiredService<TranslationRegistry>())
                 .AddScoped(_ => Fake<IPostService>.Create().Instance)
                 .BuildServiceProvider();
@@ -625,6 +688,7 @@ namespace SharpPress.Tests
                 .AddSingleton(Fake<IScheduler>.Create().Instance)
                 .AddSingleton<PluginSettingsStore>()
                 .AddSingleton<PluginInterop>()
+                .AddSingleton<PluginTemplateRegistry>()
                 .AddSingleton(registry)
                 .BuildServiceProvider();
             var menu = new AdminMenuService();
@@ -665,7 +729,13 @@ namespace SharpPress.Tests
                 System.Globalization.CultureInfo.CurrentUICulture = previous;
             }
 
+            context.Templates.OnApply(_ => Task.FromResult<IReadOnlyList<string>>(new[] { "Nothing to import" }));
+            var templateRegistry = services.GetRequiredService<PluginTemplateRegistry>();
+            var starter = new[] { new TemplatePlugin { Name = "SamplePlugin", Content = System.Text.Json.JsonDocument.Parse("[]").RootElement.Clone() } };
+            Assert.Equal("core.admin.templates.pluginProblem", Assert.Single(await templateRegistry.ApplyAsync(starter, "admin")).Key);
+
             scope.Dispose();
+            Assert.Equal("core.admin.templates.contentUnsupported", Assert.Single(await templateRegistry.ApplyAsync(starter, "admin")).Key);
             Assert.Empty(menu.GetItems());
             Assert.Equal("sample.menu", registry.ForPlugin("SamplePlugin")["sample.menu"]);
         }

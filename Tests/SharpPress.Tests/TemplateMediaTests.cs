@@ -68,6 +68,7 @@ namespace SharpPress.Tests
                 .AddSingleton(new SetupQueue(new PluginSettingsStore(Fake<IEventBus>.Create().Instance, Log), themes, Path.Combine(_root, "queue.json")))
                 .AddSingleton(new MenuStore(themes))
                 .AddSingleton(new WidgetStore(themes, new WidgetRegistry()))
+                .AddSingleton(new PluginTemplateRegistry())
                 .AddSingleton(new TemplateMediaStore(Path.Combine(_root, "data", "template-media.json")))
                 .AddScoped(_ => media)
                 .AddScoped(_ => posts)

@@ -41,6 +41,7 @@ namespace SharpPress.Services
     public class TemplatePlugin
     {
         public string Name { get; set; } = string.Empty;
+        public string MinVersion { get; set; } = string.Empty;
         public Dictionary<string, JsonElement> Settings { get; set; } = new();
         public JsonElement? Content { get; set; }
         public bool SkipSetup { get; set; }
@@ -152,6 +153,9 @@ namespace SharpPress.Services
             return (manifest?.Templates ?? new()).Where(template => ThemeManifestReader.IsValidId(template.Id) && !string.IsNullOrWhiteSpace(template.Name)).ToList();
         }
 
+        public async Task<SiteTemplate?> FindAsync(string id, CancellationToken cancellationToken = default)
+            => (await ListAsync(cancellationToken)).FirstOrDefault(item => item.Id == id);
+
         public bool IsIncompatible(SiteTemplate template)
             => System.Version.TryParse(template.MinVersion, out var minimum) && minimum > _hostVersion;
 
@@ -219,9 +223,10 @@ namespace SharpPress.Services
             if (template.Theme != null && !await ApplyThemeAsync(template.Theme, result, queue, cancellationToken))
                 return;
 
+            await ApplyContentAsync(template, user, result);
+            result.Errors.AddRange(await _services.GetRequiredService<PluginTemplateRegistry>().ApplyAsync(template.Plugins, user));
             ApplyMenus(template, result);
             ApplyWidgets(template, result);
-            await ApplyPagesAsync(template, user);
             await ApplySiteAsync(template.Site, user, result);
             result.NeedsSetup = queue.Current != null;
         }
@@ -454,6 +459,17 @@ namespace SharpPress.Services
 
                     result.Installed.AddRange(installed.Dependencies.Append(plugin.Name));
                 }
+                else if (plugins.GetLoadedPlugins().TryGetValue(plugin.Name, out var loaded) && IsTooOld(loaded.Version, plugin.MinVersion))
+                {
+                    var updated = await store.UpdateAsync(plugin.Name, user, cancellationToken);
+                    if (!updated.Succeeded)
+                    {
+                        result.Errors.Add(new("core.admin.templates.pluginTooOld", new { name = plugin.Name, version = plugin.MinVersion }));
+                        return;
+                    }
+
+                    result.Installed.AddRange(updated.Dependencies.Append(plugin.Name));
+                }
 
                 if (plugin.Settings.Count > 0)
                     settings.Merge(plugin.Name, plugin.Settings.ToDictionary(pair => pair.Key, pair => pair.Value.GetRawText()));
@@ -464,9 +480,16 @@ namespace SharpPress.Services
                     return;
                 }
 
-                queue.AddPlugin(plugin.Name);
+                if (plugin.SkipSetup)
+                    queue.Complete(new SetupStep(SetupStep.Plugin, plugin.Name));
+                else
+                    queue.AddPlugin(plugin.Name);
             }
         }
+
+        public static bool IsTooOld(string? installed, string? needed)
+            => System.Version.TryParse(needed, out var minimum)
+                && (!System.Version.TryParse(installed, out var current) || current < minimum);
 
         private async Task<bool> ApplyThemeAsync(TemplateTheme theme, TemplateApplyResult result, SetupQueue queue, CancellationToken cancellationToken)
         {
@@ -499,7 +522,10 @@ namespace SharpPress.Services
                 return false;
             }
 
-            queue.AddTheme(theme.Id);
+            if (theme.SkipSetup)
+                queue.Complete(new SetupStep(SetupStep.Theme, theme.Id));
+            else
+                queue.AddTheme(theme.Id);
             return true;
         }
 
@@ -536,30 +562,117 @@ namespace SharpPress.Services
             }
         }
 
-        private async Task ApplyPagesAsync(SiteTemplate template, string user)
+        public const string FeaturedMetaKey = "featured";
+
+        private async Task ApplyContentAsync(SiteTemplate template, string user, TemplateApplyResult result)
         {
-            if (template.Pages.Count == 0)
+            if (template.Pages.Count == 0 && template.Posts.Count == 0 && template.Categories.Count == 0 && template.Tags.Count == 0)
                 return;
 
             using var scope = _services.CreateScope();
             var posts = scope.ServiceProvider.GetRequiredService<IPostService>();
-            foreach (var page in template.Pages.Where(page => !string.IsNullOrWhiteSpace(page.Title)))
+            var taxonomy = scope.ServiceProvider.GetService<ITaxonomyService>();
+            var categories = taxonomy == null ? new Dictionary<string, int>() : await ApplyCategoriesAsync(template.Categories, taxonomy);
+            var tags = taxonomy == null ? new Dictionary<string, int>() : await ApplyTagsAsync(template.Tags, taxonomy);
+
+            var created = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var now = DateTime.UtcNow;
+            var index = 0;
+            foreach (var page in template.Pages.Concat(template.Posts).Where(page => !string.IsNullOrWhiteSpace(page.Title)))
             {
-                if (!string.IsNullOrWhiteSpace(page.Slug) && await posts.GetPostBySlugAsync(page.Slug) != null)
+                var slug = TemplatePlan.SlugOf(page);
+                if (slug.Length == 0 || !created.Add(slug) || await posts.GetPostBySlugAsync(slug) != null)
                     continue;
 
-                await posts.CreatePostAsync(new Post
+                var post = page as TemplatePost;
+                var saved = await posts.CreatePostAsync(new Post
                 {
-                    Title = page.Title,
-                    Slug = page.Slug,
+                    Title = page.Title.Trim(),
+                    Slug = slug,
                     Content = page.Content,
                     Excerpt = page.Excerpt,
                     Type = page.Type,
+                    FeaturedImage = post?.Image ?? string.Empty,
                     Status = PostStatus.Published,
                     AuthorUsername = user,
-                    PublishedAt = DateTime.UtcNow
+                    PublishedAt = now.AddMinutes(-index++)
                 });
+
+                if (post == null)
+                    continue;
+
+                var categoryIds = post.Categories.Select(TemplatePlan.Slug).Distinct().Select(key => categories.TryGetValue(key, out var id) ? id : 0).ToList();
+                foreach (var missing in post.Categories.Where(name => !categories.ContainsKey(TemplatePlan.Slug(name))))
+                    result.Errors.Add(new("core.admin.templates.categoryMissing", new { name = missing }));
+                if (categoryIds.Any(id => id > 0))
+                    await posts.SetPostCategoriesAsync(saved.Id, categoryIds.Where(id => id > 0).ToList());
+
+                var tagIds = new List<int>();
+                foreach (var name in post.Tags.Where(name => !string.IsNullOrWhiteSpace(name)))
+                {
+                    if (tags.TryGetValue(TemplatePlan.Slug(name), out var tagId))
+                        tagIds.Add(tagId);
+                    else if (taxonomy != null)
+                    {
+                        var tag = await taxonomy.GetOrCreateTagByNameAsync(name.Trim());
+                        tags[TemplatePlan.Slug(name)] = tag.Id;
+                        tagIds.Add(tag.Id);
+                    }
+                }
+                if (tagIds.Count > 0)
+                    await posts.SetPostTagsAsync(saved.Id, tagIds.Distinct().ToList());
+
+                if (post.Featured && scope.ServiceProvider.GetService<IPostMetaService>() is { } meta)
+                    await meta.SetAsync(saved.Id, FeaturedMetaKey, "true");
             }
+        }
+
+        private static async Task<Dictionary<string, int>> ApplyCategoriesAsync(IReadOnlyList<TemplateTerm> terms, ITaxonomyService taxonomy)
+        {
+            var ids = (await taxonomy.GetAllCategoriesAsync()).GroupBy(category => category.Slug, StringComparer.OrdinalIgnoreCase).ToDictionary(group => group.Key, group => group.First().Id, StringComparer.OrdinalIgnoreCase);
+            var pending = terms.Where(term => TemplatePlan.SlugOf(term).Length > 0).ToList();
+            var sort = 0;
+            while (pending.Count > 0)
+            {
+                var ready = pending.Where(term => string.IsNullOrWhiteSpace(term.Parent) || ids.ContainsKey(TemplatePlan.Slug(term.Parent)) || pending.All(other => TemplatePlan.SlugOf(other) != TemplatePlan.Slug(term.Parent))).ToList();
+                if (ready.Count == 0)
+                    ready = pending.ToList();
+
+                foreach (var term in ready)
+                {
+                    pending.Remove(term);
+                    var slug = TemplatePlan.SlugOf(term);
+                    if (ids.ContainsKey(slug))
+                        continue;
+
+                    var parent = string.IsNullOrWhiteSpace(term.Parent) ? 0 : ids.GetValueOrDefault(TemplatePlan.Slug(term.Parent));
+                    var category = await taxonomy.CreateCategoryAsync(new Category
+                    {
+                        Name = (string.IsNullOrWhiteSpace(term.Name) ? slug : term.Name).Trim(),
+                        Slug = slug,
+                        Description = term.Description,
+                        ParentId = parent,
+                        SortOrder = sort++
+                    });
+                    ids[slug] = category.Id;
+                }
+            }
+            return ids;
+        }
+
+        private static async Task<Dictionary<string, int>> ApplyTagsAsync(IReadOnlyList<TemplateTerm> terms, ITaxonomyService taxonomy)
+        {
+            var ids = (await taxonomy.GetAllTagsAsync()).GroupBy(tag => tag.Slug, StringComparer.OrdinalIgnoreCase).ToDictionary(group => group.Key, group => group.First().Id, StringComparer.OrdinalIgnoreCase);
+            foreach (var term in terms)
+            {
+                var slug = TemplatePlan.SlugOf(term);
+                if (slug.Length == 0 || ids.ContainsKey(slug))
+                    continue;
+
+                var tag = await taxonomy.CreateTagAsync(new Tag { Name = (string.IsNullOrWhiteSpace(term.Name) ? slug : term.Name).Trim(), Slug = slug });
+                ids[slug] = tag.Id;
+            }
+            return ids;
         }
     }
 }

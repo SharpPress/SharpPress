@@ -49,6 +49,10 @@
       "accountExists": "That email or username already exists."
     },
     "setup": {
+      "language": {
+        "heading": "Choose your language",
+        "help": "This language is used for the setup and as the site's default language."
+      },
       "title": "Setup",
       "progress": "Step {step} of {total}",
       "step1": {
@@ -87,7 +91,14 @@
         "timezone": "Time zone",
         "allowRegistration": "Let visitors create accounts",
         "forceHttps": "Always use HTTPS",
-        "submit": "Finish setup"
+        "submit": "Finish setup",
+        "template": {
+          "heading": "Start from a template",
+          "help": "A template sets up the theme, plugins, menus and starter content. You can change everything later.",
+          "unavailable": "The template store could not be reached or the template is not available. You can start empty and add content yourself.",
+          "empty": "Start empty",
+          "emptyHelp": "A new site with the default theme and no content."
+        }
       }
     },
     "status": {
@@ -413,6 +424,10 @@
         "loadFailed": "The templates could not be loaded. Please try again later.",
         "notFound": "That template is not available.",
         "widgetMissing": "The template asks for a \"{type}\" widget in \"{region}\", which this site does not have. The rest of the template was applied.",
+        "contentUnsupported": "{name} cannot import starter content. Update it to a version that supports templates.",
+        "pluginProblem": "{name}: {message}",
+        "pluginTooOld": "The template needs {name} {version} or newer, and it could not be updated from the store. Update it on the Plugins page, then apply the template again.",
+        "pluginFailed": "{name} could not import its starter content.",
         "mediaDuplicate": "The template lists the image \"{name}\" more than once or without a name.",
         "mediaUnsafe": "The image \"{name}\" needs an https address and a checksum.",
         "mediaMissing": "The template uses the image \"{name}\" but does not include it.",
@@ -430,7 +445,45 @@
         "useNamed": "Use the {name} template",
         "applying": "Setting up…",
         "confirm": "Use the {name} template? It installs its theme and plugins, makes the theme active and replaces your menus and widgets. Your posts are kept.",
-        "applied": "The template is ready."
+        "applied": "The template is ready.",
+        "willChange": "What this template will do",
+        "planTheme": "Theme",
+        "planPlugins": "Plugins",
+        "planSite": "Site settings",
+        "planAdd": "Adds",
+        "planKeep": "Already on your site",
+        "planReplace": "Replaces",
+        "planInstall": "installs it",
+        "planActivate": "makes it active",
+        "planStarter": "with starter content",
+        "menuArea": "Menu: {name}",
+        "widgetArea": "Widgets: {name}",
+        "nothing": "This template does not change anything on this site.",
+        "keepsPosts": "Your existing posts, pages and images are never changed or deleted.",
+        "apply": "Apply the template",
+        "back": "Back to templates",
+        "problemsBefore": "Some parts of this template cannot be used. The rest can still be applied:",
+        "problemsAfter": "These parts could not be applied:",
+        "doneTitle": "Your site is ready",
+        "doneWithProblems": "The template was applied, with some problems",
+        "installedItem": "Installed {name}",
+        "addedPages": { "one": "{count} page", "other": "{count} pages" },
+        "addedPosts": { "one": "{count} post", "other": "{count} posts" },
+        "addedCategories": { "one": "{count} category", "other": "{count} categories" },
+        "addedTags": { "one": "{count} tag", "other": "{count} tags" },
+        "addedMedia": { "one": "{count} image", "other": "{count} images" },
+        "keptItems": { "one": "{count} item already exists and is kept", "other": "{count} items already exist and are kept" },
+        "continueSetup": "Finish setting up",
+        "viewSite": "View the site",
+        "editContent": "Edit the content",
+        "site": {
+          "name": "Site name",
+          "tagline": "Tagline",
+          "defaultLanguage": "Default language",
+          "languages": "Languages",
+          "postsPerPage": "Posts per page",
+          "homePage": "Home page"
+        }
       },
       "setupWizard": {
         "title": "Setup",

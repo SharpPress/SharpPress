@@ -6,6 +6,7 @@
 
     var heading = Model.Step switch
     {
+        0 => T["core.setup.language.heading"],
         1 => T["core.setup.step1.heading"],
         2 => T["core.setup.step2.heading"],
         _ => T["core.setup.step3.heading"]
@@ -13,7 +14,10 @@
 }
 
 <div class="card narrow">
-    <p class="steps">@T.Get("core.setup.progress", new { step = Model.Step, total = 3 })</p>
+    @if (Model.Step > 0)
+    {
+        <p class="steps">@T.Get("core.setup.progress", new { step = Model.Step, total = 3 })</p>
+    }
     <h1>@heading</h1>
 
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
@@ -21,7 +25,21 @@
         <div class="alert alert-danger" role="alert" dir="auto">@Model.ErrorMessage</div>
     }
 
-    @if (Model.Step == 1)
+    @if (Model.Step == 0)
+    {
+        <p class="field-help">@T["core.setup.language.help"]</p>
+        <form method="post" asp-page-handler="Language">
+            <div class="setup-templates">
+                @foreach (var code in Model.Languages)
+                {
+                    <button type="submit" name="language" value="@code" class="setup-template setup-language" lang="@code">
+                        <span><strong>@SharpPress.Pages.SetupModel.NativeName(code)</strong></span>
+                    </button>
+                }
+            </div>
+        </form>
+    }
+    else if (Model.Step == 1)
     {
         <form method="post" asp-page-handler="Step1">
             <div class="field">
@@ -112,6 +130,27 @@
                 <label class="check"><input type="checkbox" asp-for="Step3.AllowRegistration" /> @T["core.setup.step3.allowRegistration"]</label>
                 <label class="check"><input type="checkbox" asp-for="Step3.ForceHttps" /> @T["core.setup.step3.forceHttps"]</label>
             </div>
+            <fieldset class="field">
+                <legend>@T["core.setup.step3.template.heading"]</legend>
+                <p class="field-help">@T["core.setup.step3.template.help"]</p>
+                @if (Model.TemplatesUnavailable)
+                {
+                    <p class="field-help" role="status">@T["core.setup.step3.template.unavailable"]</p>
+                }
+                <div class="setup-templates">
+                    <label class="setup-template">
+                        <input type="radio" asp-for="Step3.TemplateId" value="" />
+                        <span><strong>@T["core.setup.step3.template.empty"]</strong><span class="field-help">@T["core.setup.step3.template.emptyHelp"]</span></span>
+                    </label>
+                    @foreach (var template in Model.Templates)
+                    {
+                        <label class="setup-template">
+                            <input type="radio" asp-for="Step3.TemplateId" value="@template.Id" />
+                            <span dir="auto"><strong>@template.Name</strong><span class="field-help">@template.Description</span></span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
             <button type="submit" class="btn btn-primary btn-block">@T["core.setup.step3.submit"]</button>
         </form>
     }

@@ -1,0 +1,174 @@
+@page "/admin/templates/{id}"
+@model SharpPress.Pages.Admin.TemplatePreviewModel
+@{
+    Layout = "_AdminLayout";
+    var plan = Model.Plan;
+    var summary = Model.Summary;
+    var title = summary?.Name ?? Model.Template?.Name ?? T["core.admin.templates.title"];
+    ViewData["Title"] = title;
+}
+
+<header class="page-header">
+    <div>
+        <p class="field-help"><a href="/admin/templates">@T["core.admin.templates.title"]</a></p>
+        <h1 dir="auto">@title</h1>
+    </div>
+</header>
+
+@if (summary != null)
+{
+    <section class="card" aria-labelledby="summary-title">
+        <h2 id="summary-title">@T[summary.Problems.Count == 0 ? "core.admin.templates.doneTitle" : "core.admin.templates.doneWithProblems"]</h2>
+        <ul class="plain-list">
+            @foreach (var name in summary.Installed)
+            {
+                <li dir="auto">@T.Get("core.admin.templates.installedItem", new { name })</li>
+            }
+            @if (summary.Pages > 0) { <li>@T.Plural("core.admin.templates.addedPages", summary.Pages)</li> }
+            @if (summary.Posts > 0) { <li>@T.Plural("core.admin.templates.addedPosts", summary.Posts)</li> }
+            @if (summary.Categories > 0) { <li>@T.Plural("core.admin.templates.addedCategories", summary.Categories)</li> }
+            @if (summary.Tags > 0) { <li>@T.Plural("core.admin.templates.addedTags", summary.Tags)</li> }
+            @if (summary.Media > 0) { <li>@T.Plural("core.admin.templates.addedMedia", summary.Media)</li> }
+            @if (summary.Kept > 0) { <li class="cell-muted">@T.Plural("core.admin.templates.keptItems", summary.Kept)</li> }
+        </ul>
+        @if (summary.Problems.Count > 0)
+        {
+            <div class="alert alert-danger" role="alert">
+                <p>@T["core.admin.templates.problemsAfter"]</p>
+                <ul>
+                    @foreach (var problem in summary.Problems)
+                    {
+                        <li dir="auto">@problem</li>
+                    }
+                </ul>
+            </div>
+        }
+        <div class="form-actions">
+            @if (summary.NeedsSetup)
+            {
+                <a href="/admin/setup" class="btn btn-primary">@T["core.admin.templates.continueSetup"]</a>
+            }
+            <a href="/" class="btn@(summary.NeedsSetup ? "" : " btn-primary")">@T["core.admin.templates.viewSite"]</a>
+            <a href="/admin/posts" class="btn">@T["core.admin.templates.editContent"]</a>
+        </div>
+    </section>
+}
+else if (Model.Template == null || plan == null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@Model.ErrorMessage</p>
+        <a href="/admin/templates">@T["core.admin.templates.back"]</a>
+    </div>
+}
+else
+{
+    var template = Model.Template;
+    <p dir="auto">@template.Description</p>
+
+    @if (plan.Problems.Count > 0)
+    {
+        <div class="alert alert-warning" role="status">
+            <p>@T["core.admin.templates.problemsBefore"]</p>
+            <ul>
+                @foreach (var problem in plan.Problems.Take(SharpPress.Pages.Admin.TemplatePreviewModel.MaxProblems))
+                {
+                    <li dir="auto">@problem.In(T)</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <section class="card" aria-labelledby="plan-title">
+        <h2 id="plan-title">@T["core.admin.templates.willChange"]</h2>
+        <dl class="template-plan">
+            @if (plan.Theme != null)
+            {
+                <dt>@T["core.admin.templates.planTheme"]</dt>
+                <dd dir="ltr">@plan.Theme@(plan.InstallTheme ? " · " + T["core.admin.templates.planInstall"] : "") · @T["core.admin.templates.planActivate"]</dd>
+            }
+            @if (template.Plugins.Count > 0)
+            {
+                <dt>@T["core.admin.templates.planPlugins"]</dt>
+                <dd>
+                    @foreach (var plugin in template.Plugins)
+                    {
+                        <span class="badge" dir="ltr">@plugin.Name@(plan.InstallPlugins.Contains(plugin.Name) ? " · " + T["core.admin.templates.planInstall"] : "")@(plan.PluginContent.Contains(plugin.Name) ? " · " + T["core.admin.templates.planStarter"] : "")</span>
+                    }
+                </dd>
+            }
+            @if (plan.SiteChanges.Count > 0)
+            {
+                <dt>@T["core.admin.templates.planSite"]</dt>
+                <dd>
+                    <ul class="plain-list">
+                        @foreach (var change in plan.SiteChanges)
+                        {
+                            <li><span class="cell-muted">@T["core.admin.templates.site." + change.Field]</span> <span dir="auto">@change.Value</span></li>
+                        }
+                    </ul>
+                </dd>
+            }
+            @if (plan.AddPages.Count + plan.AddPosts.Count + plan.AddCategories.Count + plan.AddTags.Count + plan.AddMedia.Count > 0)
+            {
+                <dt>@T["core.admin.templates.planAdd"]</dt>
+                <dd>
+                    <ul class="plain-list">
+                        @if (plan.AddPages.Count > 0) { <li>@T.Plural("core.admin.templates.addedPages", plan.AddPages.Count)</li> }
+                        @if (plan.AddPosts.Count > 0) { <li>@T.Plural("core.admin.templates.addedPosts", plan.AddPosts.Count)</li> }
+                        @if (plan.AddCategories.Count > 0) { <li>@T.Plural("core.admin.templates.addedCategories", plan.AddCategories.Count)</li> }
+                        @if (plan.AddTags.Count > 0) { <li>@T.Plural("core.admin.templates.addedTags", plan.AddTags.Count)</li> }
+                        @if (plan.AddMedia.Count > 0) { <li>@T.Plural("core.admin.templates.addedMedia", plan.AddMedia.Count)</li> }
+                    </ul>
+                </dd>
+            }
+            @if (plan.KeepExisting.Count > 0)
+            {
+                <dt>@T["core.admin.templates.planKeep"]</dt>
+                <dd>@T.Plural("core.admin.templates.keptItems", plan.KeepExisting.Count)</dd>
+            }
+            @if (plan.ReplaceMenus.Count + plan.ReplaceWidgetAreas.Count > 0)
+            {
+                <dt>@T["core.admin.templates.planReplace"]</dt>
+                <dd>
+                    @foreach (var menu in plan.ReplaceMenus)
+                    {
+                        <span class="badge badge-warning" dir="ltr">@T.Get("core.admin.templates.menuArea", new { name = menu })</span>
+                    }
+                    @foreach (var area in plan.ReplaceWidgetAreas)
+                    {
+                        <span class="badge badge-warning" dir="ltr">@T.Get("core.admin.templates.widgetArea", new { name = area })</span>
+                    }
+                </dd>
+            }
+        </dl>
+        @if (plan.ChangesNothing)
+        {
+            <p class="cell-muted">@T["core.admin.templates.nothing"]</p>
+        }
+        <p class="field-help">@T["core.admin.templates.keepsPosts"]</p>
+
+        <div class="form-actions">
+            @if (Model.Incompatible)
+            {
+                <span class="badge badge-warning">@Model.ErrorMessage</span>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Apply" asp-route-id="@template.Id" data-busy="@T["core.admin.templates.applying"]">
+                    <button type="submit" class="btn btn-primary">@T["core.admin.templates.apply"]</button>
+                </form>
+            }
+            <a href="/admin/templates" class="btn">@T["core.admin.templates.back"]</a>
+        </div>
+    </section>
+}
+
+@section Scripts {
+<script>
+    document.querySelectorAll("form[data-busy]").forEach(form => form.addEventListener("submit", () => {
+        const button = form.querySelector("button");
+        button.textContent = form.dataset.busy;
+        button.disabled = true;
+    }));
+</script>
+}
