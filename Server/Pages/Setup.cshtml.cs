@@ -277,7 +277,7 @@ namespace SharpPress.Pages
                     SiteName = config.SiteSettings?.General?.SiteName ?? "SharpPress",
                     SiteDescription = config.SiteSettings?.General?.SiteDescription ?? "",
                     AdminEmail = config.SiteSettings?.General?.AdminEmail ?? "",
-                    Timezone = string.IsNullOrWhiteSpace(Step3.Timezone) ? "UTC" : Step3.Timezone,
+                    Timezone = TimeZones.IsKnown(Step3.Timezone) ? Step3.Timezone : "UTC",
                     FooterText = config.SiteSettings?.General?.FooterText ?? "",
                     DefaultLanguage = config.SiteSettings?.General?.DefaultLanguage ?? SetupLanguage(),
                     EnabledLanguages = config.SiteSettings?.General?.EnabledLanguages ?? new List<string> { SetupLanguage() }

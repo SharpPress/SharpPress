@@ -121,9 +121,10 @@
             <div class="field">
                 <label asp-for="Step3.Timezone">@T["core.setup.step3.timezone"]</label>
                 <select asp-for="Step3.Timezone">
-                    <option value="UTC">UTC</option>
-                    <option value="EST">EST</option>
-                    <option value="PST">PST</option>
+                    @foreach (var zone in SharpPress.Services.TimeZones.Choices(Model.Step3.Timezone))
+                    {
+                        <option value="@zone.Id" dir="ltr">@zone.Label</option>
+                    }
                 </select>
             </div>
             <div class="field">

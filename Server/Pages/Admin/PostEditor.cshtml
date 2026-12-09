@@ -61,7 +61,7 @@
 
         <div class="field" id="scheduled-group" hidden="@(Model.Post.Status != PostStatus.Scheduled)">
             <label for="post-scheduled">@T["core.admin.posts.publishOn"]</label>
-            <input id="post-scheduled" name="Post.ScheduledAt" type="datetime-local" value="@(Model.Post.ScheduledAt?.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture))" />
+            <input id="post-scheduled" name="Post.ScheduledAt" type="datetime-local" value="@SharpPress.Localization.SiteTime.Input(Model.Post.ScheduledAt)" />
         </div>
 
         <div class="field">

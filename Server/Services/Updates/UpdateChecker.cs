@@ -11,8 +11,8 @@ namespace SharpPress.Services.Updates
 
     public class UpdateChecker
     {
-        public const string LatestUrl = "https://api.github.com/repos/VoidbornGames/SharpPress/releases/latest";
-        public const string ReleasePrefix = "https://github.com/VoidbornGames/SharpPress/releases/";
+        public const string LatestUrl = "https://api.github.com/repos/SharpPress/SharpPress/releases/latest";
+        public const string ReleasePrefix = "https://github.com/SharpPress/SharpPress/releases/";
         public const string AssetName = "SharpPress.zip";
         public const long MaxPackageBytes = 200L * 1024 * 1024;
 

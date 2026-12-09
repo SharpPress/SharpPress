@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 11, Patch = 4 };
+        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 12, Patch = 4 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -246,6 +246,7 @@ namespace SharpPress
             var database = serviceProvider.GetRequiredService<FeatherDatabase>();
             await PrepareDatabase(database, logger);
             await configManager.AttachDatabaseAsync(database);
+            SharpPress.Localization.SiteTime.Use(configManager.Config.SiteSettings?.General?.Timezone);
 
             app.UseCors("DynamicPolicy");
 

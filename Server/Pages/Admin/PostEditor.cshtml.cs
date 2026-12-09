@@ -84,6 +84,9 @@ namespace SharpPress.Pages
             if (user == null || !user.HasRole(UserRole.Admin))
                 return RedirectToPage("/Login");
 
+            if (Post.ScheduledAt is { } scheduled)
+                Post.ScheduledAt = SharpPress.Localization.SiteTime.FromSite(scheduled);
+
             if (string.IsNullOrWhiteSpace(Post.Title))
             {
                 ModelState.AddModelError("Post.Title", T["core.admin.posts.titleRequired"]);

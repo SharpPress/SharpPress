@@ -28,7 +28,7 @@ namespace SharpPress.Localization
             => Digits(value.ToString(format, culture), culture);
 
         public static string Date(DateTime value, CultureInfo culture, string format = "D")
-            => Digits(value.ToString(format, culture), culture);
+            => Digits(SiteTime.ToSite(value).ToString(format, culture), culture);
 
         public static string Value(object? value, CultureInfo culture)
             => value is IFormattable formattable ? Digits(formattable.ToString(null, culture), culture) : value?.ToString() ?? string.Empty;

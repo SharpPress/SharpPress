@@ -93,7 +93,7 @@ namespace SharpPress.Pages
                     SiteName = Input.SiteName ?? "",
                     SiteDescription = Input.SiteDescription ?? "",
                     AdminEmail = Input.AdminEmail ?? "",
-                    Timezone = Input.Timezone ?? "UTC",
+                    Timezone = TimeZones.IsKnown(Input.Timezone) ? Input.Timezone : "UTC",
                     FooterText = Input.FooterText ?? "",
                     HomePage = (Input.HomePage ?? "").Trim(),
                     DefaultLanguage = defaultLanguage,

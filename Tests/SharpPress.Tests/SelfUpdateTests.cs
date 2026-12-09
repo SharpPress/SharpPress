@@ -34,10 +34,10 @@ namespace SharpPress.Tests
             => JsonSerializer.Serialize(new
             {
                 tag_name = tag,
-                html_url = $"https://github.com/VoidbornGames/SharpPress/releases/tag/{tag}",
+                html_url = $"https://github.com/SharpPress/SharpPress/releases/tag/{tag}",
                 prerelease,
                 published_at = "2026-12-09T10:00:00Z",
-                assets = new[] { new { name, size, digest = digest ?? "sha256:" + sha.ToLowerInvariant(), browser_download_url = $"https://github.com/VoidbornGames/SharpPress/releases/download/{tag}/{name}" } }
+                assets = new[] { new { name, size, digest = digest ?? "sha256:" + sha.ToLowerInvariant(), browser_download_url = $"https://github.com/SharpPress/SharpPress/releases/download/{tag}/{name}" } }
             });
 
         private static byte[] Package(params (string Path, string Text)[] files)
@@ -70,7 +70,7 @@ namespace SharpPress.Tests
             Assert.Equal("2.12.0", release.Version);
             Assert.Equal(sha.ToUpperInvariant(), release.Sha256);
             Assert.Equal(1234, release.Size);
-            Assert.Equal("https://github.com/VoidbornGames/SharpPress/releases/download/v2.12.0/SharpPress.zip", release.AssetUrl);
+            Assert.Equal("https://github.com/SharpPress/SharpPress/releases/download/v2.12.0/SharpPress.zip", release.AssetUrl);
 
             Assert.Null(UpdateChecker.Parse(Release("v2.12.0", sha, prerelease: true)));
             Assert.Null(UpdateChecker.Parse(Release("v2.12.0", sha, name: "Other.zip")));
@@ -79,10 +79,10 @@ namespace SharpPress.Tests
             Assert.Null(UpdateChecker.Parse(Release("v2.12.0", sha, 0)));
             Assert.Null(UpdateChecker.Parse(Release("v2.12.0", sha, UpdateChecker.MaxPackageBytes + 1)));
             Assert.Null(UpdateChecker.Parse(Release("latest", sha)));
-            Assert.Null(UpdateChecker.Parse(Release("v2.12.0", sha).Replace("https://github.com/VoidbornGames/SharpPress/releases/download", "https://evil.test/download")));
-            Assert.Null(UpdateChecker.Parse(Release("v2.12.0", sha).Replace("releases/tag", "x").Replace("https://github.com/VoidbornGames/SharpPress/releases/x", "https://evil.test/x")));
+            Assert.Null(UpdateChecker.Parse(Release("v2.12.0", sha).Replace("https://github.com/SharpPress/SharpPress/releases/download", "https://evil.test/download")));
+            Assert.Null(UpdateChecker.Parse(Release("v2.12.0", sha).Replace("releases/tag", "x").Replace("https://github.com/SharpPress/SharpPress/releases/x", "https://evil.test/x")));
             Assert.Null(UpdateChecker.Parse("""{"draft": true}"""));
-            Assert.Null(UpdateChecker.Parse("""{"tag_name": "v2.12.0", "html_url": "https://github.com/VoidbornGames/SharpPress/releases/tag/v2.12.0"}"""));
+            Assert.Null(UpdateChecker.Parse("""{"tag_name": "v2.12.0", "html_url": "https://github.com/SharpPress/SharpPress/releases/tag/v2.12.0"}"""));
             Assert.Null(UpdateChecker.Parse("[]"));
         }
 
@@ -226,7 +226,7 @@ namespace SharpPress.Tests
             var web = new Web();
             var hash = sha ?? Convert.ToHexString(SHA256.HashData(package));
             web.Routes[UpdateChecker.LatestUrl] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Release("v1.1.0", hash, package.Length)) };
-            web.Routes["https://github.com/VoidbornGames/SharpPress/releases/download/v1.1.0/SharpPress.zip"] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(package) };
+            web.Routes["https://github.com/SharpPress/SharpPress/releases/download/v1.1.0/SharpPress.zip"] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(package) };
             var checker = new UpdateChecker(new HttpClient(web), () => DateTime.UtcNow, "1.0.0");
             var stops = 0;
             var installer = new UpdateInstaller(checker, new HttpClient(web), _root, () => stops++);

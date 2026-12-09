@@ -2,6 +2,16 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.12.4] - 2026-12-09
+
+### Added
+- About 95 time zones to choose from in setup and Settings (for example Asia/Tehran), each shown with its UTC offset.
+- The site's time zone is used for showing times: dates on the site, in the admin and in plugins are shown in it, and a scheduled post's time is typed in it. Everything is still stored and compared in UTC. Plugins get this through `SharpPress.Localization.SiteTime` and the existing date formatting.
+
+### Fixed
+- The Users page showed "last active" in UTC; it now uses the site's time zone like every other date.
+- The update check looked for releases under the repository's old address, so it never offered an update. It now reads `SharpPress/SharpPress`. Sites on 2.11.4 need to install 2.12.4 by hand once; later updates appear on the dashboard.
+
 ## [2.11.4] - 2026-12-09
 
 ### Added

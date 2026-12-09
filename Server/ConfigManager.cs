@@ -197,6 +197,7 @@ namespace SharpPress.Services
             await _saveLock.WaitAsync();
             try
             {
+                SharpPress.Localization.SiteTime.Use(Config.SiteSettings?.General?.Timezone);
                 if (!_databaseOverridden)
                     _fileBoot.MySQL_Config = Config.MySQL_Config;
                 if (!_jwtOverridden)

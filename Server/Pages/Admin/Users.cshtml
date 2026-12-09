@@ -70,7 +70,7 @@ else
                         <td data-label="@T["core.admin.posts.status"]">
                             <span class="badge @(locked ? "badge-danger" : user.IsActive ? "badge-success" : "")">@(locked ? text["locked"] : user.IsActive ? text["active"] : text["inactive"])</span>
                         </td>
-                        <td data-label="@T["core.admin.users.lastActive"]" class="cell-muted">@user.LastActive.ToString("g", System.Globalization.CultureInfo.CurrentUICulture)</td>
+                        <td data-label="@T["core.admin.users.lastActive"]" class="cell-muted">@T.Date(user.LastActive, "g")</td>
                         <td>
                             <div class="actions">
                                 <button type="button" class="btn" data-user="@user.UUID" aria-label="@T.Get("core.admin.users.manageNamed", new { name = user.Username })">@T["core.admin.users.manage"]</button>

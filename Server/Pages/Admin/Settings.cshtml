@@ -4,11 +4,7 @@
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.settings"];
 
-    var timezones = new List<string> { "UTC", "EST", "PST" };
-    if (!string.IsNullOrEmpty(Model.Input.Timezone) && !timezones.Contains(Model.Input.Timezone))
-    {
-        timezones.Add(Model.Input.Timezone);
-    }
+    var timezones = SharpPress.Services.TimeZones.Choices(Model.Input.Timezone);
 }
 
 <div class="form-page">
@@ -57,7 +53,7 @@
                     <select asp-for="Input.Timezone">
                         @foreach (var zone in timezones)
                         {
-                            <option value="@zone">@zone</option>
+                            <option value="@zone.Id" dir="ltr">@zone.Label</option>
                         }
                     </select>
                 </div>
