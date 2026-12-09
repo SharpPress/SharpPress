@@ -136,8 +136,18 @@ namespace SharpPress.Services
 
             var result = await InstallAsync(offer.Id, user, cancellationToken);
             _cache = null;
-            return result;
+            if (!result.Succeeded)
+                return result;
+
+            var loaded = _plugins.GetLoadedPlugins().TryGetValue(installedName, out var info) ? info.Version : null;
+            var mismatch = CheckLoadedVersion(installedName, offer.Version, loaded);
+            return mismatch == null ? result : new(mismatch, result.Dependencies);
         }
+
+        public static LocalizedText? CheckLoadedVersion(string name, string offered, string? loaded)
+            => IsNewer(offered, loaded) || string.IsNullOrEmpty(loaded)
+                ? new("core.admin.plugins.updateMismatch", new { name, offered, loaded = string.IsNullOrEmpty(loaded) ? "?" : loaded })
+                : null;
 
         private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(10);
         private (DateTime At, IReadOnlyList<StorePlugin> Plugins)? _cache;

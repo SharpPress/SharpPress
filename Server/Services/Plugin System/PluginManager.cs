@@ -565,7 +565,7 @@ namespace SharpPress.Services
                 var record = new PluginRecord
                 {
                     Name = name,
-                    Version = plugin.Version ?? "",
+                    Version = PluginVersion.Pick(PluginVersion.OfAssembly(assembly), plugin.Version, message => _logger.LogWarning($"Plugin '{name}' {message}")),
                     Author = plugin.Author ?? "",
                     Description = plugin.Description,
                     FilePath = path,

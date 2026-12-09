@@ -2,6 +2,17 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.14.8] - 2026-12-09
+
+### Fixed
+- Confirm dialogs got stuck open and their action never ran (for example deleting a theme). In-place loading was taking over the dialog's own form and sending a broken `DIALOG` request. Dialog forms, and links or forms that open a new tab, are now always left to the browser.
+- A plugin update could install correctly but still report the old version and keep offering the update. SharpPress now reads a plugin's version from its DLL (set by `<Version>` in the plugin's `.csproj`). If the plugin's code declares a different version, SharpPress uses the DLL's and logs a warning. After an update, it is only reported as successful when the version that actually loaded matches the store's offer; otherwise it says "Update failed" with both versions.
+
+### Changed
+- Deleting a theme now happens in place, like WordPress: the button reads "Deleting…", the theme's card disappears and a notice appears, with no page reload. If the theme can't be deleted, the card stays and the reason is shown.
+- The Delete button is no longer shown on themes that can't be deleted: the active theme, the built-in theme, and a theme another installed theme is based on.
+- The plugin Update button reads "Updating…" while it works.
+
 ## [2.14.7] - 2026-12-09
 
 ### Added

@@ -115,13 +115,32 @@ namespace SharpPress.Pages.Admin
                 return RedirectToPage("/Login");
 
             var problems = _installer.Delete(id);
-            if (problems.Count > 0)
-                TempData["FlashError"] = string.Join(" ", problems.Select(problem => T[problem]));
-            else
-                TempData["Flash"] = T["core.admin.themes.deleted"];
+            var message = problems.Count > 0 ? string.Join(" ", problems.Select(problem => T[problem])) : T["core.admin.themes.deleted"];
 
+            if (Request.Headers["HX-Request"] == "true")
+            {
+                if (problems.Count > 0)
+                    Response.Headers["HX-Reswap"] = "none";
+                return Content(Notice(problems.Count == 0, message), "text/html; charset=utf-8");
+            }
+
+            TempData[problems.Count > 0 ? "FlashError" : "Flash"] = message;
             return RedirectToPage();
         }
+
+        public static string Notice(bool success, string message)
+        {
+            var text = System.Net.WebUtility.HtmlEncode(message);
+            var alert = success
+                ? $"<div class=\"alert alert-success\" role=\"status\">{text}</div>"
+                : $"<div class=\"alert alert-danger\" role=\"alert\">{text}</div>";
+            return $"<div hx-swap-oob=\"afterbegin:#admin-content\">{alert}</div>";
+        }
+
+        public static bool CanDelete(InstalledTheme theme, string activeId, IEnumerable<InstalledTheme> installed)
+            => !theme.IsBuiltIn
+               && !string.Equals(theme.Id, activeId, StringComparison.OrdinalIgnoreCase)
+               && !installed.Any(other => string.Equals(other.Manifest?.Parent, theme.Id, StringComparison.OrdinalIgnoreCase));
 
         private async Task<bool> IsAdminAsync()
         {

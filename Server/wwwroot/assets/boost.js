@@ -2,6 +2,26 @@
     if (window.sharpPressBoost) return;
     window.sharpPressBoost = true;
 
+    const native = element => {
+        if (!element) return false;
+        const target = element.getAttribute("target");
+        if (target && target !== "_self") return true;
+        return element.tagName === "FORM" && !["get", "post"].includes((element.getAttribute("method") || "get").toLowerCase());
+    };
+
+    document.addEventListener("click", event => {
+        if (native(event.target.closest?.("a[href]"))) event.stopPropagation();
+    }, true);
+
+    document.addEventListener("submit", event => {
+        if (native(event.target)) event.stopPropagation();
+    }, true);
+
+    document.addEventListener("htmx:confirm", event => {
+        const verb = (event.detail.verb || "").toLowerCase();
+        if (verb && verb !== "get" && verb !== "post") event.preventDefault();
+    });
+
     const boosted = detail => Boolean(detail.boosted || detail.requestConfig?.boosted);
     const isHtml = xhr => (xhr.getResponseHeader("Content-Type") || "").includes("text/html");
 
@@ -69,9 +89,17 @@
             if (busy.has(element)) {
                 element.setAttribute("data-loading", "");
                 element.setAttribute("aria-busy", "true");
+                if (element.dataset.busyText && element.dataset.idleText === undefined) {
+                    element.dataset.idleText = element.textContent;
+                    element.textContent = element.dataset.busyText;
+                }
             } else {
                 element.removeAttribute("data-loading");
                 element.removeAttribute("aria-busy");
+                if (element.dataset.idleText !== undefined) {
+                    element.textContent = element.dataset.idleText;
+                    delete element.dataset.idleText;
+                }
             }
         }
         root.classList.toggle("is-loading", busy.size > 0);

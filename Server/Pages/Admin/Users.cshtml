@@ -1,4 +1,4 @@
-﻿@page "/admin/users"
+@page "/admin/users"
 @using SharpPress.Services.Database
 @model SharpPress.Pages.UsersModel
 @inject FeatherDatabase database
@@ -98,7 +98,7 @@ else
     </dl>
     <div id="user-feedback" class="alert" role="status" hidden></div>
     <div class="actions" id="user-actions"></div>
-    <form method="dialog" class="actions">
+    <form method="dialog" hx-boost="false" class="actions">
         <button class="btn">@T["core.admin.common.close"]</button>
     </form>
 </dialog>

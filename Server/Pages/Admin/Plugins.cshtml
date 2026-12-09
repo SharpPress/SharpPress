@@ -1,4 +1,4 @@
-﻿@page "/admin/plugins"
+@page "/admin/plugins"
 @model SharpPress.Pages.PluginsModel
 @inject SharpPress.Services.PluginManager pluginManager
 @inject SharpPress.Services.Localization.TranslationRegistry translations
@@ -116,7 +116,7 @@ else
                                 {
                                     <form method="post" asp-page-handler="Update" data-busy="@T["core.admin.plugins.updating"]">
                                         <input type="hidden" name="name" value="@info.Name" />
-                                        <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.plugins.updateNamed", new { name = info.Name, version = update.Version })">@T["core.admin.plugins.update"]</button>
+                                        <button type="submit" class="btn btn-primary" data-busy-text="@T["core.admin.plugins.updating"]" aria-label="@T.Get("core.admin.plugins.updateNamed", new { name = info.Name, version = update.Version })">@T["core.admin.plugins.update"]</button>
                                     </form>
                                 }
                                 <form method="post" asp-page-handler="@(isOn ? "Disable" : "Enable")" data-confirm="@(isOn && alsoStops.Length > 0 ? T.Get("core.admin.plugins.confirmDisable", new { name = info.Name }) + alsoStops : null)">

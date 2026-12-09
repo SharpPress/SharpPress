@@ -83,14 +83,18 @@
                     <form method="post" asp-page-handler="Activate" asp-route-id="@theme.Id">
                         <button type="submit" class="btn btn-primary">@T["core.admin.themes.activate"]</button>
                     </form>
-                    <form method="post" asp-page-handler="Preview" asp-route-id="@theme.Id" target="_blank">
+                    <form method="post" asp-page-handler="Preview" asp-route-id="@theme.Id" target="_blank" hx-boost="false">
                         <button type="submit" class="btn">@T["core.admin.themes.preview"]</button>
                     </form>
                 }
-                @if (!isActive && !theme.IsBuiltIn)
+                @if (SharpPress.Pages.Admin.ThemesModel.CanDelete(theme, Model.ActiveId, Model.Themes))
                 {
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@theme.Id" data-confirm="@T.Get("core.admin.themes.confirmDelete", new { name = themeT[theme.Name] })">
-                        <button type="submit" class="btn btn-danger">@T["core.admin.common.delete"]</button>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@theme.Id"
+                          hx-post="@Url.Page("/Admin/Themes", "Delete", new { id = theme.Id })"
+                          hx-target="closest .theme-card"
+                          hx-swap="outerHTML"
+                          data-confirm="@T.Get("core.admin.themes.confirmDelete", new { name = themeT[theme.Name] })">
+                        <button type="submit" class="btn btn-danger" data-busy-text="@T["core.admin.themes.deleting"]">@T["core.admin.common.delete"]</button>
                     </form>
                 }
             </div>

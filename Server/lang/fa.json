@@ -444,6 +444,7 @@
         "updating": "در حال به‌روزرسانی…",
         "updateAvailable": "نسخهٔ {version} آماده است",
         "updated": "{name} به نسخهٔ {version} به‌روز شد.",
+        "updateMismatch": "به‌روزرسانی انجام نشد: {name} نصب شد اما نسخهٔ خود را {loaded} اعلام می‌کند، نه {offered}.",
         "noUpdate": "نسخهٔ تازه‌تری از {name} در فروشگاه نیست."
       },
       "store": {
@@ -563,6 +564,7 @@
         "activate": "فعال‌سازی",
         "preview": "پیش‌نمایش",
         "confirmDelete": "{name} حذف شود؟ پرونده‌هایش از سرور پاک می‌شوند.",
+        "deleting": "در حال حذف…",
         "activated": "{name} اکنون پوستهٔ فعال است.",
         "notActivated": "پوسته فعال نشد: {reason}",
         "cannotPreview": "این پوسته مشکل دارد و پیش‌نمایش آن ممکن نیست.",

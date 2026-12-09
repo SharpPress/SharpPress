@@ -150,6 +150,45 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public async Task ThemesDeleteInPlaceWhenAskedByHtmx()
+        {
+            var page = Prepare(new ThemesModel(Users(true), _themes, _installer, _settings, _previews), _services);
+            var zip = ThemeZip("green");
+            await page.OnPostUploadAsync(new FormFile(new MemoryStream(zip), 0, zip.Length, "package", "green.zip"));
+            page.Request.Headers["HX-Request"] = "true";
+
+            var refused = Assert.IsType<ContentResult>(await page.OnPostDeleteAsync("default"));
+            Assert.Equal("none", page.Response.Headers["HX-Reswap"].ToString());
+            Assert.Contains("alert-danger", refused.Content);
+            Assert.Contains("hx-swap-oob=\"afterbegin:#admin-content\"", refused.Content);
+
+            page.Response.Headers.Remove("HX-Reswap");
+            var deleted = Assert.IsType<ContentResult>(await page.OnPostDeleteAsync("green"));
+            Assert.False(page.Response.Headers.ContainsKey("HX-Reswap"));
+            Assert.Contains("alert-success", deleted.Content);
+            Assert.Contains("The theme was deleted.", deleted.Content);
+            Assert.Null(_themes.Find("green"));
+        }
+
+        [Fact]
+        public void ThemeNoticesAreEncoded()
+            => Assert.Contains("&lt;b&gt;", ThemesModel.Notice(false, "<b>"));
+
+        [Fact]
+        public void OnlyDeletableThemesOfferDelete()
+        {
+            InstalledTheme Theme(string id, string? parent = null)
+                => new() { Id = id, Directory = id, Manifest = new SharpPress.Themes.ThemeManifest { Id = id, Parent = parent } };
+
+            var all = new[] { Theme("default"), Theme("base"), Theme("child", "base"), Theme("loose"), Theme("live") };
+            Assert.False(ThemesModel.CanDelete(all[0], "live", all));
+            Assert.False(ThemesModel.CanDelete(all[1], "live", all));
+            Assert.True(ThemesModel.CanDelete(all[2], "live", all));
+            Assert.True(ThemesModel.CanDelete(all[3], "live", all));
+            Assert.False(ThemesModel.CanDelete(all[4], "LIVE", all));
+        }
+
+        [Fact]
         public async Task MenusPageListsSuggestionsAndSaves()
         {
             var (posts, _) = Fake<IPostService>.Create(new()

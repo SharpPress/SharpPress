@@ -444,6 +444,7 @@
         "updating": "Updating…",
         "updateAvailable": "{version} available",
         "updated": "{name} was updated to {version}.",
+        "updateMismatch": "Update failed: {name} was installed but reports version {loaded} instead of {offered}.",
         "noUpdate": "There is no newer version of {name} in the store."
       },
       "store": {
@@ -563,6 +564,7 @@
         "activate": "Activate",
         "preview": "Preview",
         "confirmDelete": "Delete {name}? Its files are removed from the server.",
+        "deleting": "Deleting…",
         "activated": "{name} is now the active theme.",
         "notActivated": "The theme was not activated: {reason}",
         "cannotPreview": "This theme has problems and cannot be previewed.",
