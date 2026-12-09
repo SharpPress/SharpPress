@@ -14,7 +14,8 @@ namespace SharpPress.Services.Themes
         Textarea,
         Number,
         Url,
-        Select
+        Select,
+        Image
     }
 
     public sealed record WidgetField(string Key, string Label, WidgetFieldType Type, string Default = "", IReadOnlyList<string>? Options = null);
@@ -104,7 +105,7 @@ namespace SharpPress.Services.Themes
                 Name = "core.widgets.image.name",
                 Fields = new[]
                 {
-                    new WidgetField("src", "core.widgets.image.src", WidgetFieldType.Url),
+                    new WidgetField("src", "core.widgets.image.src", WidgetFieldType.Image),
                     new WidgetField("alt", "core.widgets.image.alt", WidgetFieldType.Text),
                     new WidgetField("link", "core.widgets.image.link", WidgetFieldType.Url)
                 },
@@ -222,7 +223,7 @@ namespace SharpPress.Services.Themes
                 foreach (var field in type?.Fields ?? Array.Empty<WidgetField>())
                 {
                     var value = settings.TryGetValue(field.Key, out var submitted) ? submitted.Trim() : string.Empty;
-                    if (field.Type == WidgetFieldType.Url && value.Length > 0 && !MenuStore.IsSafeUrl(value))
+                    if (field.Type is WidgetFieldType.Url or WidgetFieldType.Image && value.Length > 0 && !MenuStore.IsSafeUrl(value))
                         return new LocalizedText("core.admin.widgets.badUrl", new { field = field.Label });
                     if (field.Type == WidgetFieldType.Number && value.Length > 0 && !double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
                         return new LocalizedText("core.admin.widgets.notNumber", new { field = field.Label });

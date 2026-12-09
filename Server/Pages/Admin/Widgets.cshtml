@@ -64,6 +64,10 @@
                                     }
                                 </select>
                             }
+                            else if (field.Type == WidgetFieldType.Image)
+                            {
+                                <partial name="_MediaField" model="@(new SharpPress.Pages.MediaFieldView(id, "setting." + field.Key, value, SharpPress.Pages.MediaPicker.Image, null, "setting.alt"))" />
+                            }
                             else if (field.Type == WidgetFieldType.Select && field.Options != null)
                             {
                                 <select id="@id" name="setting.@field.Key">

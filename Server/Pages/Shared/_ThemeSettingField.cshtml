@@ -71,8 +71,7 @@
             break;
         case ThemeSettingTypes.Image:
             <label for="@id">@label</label>
-            <input type="text" inputmode="url" id="@id" name="@name" value="@value" placeholder="/uploads/logo.png" spellcheck="false" autocapitalize="none" dir="ltr" />
-            <p class="field-help">@T["core.admin.customize.imageHelp"]</p>
+            <partial name="_MediaField" model="@(new SharpPress.Pages.MediaFieldView(id, name, value, SharpPress.Pages.MediaPicker.Image, setting.Default))" />
             break;
         default:
             <label for="@id">@label</label>

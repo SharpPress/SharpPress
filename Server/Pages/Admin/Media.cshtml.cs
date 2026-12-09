@@ -76,6 +76,59 @@ namespace SharpPress.Pages
             return RedirectToPage();
         }
 
+        public async Task<IActionResult> OnGetPickerAsync(string? type, string? q, int page = 1, int? selected = null)
+        {
+            if (!await IsAdminAsync())
+                return Unauthorized();
+
+            return PickerResult(MediaPicker.Build(await _mediaService.GetAllAsync(), type, q, page, selected));
+        }
+
+        public async Task<IActionResult> OnPostPickerUploadAsync(string? type)
+        {
+            if (!await IsAdminAsync())
+                return Unauthorized();
+
+            var kind = MediaPicker.Normalize(type);
+            var notices = new List<AdminNotice>();
+            int? selected = null;
+            foreach (var file in Request.Form.Files.Where(file => file.Length > 0))
+            {
+                try
+                {
+                    using var stream = file.OpenReadStream();
+                    var item = await _mediaService.UploadAsync(stream, file.FileName, file.ContentType, User.Identity?.Name ?? "");
+                    if (MediaPicker.Matches(item, kind))
+                    {
+                        selected = item.Id;
+                        continue;
+                    }
+
+                    await _mediaService.DeleteAsync(item.Id);
+                    notices.Add(AdminNotice.Error(T.Get("core.admin.mediaPicker.wrongType", new { name = file.FileName })));
+                }
+                catch (EventCancelledException ex)
+                {
+                    notices.Add(AdminNotice.Error(T.Get("core.admin.media.notUploaded", new { name = file.FileName, reason = ex.Message })));
+                }
+            }
+
+            return PickerResult(MediaPicker.Build(await _mediaService.GetAllAsync(), kind, null, 1, selected, notices));
+        }
+
+        private PartialViewResult PickerResult(MediaPickerView view)
+            => new()
+            {
+                ViewName = "_MediaPicker",
+                ViewData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary<MediaPickerView>(new Microsoft.AspNetCore.Mvc.ModelBinding.EmptyModelMetadataProvider(), ModelState) { Model = view }
+            };
+
+        private async Task<bool> IsAdminAsync()
+        {
+            var user = await _userService.GetUserAsync(User);
+            return user != null && user.HasRole(UserRole.Admin);
+        }
+
         private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
 
         public async Task<IActionResult> OnPostUpdateAltTextAsync(int id, string altText)
@@ -84,8 +137,8 @@ namespace SharpPress.Pages
             if (user == null || !user.HasRole(UserRole.Admin))
                 return RedirectToPage("/Login");
 
-            await _mediaService.UpdateAltTextAsync(id, altText);
-            return RedirectToPage();
+            await _mediaService.UpdateAltTextAsync(id, altText ?? "");
+            return Request.Headers["X-Media-Picker"] == "true" ? new NoContentResult() : RedirectToPage();
         }
     }
 }

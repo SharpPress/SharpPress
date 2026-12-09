@@ -124,6 +124,7 @@
       "recent": { "name": "Recent posts", "count": "How many" }
     },
     "admin": {
+      "mediaPicker": {"image": {"select": "Select image", "change": "Change image", "choose": "Choose image", "title": "Select image"}, "video": {"select": "Select video", "change": "Change video", "choose": "Choose video", "title": "Select video"}, "audio": {"select": "Select audio", "change": "Change audio", "choose": "Choose audio", "title": "Select audio"}, "file": {"select": "Select file", "change": "Change file", "choose": "Choose file", "title": "Select file"}, "remove": "Remove", "default": "Default", "address": "Use an address instead", "loadFailed": "The media library could not be loaded. Close this window and try again.", "upload": "Upload files", "library": "Media Library", "search": "Search media", "none": "No files found.", "drop": "Drop files to upload, or", "selectFiles": "Select files", "more": "Load more", "alt": "Alternative text", "url": "File address", "kilobytes": "{value} KB", "wrongType": "{name} is not the right kind of file for this field, so it was not added."},
       "notices": { "dismiss": "Dismiss this notice." },
       "nav": {
         "admin": "Admin",
@@ -589,7 +590,6 @@
           "rounded": "Rounded",
           "mono": "Monospace"
         },
-        "imageHelp": "Paste the address of an image from the media library.",
         "noCategories": "There are no categories yet. Add some under Categories.",
         "noSettings": "This theme has no settings.",
         "resetButton": "Reset",

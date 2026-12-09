@@ -923,6 +923,68 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public async Task MediaPickerListsUploadsAndSelectsTheNewFile()
+        {
+            var stored = new List<MediaItem> { new() { Id = 1, MediaType = "image", FileName = "old.png", FilePath = "old.png" } };
+            var (media, mediaControl) = Fake<IMediaService>.Create(new()
+            {
+                ["GetAllAsync"] = _ => Task.FromResult(stored.ToList()),
+                ["UploadAsync"] = args =>
+                {
+                    var name = (string)args[1]!;
+                    if (name == "blocked.png")
+                        throw new EventCancelledException("No");
+                    var item = new MediaItem { Id = stored.Count + 1, FileName = name, FilePath = name, MediaType = name.EndsWith(".pdf") ? "document" : "image" };
+                    stored.Add(item);
+                    return Task.FromResult(item);
+                },
+                ["DeleteAsync"] = args =>
+                {
+                    stored.RemoveAll(item => item.Id == (int)args[0]!);
+                    return Task.CompletedTask;
+                }
+            });
+
+            var outsider = Prepare(new MediaModel(media, Users(false)), _services);
+            Assert.IsType<UnauthorizedResult>(await outsider.OnGetPickerAsync("image", null));
+            Assert.IsType<UnauthorizedResult>(await outsider.OnPostPickerUploadAsync("image"));
+
+            var page = Prepare(new MediaModel(media, Users(true)), _services);
+            var listed = Assert.IsType<PartialViewResult>(await page.OnGetPickerAsync("image", "old"));
+            Assert.Equal("_MediaPicker", listed.ViewName);
+            Assert.Single(Assert.IsType<MediaPickerView>(listed.Model).Items);
+
+            page.HttpContext.Request.Form = new FormCollection(new Dictionary<string, StringValues>(), new FormFileCollection
+            {
+                new FormFile(new MemoryStream(new byte[] { 1 }), 0, 1, "files", "new.png") { Headers = new HeaderDictionary(), ContentType = "image/png" },
+                new FormFile(new MemoryStream(new byte[] { 1 }), 0, 1, "files", "list.pdf") { Headers = new HeaderDictionary(), ContentType = "application/pdf" },
+                new FormFile(new MemoryStream(new byte[] { 1 }), 0, 1, "files", "blocked.png") { Headers = new HeaderDictionary(), ContentType = "image/png" }
+            });
+            var uploaded = Assert.IsType<MediaPickerView>(Assert.IsType<PartialViewResult>(await page.OnPostPickerUploadAsync("image")).Model);
+            Assert.Equal(2, uploaded.Selected);
+            Assert.Equal(2, uploaded.Items[0].Id);
+            Assert.DoesNotContain(stored, item => item.FileName == "list.pdf");
+            Assert.True(mediaControl.WasCalled("DeleteAsync"));
+            Assert.Equal(2, uploaded.Notices.Count);
+            Assert.Contains("list.pdf", uploaded.Notices[0].Message);
+            Assert.Contains("blocked.png", uploaded.Notices[1].Message);
+
+            page.Request.Headers["X-Media-Picker"] = "true";
+            Assert.IsType<NoContentResult>(await page.OnPostUpdateAltTextAsync(2, "New alt"));
+            Assert.True(mediaControl.WasCalled("UpdateAltTextAsync"));
+        }
+
+        [Fact]
+        public void ImageWidgetsRefuseUnsafeAddresses()
+        {
+            var region = _widgets.Regions().First();
+            Assert.Null(_widgets.Add(region, "image"));
+            var widget = _widgets.Get(region).Last();
+            Assert.Equal("core.admin.widgets.badUrl", _widgets.Update(region, widget.Id, "", new Dictionary<string, string> { ["src"] = "javascript:alert(1)" })!.Key);
+            Assert.Null(_widgets.Update(region, widget.Id, "", new Dictionary<string, string> { ["src"] = "/media/a.png" }));
+        }
+
+        [Fact]
         public async Task PostEditorValidatesAndSavesTheLayout()
         {
             var (posts, postControl) = Fake<IPostService>.Create(new()

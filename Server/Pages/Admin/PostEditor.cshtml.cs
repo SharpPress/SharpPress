@@ -10,7 +10,6 @@ namespace SharpPress.Pages
     {
         private readonly IPostService _postService;
         private readonly ITaxonomyService _taxonomyService;
-        private readonly IMediaService _mediaService;
         private readonly IUserService _userService;
         private readonly IPostMetaService _metaService;
         private readonly SharpPress.Services.Themes.ThemeManager _themes;
@@ -20,7 +19,6 @@ namespace SharpPress.Pages
             _themes = themes;
             _postService = postService;
             _taxonomyService = taxonomyService;
-            _mediaService = mediaService;
             _userService = userService;
             _metaService = metaService;
         }
@@ -45,7 +43,6 @@ namespace SharpPress.Pages
 
         public List<Category> AllCategories { get; set; } = new();
         public List<Tag> AllTags { get; set; } = new();
-        public List<MediaItem> MediaItems { get; set; } = new();
         public bool IsNew { get; set; } = true;
 
         public async Task<IActionResult> OnGetAsync(int id)
@@ -56,7 +53,6 @@ namespace SharpPress.Pages
 
             AllCategories = await _taxonomyService.GetAllCategoriesAsync();
             AllTags = await _taxonomyService.GetAllTagsAsync();
-            MediaItems = await _mediaService.GetAllAsync();
 
             if (id > 0)
             {
@@ -92,7 +88,6 @@ namespace SharpPress.Pages
                 ModelState.AddModelError("Post.Title", T["core.admin.posts.titleRequired"]);
                 AllCategories = await _taxonomyService.GetAllCategoriesAsync();
                 AllTags = await _taxonomyService.GetAllTagsAsync();
-                MediaItems = await _mediaService.GetAllAsync();
                 return Page();
             }
 
@@ -117,7 +112,6 @@ namespace SharpPress.Pages
                 ModelState.AddModelError("Post.Title", ex.Message);
                 AllCategories = await _taxonomyService.GetAllCategoriesAsync();
                 AllTags = await _taxonomyService.GetAllTagsAsync();
-                MediaItems = await _mediaService.GetAllAsync();
                 return Page();
             }
 

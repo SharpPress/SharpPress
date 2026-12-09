@@ -120,6 +120,7 @@
     <script src="~/assets/app.js" asp-append-version="true" defer></script>
     <script src="~/assets/vendor/htmx.min.js" asp-append-version="true" defer></script>
     <script src="~/assets/boost.js" asp-append-version="true" defer></script>
+    <script src="~/assets/media.js" asp-append-version="true" defer></script>
     <script src="~/assets/vendor/alpine.min.js" asp-append-version="true" defer></script>
 </head>
 <body hx-boost="true" hx-target="#admin-content" hx-swap="innerHTML show:window:top" hx-headers='{"X-Shell":"admin"}'>
@@ -155,6 +156,37 @@
                 <button class="btn btn-danger" value="confirm">@T["core.admin.confirm.confirm"]</button>
             </div>
         </form>
+    </dialog>
+
+    <dialog class="dialog dialog-wide sp-media-modal" id="sp-media-modal" aria-labelledby="sp-media-title" data-base="@Context.Request.PathBase"
+            data-image-select="@T["core.admin.mediaPicker.image.select"]"
+            data-image-change="@T["core.admin.mediaPicker.image.change"]"
+            data-image-choose="@T["core.admin.mediaPicker.image.choose"]"
+            data-image-title="@T["core.admin.mediaPicker.image.title"]"
+            data-video-select="@T["core.admin.mediaPicker.video.select"]"
+            data-video-change="@T["core.admin.mediaPicker.video.change"]"
+            data-video-choose="@T["core.admin.mediaPicker.video.choose"]"
+            data-video-title="@T["core.admin.mediaPicker.video.title"]"
+            data-audio-select="@T["core.admin.mediaPicker.audio.select"]"
+            data-audio-change="@T["core.admin.mediaPicker.audio.change"]"
+            data-audio-choose="@T["core.admin.mediaPicker.audio.choose"]"
+            data-audio-title="@T["core.admin.mediaPicker.audio.title"]"
+            data-file-select="@T["core.admin.mediaPicker.file.select"]"
+            data-file-change="@T["core.admin.mediaPicker.file.change"]"
+            data-file-choose="@T["core.admin.mediaPicker.file.choose"]"
+            data-file-title="@T["core.admin.mediaPicker.file.title"]"
+            data-remove="@T["core.admin.mediaPicker.remove"]"
+            data-default="@T["core.admin.mediaPicker.default"]"
+            data-address="@T["core.admin.mediaPicker.address"]"
+            data-loadfailed="@T["core.admin.mediaPicker.loadFailed"]">
+        <header class="sp-media-head">
+            <h2 id="sp-media-title"></h2>
+            <button type="button" class="sp-media-close" data-media-close aria-label="@T["core.admin.common.close"]">&times;</button>
+        </header>
+        <div class="sp-media-body" data-media-body aria-live="polite"></div>
+        <footer class="sp-media-foot">
+            <button type="button" class="btn btn-primary" data-media-choose disabled></button>
+        </footer>
     </dialog>
 
     @await RenderSectionAsync("Scripts", required: false)

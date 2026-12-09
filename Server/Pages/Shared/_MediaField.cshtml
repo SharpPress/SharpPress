@@ -1,0 +1,9 @@
+@model SharpPress.Pages.MediaFieldView
+<div class="sp-media-field" data-media-field>
+    @if (!string.IsNullOrEmpty(Model.Value) && Model.Type == SharpPress.Pages.MediaPicker.Image)
+    {
+        <div class="sp-media-preview" data-media-preview><img src="@Model.Value" alt="" /></div>
+    }
+    <input type="text" inputmode="url" id="@Model.Id" name="@Model.Name" value="@Model.Value" dir="ltr" spellcheck="false" autocapitalize="none"
+           data-media-picker="@Model.Type" data-media-default="@Model.Default" data-media-alt="@Model.AltField" />
+</div>

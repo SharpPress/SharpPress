@@ -1,0 +1,77 @@
+@model SharpPress.Pages.MediaPickerView
+@{
+    var culture = System.Globalization.CultureInfo.CurrentUICulture;
+    string Size(long bytes) => bytes >= 1024 * 1024 ? T.Get("core.admin.media.megabytes", new { value = (bytes / 1024d / 1024d).ToString("0.0", culture) }) : T.Get("core.admin.mediaPicker.kilobytes", new { value = Math.Max(1, bytes / 1024).ToString(culture) });
+}
+<div class="sp-media-picker" data-media-picker-body data-type="@Model.Type" data-query="@Model.Query" data-page="@Model.Page" data-empty="@(Model.LibraryEmpty ? "true" : "false")" data-selected="@Model.Selected">
+    @if (Model.Notices.Count > 0)
+    {
+        <div class="sp-media-notices">@Html.Raw(SharpPress.Pages.AdminNotice.Html(Model.Notices.Select(notice => notice.InPlace())))</div>
+    }
+    <div class="sp-media-tabs" role="tablist">
+        <button type="button" role="tab" id="sp-media-tab-upload" aria-controls="sp-media-upload" data-media-tab="upload" aria-selected="false">@T["core.admin.mediaPicker.upload"]</button>
+        <button type="button" role="tab" id="sp-media-tab-library" aria-controls="sp-media-library" data-media-tab="library" aria-selected="true">@T["core.admin.mediaPicker.library"]</button>
+    </div>
+
+    <section class="sp-media-panel" id="sp-media-upload" role="tabpanel" aria-labelledby="sp-media-tab-upload" data-media-panel="upload" hidden>
+        <form class="sp-media-drop" method="post" enctype="multipart/form-data" action="@Context.Request.PathBase/admin/media?handler=PickerUpload&amp;type=@Model.Type" data-media-upload hx-boost="false">
+            @Html.AntiForgeryToken()
+            <p>@T["core.admin.mediaPicker.drop"]</p>
+            <label class="btn btn-primary">
+                @T["core.admin.mediaPicker.selectFiles"]
+                <input type="file" name="files" multiple accept="@SharpPress.Pages.MediaPicker.Accept(Model.Type)" class="visually-hidden" data-media-files />
+            </label>
+            <progress max="100" value="0" hidden data-media-progress></progress>
+        </form>
+    </section>
+
+    <section class="sp-media-panel" id="sp-media-library" role="tabpanel" aria-labelledby="sp-media-tab-library" data-media-panel="library">
+        <div class="sp-media-browser">
+            <div class="sp-media-list">
+                <label class="visually-hidden" for="sp-media-search">@T["core.admin.mediaPicker.search"]</label>
+                <input type="search" id="sp-media-search" class="sp-media-search" value="@Model.Query" placeholder="@T["core.admin.mediaPicker.search"]" data-media-search autocomplete="off" />
+                @if (Model.Items.Count == 0)
+                {
+                    <p class="field-help sp-media-none">@T["core.admin.mediaPicker.none"]</p>
+                }
+                <div class="sp-media-grid" role="listbox" aria-label="@T["core.admin.mediaPicker.library"]" data-media-grid>
+                    @foreach (var item in Model.Items)
+                    {
+                        var selected = Model.Selected == item.Id;
+                        <button type="button" role="option" class="sp-media-tile" aria-selected="@(selected ? "true" : "false")"
+                                data-id="@item.Id" data-url="@SharpPress.Pages.MediaPicker.UrlOf(item)" data-preview="@SharpPress.Pages.MediaPicker.PreviewOf(item)"
+                                data-kind="@item.MediaType" data-name="@item.FileName" data-alt="@item.AltText" data-size="@Size(item.FileSize)"
+                                data-date="@item.CreatedAt.ToString("d", culture)" data-dimensions="@(item.Width > 0 ? $"{item.Width} × {item.Height}" : "")">
+                            @if (item.MediaType == "image")
+                            {
+                                <img src="@SharpPress.Pages.MediaPicker.PreviewOf(item)" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="sp-media-icon" aria-hidden="true">@item.MediaType</span>
+                            }
+                            <span class="sp-media-name" dir="auto">@item.FileName</span>
+                        </button>
+                    }
+                </div>
+                @if (Model.HasMore)
+                {
+                    <button type="button" class="btn sp-media-more" data-media-more>@T["core.admin.mediaPicker.more"]</button>
+                }
+            </div>
+            <aside class="sp-media-details" data-media-details hidden>
+                <div class="sp-media-details-preview" data-media-detail-preview></div>
+                <p class="sp-media-details-name" dir="auto" data-media-detail-name></p>
+                <p class="field-help" data-media-detail-meta></p>
+                <div class="field">
+                    <label for="sp-media-alt">@T["core.admin.mediaPicker.alt"]</label>
+                    <input id="sp-media-alt" dir="auto" data-media-alt-input />
+                </div>
+                <div class="field">
+                    <label for="sp-media-url">@T["core.admin.mediaPicker.url"]</label>
+                    <input id="sp-media-url" dir="ltr" readonly data-media-url />
+                </div>
+            </aside>
+        </div>
+    </section>
+</div>

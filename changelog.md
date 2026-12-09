@@ -2,6 +2,13 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.15.9] - 2026-12-09
+
+### Added
+- A media picker like WordPress's. Image fields (theme logo and icon, the post's featured image, the Image widget) now show a preview with Select, Change and Remove buttons instead of asking for a typed address. They open one media window with Upload files and Media Library tabs. The library shows only the right kind of file and has search, Load more, and a details panel with editable alt text. A file you upload there is selected right away. The window remembers the tab you used last, starts on Upload when the library has nothing of that kind, and works with the keyboard and in right-to-left languages. "Use an address instead" still accepts an image hosted elsewhere.
+- The post editor's Image button opens the same window, so images can be uploaded and searched while writing.
+- Plugins get the same field by adding `data-media-picker="image"` to an input (see the README).
+
 ## [2.14.9] - 2026-12-09
 
 ### Changed

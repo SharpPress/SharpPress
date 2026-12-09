@@ -90,7 +90,7 @@
 
         <div class="field">
             <label for="post-image">@T["core.admin.posts.image"]</label>
-            <input asp-for="Post.FeaturedImage" id="post-image" dir="ltr" />
+            <partial name="_MediaField" model="@(new SharpPress.Pages.MediaFieldView("post-image", "Post.FeaturedImage", Model.Post.FeaturedImage))" />
         </div>
 
         @if (Model.Layouts.Count > 1)
@@ -178,26 +178,6 @@
     </form>
 </div>
 
-<dialog class="dialog dialog-wide" id="media-dialog" aria-labelledby="media-title">
-    <h2 id="media-title">@T["core.admin.editor.chooseImage"]</h2>
-    <div class="media-grid">
-        @foreach (var media in Model.MediaItems.Where(m => m.MediaType == "image"))
-        {
-            var preview = string.IsNullOrEmpty(media.ThumbnailPath) ? "/media/" + media.FilePath : "/media/thumbnails/" + media.ThumbnailPath;
-            <button type="button" class="media-tile" data-url="/media/@media.FilePath" data-alt="@media.AltText">
-                <img src="@preview" alt="@media.AltText" />
-                <span dir="auto">@media.FileName</span>
-            </button>
-        }
-    </div>
-    @if (!Model.MediaItems.Any(m => m.MediaType == "image"))
-    {
-        <p class="field-help">@T["core.admin.editor.noImages"]</p>
-    }
-    <form method="dialog" hx-boost="false" class="actions">
-        <button class="btn">@T["core.admin.common.close"]</button>
-    </form>
-</dialog>
 
 @section Scripts {
 <script>
@@ -207,7 +187,6 @@
         const title = document.getElementById("post-title");
         const slug = document.getElementById("post-slug");
         const status = document.getElementById("Post_Status");
-        const media = document.getElementById("media-dialog");
         const linkButton = document.getElementById("insert-link");
         let slugFollowsTitle = !slug.value;
         let range = null;
@@ -237,15 +216,15 @@
             document.execCommand("createLink", false, url);
         });
 
-        document.getElementById("open-media").addEventListener("click", () => media.showModal());
-
-        media.querySelectorAll(".media-tile").forEach(tile => tile.addEventListener("click", () => {
-            const image = document.createElement("img");
-            image.src = tile.dataset.url;
-            image.alt = tile.dataset.alt ?? "";
-            media.close();
-            restore();
-            document.execCommand("insertHTML", false, image.outerHTML);
+        document.getElementById("open-media").addEventListener("click", () => window.sharpPressMedia?.open({
+            type: "image",
+            onSelect: choice => {
+                const image = document.createElement("img");
+                image.src = choice.url;
+                image.alt = choice.alt;
+                restore();
+                document.execCommand("insertHTML", false, image.outerHTML);
+            }
         }));
 
         form.addEventListener("submit", () => {

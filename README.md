@@ -127,6 +127,8 @@ Everything registered through `IPluginContext` is tracked and removed automatica
 
 Admin pages show messages with `SharpPress.Pages.AdminNotice`: call `TempData.Notify(AdminNotice.Success("Saved."))` before a redirect, or return `this.NoticeResult(notice)` from an htmx handler. Notices appear under the page heading with a dismiss button; `.With(new NoticeAction(text, url, post))` adds a link or button such as Undo, `.Fixed()` removes the dismiss button and `.InPlace()` keeps the notice where it is printed. The older `TempData["Flash"]` and `TempData["FlashError"]` still work.
 
+Any admin input with `data-media-picker="image"` (or `video`, `audio`, `file`) becomes a media field with Select, Change and Remove buttons that open the shared media window, where people can upload or pick from the library. The input keeps the file's address. `data-media-default="/path"` adds a Default button, and `data-media-alt="name"` fills the input with that name in the same row or form with the file's alt text. Scripts can open the window with `window.sharpPressMedia.open({ type: "image", onSelect: file => ... })`, and the input fires `sp:media-select` with `{ id, url, alt, type, name }` after a choice.
+
 ### Sample plugin
 
 `Samples/SamplePlugin` uses every feature above. Build it, upload `SamplePlugin.dll` in the admin panel and open **Sample feature check** in the sidebar to see each feature run live.
