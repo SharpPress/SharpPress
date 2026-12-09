@@ -3,6 +3,6 @@
 <nav class="tabs" aria-label="@Model.Label">
     @foreach (var link in Model.Links)
     {
-        <a class="tab" href="@link.Href" aria-current="@(link.Current ? "page" : null)">@link.Text</a>
+        <a class="tab" href="@link.Href" data-tab="@link.Panel" aria-current="@(link.Current ? "page" : null)">@link.Text</a>
     }
 </nav>

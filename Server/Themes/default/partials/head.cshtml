@@ -20,6 +20,9 @@ else
     <link rel="stylesheet" href="@stylesheet" />
 }
 <style>@Raw(Model.CssVariables)</style>
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"historyCacheSize":0,"refreshOnHistoryMiss":true}' />
 <script src="@Model.Asset("assets/theme.js")?v=@Model.ThemeVersion" defer></script>
+<script src="/assets/vendor/htmx.min.js" defer></script>
+<script src="/assets/boost.js" defer></script>
 <link rel="icon" href="@(string.IsNullOrEmpty(Model.Setting("icon")) ? "/assets/logo.svg" : Model.Setting("icon"))" />
 @Raw(Model.Head)

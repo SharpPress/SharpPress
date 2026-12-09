@@ -1,4 +1,4 @@
-﻿@page "/admin"
+@page "/admin"
 @model SharpPress.Pages.AdminModel
 @inject SharpPress.Services.IDashboardService _dashboardService
 @inject SharpPress.Services.Localization.TranslationRegistry translations
@@ -44,7 +44,7 @@
     </p>
 </div>
 <script>
-    window.addEventListener("load", () => {
+    (() => {
         const notice = document.getElementById("update-notice");
         let tries = 0;
         const ask = async () => {
@@ -71,7 +71,7 @@
             }
         };
         ask();
-    });
+    })();
 </script>
 
 <section class="card">

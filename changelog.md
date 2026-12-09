@@ -2,6 +2,20 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.14.7] - 2026-12-09
+
+### Added
+- The whole site now works without full page reloads, in the admin and on public pages. Links and forms load in place with htmx (`hx-boost`), the address bar and Back button keep working, and without JavaScript everything still works as normal links and forms.
+- In the admin, the server sends only the page content and an updated sidebar for these requests. On public pages it sends the page body, its title and any new stylesheets or scripts, plus the page language, direction and body classes, so switching between English and Persian flips the layout correctly.
+- Every click now shows that something is happening: a thin progress bar at the top of the page, and a small spinner on the link or button you clicked, which can't be clicked again until the page arrives.
+- Buttons and menu items look pressed when clicked.
+- Tabs that only show a different part of the same page (Settings, and the DigiShop setup, product and order tabs) switch instantly, with no request at all.
+
+### Changed
+- Themes opt in by adding `hx-boost="true"` to their `<body>`; the default theme does. Theme and plugin scripts can listen for the `sp:page` event to set up a page that was loaded in place.
+- A boosted request that leads somewhere with a different layout (for example from the admin to the public site), or to a file, loads as a full page instead.
+- The default theme is now version 2.2.0.
+
 ## [2.13.7] - 2026-12-09
 
 ### Changed

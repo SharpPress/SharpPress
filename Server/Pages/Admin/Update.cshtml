@@ -64,7 +64,7 @@
         }
         else
         {
-            <form method="post" asp-page-handler="Install" id="update-form">
+            <form method="post" asp-page-handler="Install" id="update-form" hx-boost="false">
                 <button type="submit" class="btn btn-primary">@T.Get("core.admin.update.install", new { version = latest.Version })</button>
             </form>
         }

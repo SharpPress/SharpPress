@@ -10,7 +10,7 @@
         <h1>@T["core.admin.nav.settings"]</h1>
     </header>
 
-    <partial name="_Tabs" model="@(new TabsView(T["core.admin.settings.sections"], new[] { SettingsTabs.General, SettingsTabs.Languages, SettingsTabs.Security, SettingsTabs.Advanced }.Select(tab => new TabLink(Url.Page("/Admin/Settings", new { tab })!, T["core.admin.settings." + tab], Model.ActiveTab == tab)).ToList()))" />
+    <partial name="_Tabs" model="@(new TabsView(T["core.admin.settings.sections"], new[] { SettingsTabs.General, SettingsTabs.Languages, SettingsTabs.Security, SettingsTabs.Advanced }.Select(tab => new TabLink(Url.Page("/Admin/Settings", new { tab })!, T["core.admin.settings." + tab], Model.ActiveTab == tab, tab)).ToList()))" />
 
     <partial name="_SettingsForm" model="Model" />
 </div>

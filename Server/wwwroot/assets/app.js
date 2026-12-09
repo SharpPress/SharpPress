@@ -1,12 +1,12 @@
 (() => {
     const root = document.documentElement;
-    const body = document.body;
-    const menuButton = document.querySelector("[data-menu-toggle]");
+    const menuButton = () => document.querySelector("[data-menu-toggle]");
 
     const setMenu = open => {
-        if (!menuButton) return;
-        body.classList.toggle("menu-open", open);
-        menuButton.setAttribute("aria-expanded", String(open));
+        const button = menuButton();
+        if (!button) return;
+        document.body.classList.toggle("menu-open", open);
+        button.setAttribute("aria-expanded", String(open));
     };
 
     const isDark = () => root.dataset.theme
@@ -15,7 +15,7 @@
 
     document.addEventListener("click", event => {
         if (event.target.closest("[data-menu-toggle]")) {
-            setMenu(!body.classList.contains("menu-open"));
+            setMenu(!document.body.classList.contains("menu-open"));
             return;
         }
 
@@ -36,16 +36,49 @@
     });
 
     document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && body.classList.contains("menu-open")) {
+        if (event.key === "Escape" && document.body.classList.contains("menu-open")) {
             setMenu(false);
-            menuButton.focus();
+            menuButton()?.focus();
         }
     });
+
+    document.addEventListener("click", event => {
+        const link = event.target.closest("a[data-tab]");
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+
+        const name = link.dataset.tab;
+        const panels = [...document.querySelectorAll("[data-tab-panel]")];
+        if (!panels.some(panel => panel.dataset.tabPanel === name)) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        panels.forEach(panel => { panel.hidden = panel.dataset.tabPanel !== name; });
+        link.closest("nav").querySelectorAll("a[data-tab]").forEach(tab => {
+            if (tab === link) tab.setAttribute("aria-current", "page");
+            else tab.removeAttribute("aria-current");
+        });
+
+        document.querySelectorAll("form").forEach(form => {
+            form.querySelectorAll("input[type=hidden][name=tab]").forEach(input => { input.value = name; });
+            ["action", "hx-post"].forEach(attribute => {
+                const value = form.getAttribute(attribute);
+                if (!value) return;
+                const url = new URL(value, location.href);
+                if (!url.searchParams.has("tab")) return;
+                url.searchParams.set("tab", name);
+                form.setAttribute(attribute, url.pathname + url.search);
+            });
+        });
+
+        history.replaceState(history.state, "", link.href);
+    }, true);
 
     document.addEventListener("htmx:afterSettle", () => {
         const status = document.querySelector("[data-focus-on-swap]");
         if (status) status.focus();
     });
+
+    document.addEventListener("htmx:beforeRequest", () => setMenu(false));
 
     document.addEventListener("change", event => {
         const toggle = event.target.closest("[data-show-password]");
@@ -57,72 +90,12 @@
         });
     });
 
-    const previewForm = document.querySelector("[data-preview-form]");
-    if (previewForm) {
-        const frame = document.getElementById(previewForm.dataset.previewFrame);
-        let timer = 0;
-        const refresh = async () => {
-            const response = await fetch(previewForm.dataset.previewUrl, { method: "POST", body: new FormData(previewForm) });
-            if (response.ok && frame) frame.contentWindow.location.reload();
-        };
-        const schedule = () => {
-            clearTimeout(timer);
-            timer = setTimeout(refresh, 350);
-        };
-        previewForm.addEventListener("input", schedule);
-        previewForm.addEventListener("change", schedule);
-    }
-
-    const menuEditor = document.querySelector("[data-menu-editor]");
-    if (menuEditor) {
-        const rows = menuEditor.querySelector("[data-menu-rows]");
-        const empty = menuEditor.querySelector("[data-menu-empty]");
-        const template = menuEditor.querySelector("[data-menu-template]");
-        const suggest = menuEditor.querySelector("[data-menu-suggest]");
-        const sync = () => {
-            [...rows.children].forEach((row, index) => {
-                const level = row.querySelector("[data-menu-level]");
-                if (index === 0) level.value = "top";
-                row.classList.toggle("is-child", level.value === "child");
-            });
-            empty.hidden = rows.children.length > 0;
-        };
-
-        menuEditor.addEventListener("click", event => {
-            const row = event.target.closest(".menu-row");
-            if (event.target.closest("[data-menu-add]")) {
-                const item = template.content.firstElementChild.cloneNode(true);
-                const option = suggest.selectedOptions[0];
-                if (option && option.value) {
-                    item.querySelector("[name=label]").value = option.dataset.label;
-                    item.querySelector("[name=url]").value = option.value;
-                }
-                rows.append(item);
-                item.querySelector("[name=label]").focus();
-            } else if (row && event.target.closest("[data-menu-remove]")) {
-                row.remove();
-            } else if (row && event.target.closest("[data-menu-move]")) {
-                if (event.target.closest("[data-menu-move]").dataset.menuMove === "up" && row.previousElementSibling) {
-                    row.previousElementSibling.before(row);
-                } else if (row.nextElementSibling) {
-                    row.nextElementSibling.after(row);
-                }
-                event.target.closest("button").focus();
-            } else {
-                return;
-            }
-            sync();
-        });
-        menuEditor.addEventListener("change", event => {
-            if (event.target.closest("[data-menu-level]")) sync();
-        });
-        sync();
-    }
-
-    const dialog = document.getElementById("confirm-dialog");
-    if (!dialog) return;
-
     window.confirmAction = message => new Promise(resolve => {
+        const dialog = document.getElementById("confirm-dialog");
+        if (!dialog) {
+            resolve(window.confirm(message));
+            return;
+        }
         dialog.querySelector("[data-confirm-message]").textContent = message;
         dialog.returnValue = "";
         dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true });
@@ -136,10 +109,81 @@
         if (!message || form.dataset.confirmed === "true") return;
 
         event.preventDefault();
+        event.stopPropagation();
         if (!await window.confirmAction(message)) return;
 
         form.dataset.confirmed = "true";
         form.requestSubmit(submitter);
         delete form.dataset.confirmed;
-    });
+    }, true);
+
+    const page = () => {
+        const previewForm = document.querySelector("[data-preview-form]");
+        if (previewForm && !previewForm.dataset.ready) {
+            previewForm.dataset.ready = "true";
+            const frame = document.getElementById(previewForm.dataset.previewFrame);
+            let timer = 0;
+            const refresh = async () => {
+                const response = await fetch(previewForm.dataset.previewUrl, { method: "POST", body: new FormData(previewForm) });
+                if (response.ok && frame) frame.contentWindow.location.reload();
+            };
+            const schedule = () => {
+                clearTimeout(timer);
+                timer = setTimeout(refresh, 350);
+            };
+            previewForm.addEventListener("input", schedule);
+            previewForm.addEventListener("change", schedule);
+        }
+
+        const menuEditor = document.querySelector("[data-menu-editor]");
+        if (menuEditor && !menuEditor.dataset.ready) {
+            menuEditor.dataset.ready = "true";
+            const rows = menuEditor.querySelector("[data-menu-rows]");
+            const empty = menuEditor.querySelector("[data-menu-empty]");
+            const template = menuEditor.querySelector("[data-menu-template]");
+            const suggest = menuEditor.querySelector("[data-menu-suggest]");
+            const sync = () => {
+                [...rows.children].forEach((row, index) => {
+                    const level = row.querySelector("[data-menu-level]");
+                    if (index === 0) level.value = "top";
+                    row.classList.toggle("is-child", level.value === "child");
+                });
+                empty.hidden = rows.children.length > 0;
+            };
+
+            menuEditor.addEventListener("click", event => {
+                const row = event.target.closest(".menu-row");
+                if (event.target.closest("[data-menu-add]")) {
+                    const item = template.content.firstElementChild.cloneNode(true);
+                    const option = suggest.selectedOptions[0];
+                    if (option && option.value) {
+                        item.querySelector("[name=label]").value = option.dataset.label;
+                        item.querySelector("[name=url]").value = option.value;
+                    }
+                    rows.append(item);
+                    item.querySelector("[name=label]").focus();
+                } else if (row && event.target.closest("[data-menu-remove]")) {
+                    row.remove();
+                } else if (row && event.target.closest("[data-menu-move]")) {
+                    if (event.target.closest("[data-menu-move]").dataset.menuMove === "up" && row.previousElementSibling) {
+                        row.previousElementSibling.before(row);
+                    } else if (row.nextElementSibling) {
+                        row.nextElementSibling.after(row);
+                    }
+                    event.target.closest("button").focus();
+                } else {
+                    return;
+                }
+                sync();
+            });
+            menuEditor.addEventListener("change", event => {
+                if (event.target.closest("[data-menu-level]")) sync();
+            });
+            sync();
+        }
+    };
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", page);
+    else page();
+    document.addEventListener("sp:page", page);
 })();

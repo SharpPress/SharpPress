@@ -3,7 +3,7 @@
 <head>
     @{ await IncludeAsync("partials/head.cshtml", Model); }
 </head>
-<body class="theme-default theme-@Model.ThemeId layout-full header-@Model.Setting("headerStyle", "bar") @Model.BodyClass">
+<body hx-boost="true" class="theme-default theme-@Model.ThemeId layout-full header-@Model.Setting("headerStyle", "bar") @Model.BodyClass">
     @{ await IncludeAsync("partials/announcement.cshtml", Model); }
     @{ await IncludeAsync("partials/header.cshtml", Model); }
 

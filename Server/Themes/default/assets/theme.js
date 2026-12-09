@@ -2,44 +2,46 @@
     const root = document.documentElement;
     root.classList.add("js");
 
-    const toggle = document.querySelector("[data-menu-button]");
-    const menu = document.getElementById("site-menu");
+    const parts = () => ({ toggle: document.querySelector("[data-menu-button]"), menu: document.getElementById("site-menu") });
 
     const setMenu = open => {
+        const { toggle, menu } = parts();
         if (!toggle || !menu) return;
         toggle.setAttribute("aria-expanded", open ? "true" : "false");
         menu.classList.toggle("is-open", open);
         document.body.classList.toggle("menu-open", open);
     };
 
-    if (toggle && menu) {
-        toggle.addEventListener("click", event => {
+    document.addEventListener("click", event => {
+        if (event.target.closest("[data-menu-button]")) {
             event.preventDefault();
-            setMenu(toggle.getAttribute("aria-expanded") !== "true");
-        });
-        menu.querySelectorAll("[data-menu-close]").forEach(button => button.addEventListener("click", event => {
+            setMenu(parts().toggle.getAttribute("aria-expanded") !== "true");
+            return;
+        }
+
+        if (event.target.closest("#site-menu [data-menu-close]")) {
             event.preventDefault();
             setMenu(false);
-            toggle.focus();
-        }));
-    }
+            parts().toggle?.focus();
+            return;
+        }
+
+        const button = event.target.closest("[data-theme-toggle]");
+        if (!button) return;
+        const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        root.dataset.theme = dark ? "light" : "dark";
+        try { localStorage.setItem("theme", root.dataset.theme); } catch { return; }
+    });
 
     document.addEventListener("keydown", event => {
         if (event.key !== "Escape") return;
+        const { toggle } = parts();
         if (toggle && toggle.getAttribute("aria-expanded") === "true") {
             setMenu(false);
             toggle.focus();
         }
         const open = document.activeElement && document.activeElement.closest(".has-children");
         if (open) open.querySelector("a")?.focus();
-    });
-
-    document.addEventListener("click", event => {
-        const button = event.target.closest("[data-theme-toggle]");
-        if (!button) return;
-        const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-        root.dataset.theme = dark ? "light" : "dark";
-        try { localStorage.setItem("theme", root.dataset.theme); } catch { return; }
     });
 
     document.addEventListener("change", event => {
@@ -51,17 +53,22 @@
         });
     });
 
-    document.querySelectorAll("[data-share-copy]").forEach(button => {
-        if (!navigator.clipboard) { button.hidden = true; return; }
-        button.hidden = false;
-        button.addEventListener("click", () => {
-            navigator.clipboard.writeText(button.dataset.shareCopy).then(() => {
-                const label = button.querySelector("[data-label]");
-                if (!label) return;
-                const original = label.textContent;
-                label.textContent = button.dataset.copied || original;
-                setTimeout(() => { label.textContent = original; }, 2000);
+    const page = () => {
+        document.querySelectorAll("[data-share-copy]").forEach(button => {
+            if (!navigator.clipboard) { button.hidden = true; return; }
+            button.hidden = false;
+            button.addEventListener("click", () => {
+                navigator.clipboard.writeText(button.dataset.shareCopy).then(() => {
+                    const label = button.querySelector("[data-label]");
+                    if (!label) return;
+                    const original = label.textContent;
+                    label.textContent = button.dataset.copied || original;
+                    setTimeout(() => { label.textContent = original; }, 2000);
+                });
             });
         });
-    });
+    };
+
+    page();
+    document.addEventListener("sp:page", page);
 })();

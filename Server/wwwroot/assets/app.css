@@ -1381,3 +1381,69 @@ h2.card-title {
         animation: none !important;
     }
 }
+
+body::before {
+    content: "";
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 1000;
+    block-size: 3px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    opacity: 0;
+    pointer-events: none;
+}
+
+[dir="rtl"] body::before {
+    transform-origin: right;
+}
+
+html.is-loading body::before {
+    opacity: 1;
+    animation: sp-progress 2s cubic-bezier(0.1, 0.6, 0.3, 1) forwards;
+}
+
+html.is-loading,
+html.is-loading a,
+html.is-loading button {
+    cursor: progress;
+}
+
+[data-loading] {
+    pointer-events: none;
+    opacity: 0.85;
+}
+
+[data-loading]::after {
+    content: "";
+    display: inline-block;
+    inline-size: 0.9em;
+    block-size: 0.9em;
+    margin-inline-start: 0.5em;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.15em;
+    animation: sp-spin 0.7s linear infinite;
+}
+
+:where(.btn, .menu-item, .tab, button, .shop-button):active {
+    transform: translateY(1px);
+}
+
+@keyframes sp-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes sp-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.is-loading body::before { animation: none; transform: scaleX(1); opacity: 0.6; }
+    [data-loading]::after { animation-duration: 2s; }
+    :where(.btn, .menu-item, .tab, button, .shop-button):active { transform: none; }
+}

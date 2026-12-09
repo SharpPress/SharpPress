@@ -8,12 +8,13 @@
       hx-target="this"
       hx-swap="outerHTML"
       hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="tab" value="@Model.ActiveTab" />
     @if (Model.Status is not null)
     {
         <partial name="_FormStatus" model="Model.Status" />
     }
 
-    <section class="card" id="general" hidden="@(Model.ActiveTab != SettingsTabs.General)">
+    <section class="card" id="general" data-tab-panel="general" hidden="@(Model.ActiveTab != SettingsTabs.General)">
         <h2 class="card-title">@T["core.admin.settings.general"]</h2>
         <div class="field">
             <label asp-for="Input.SiteName">@T["core.setup.step2.siteName"]</label>
@@ -53,7 +54,7 @@
         </div>
     </section>
 
-    <section class="card" id="languages" hidden="@(Model.ActiveTab != SettingsTabs.Languages)">
+    <section class="card" id="languages" data-tab-panel="languages" hidden="@(Model.ActiveTab != SettingsTabs.Languages)">
         <h2 class="card-title">@T["core.admin.settings.languages"]</h2>
         <div class="field">
             <label for="default-language">@T["core.admin.settings.defaultLanguage"]</label>
@@ -80,7 +81,7 @@
         </fieldset>
     </section>
 
-    <section class="card" id="security" hidden="@(Model.ActiveTab != SettingsTabs.Security)">
+    <section class="card" id="security" data-tab-panel="security" hidden="@(Model.ActiveTab != SettingsTabs.Security)">
         <h2 class="card-title">@T["core.admin.settings.security"]</h2>
         <div class="field">
             <label class="check"><input type="checkbox" asp-for="Input.ForceHttps" /> @T["core.setup.step3.forceHttps"]</label>
@@ -93,7 +94,7 @@
         </div>
     </section>
 
-    <section class="card" id="advanced" hidden="@(Model.ActiveTab != SettingsTabs.Advanced)">
+    <section class="card" id="advanced" data-tab-panel="advanced" hidden="@(Model.ActiveTab != SettingsTabs.Advanced)">
         <h2 class="card-title">@T["core.admin.settings.advanced"]</h2>
         <div class="field">
             <label class="check"><input type="checkbox" asp-for="Input.EnableCache" /> @T["core.admin.settings.cache"]</label>
