@@ -2,27 +2,26 @@
 
 All notable changes to SharpPress will be documented in this file.
 
-## [2.16.9] - 2026-12-10
+## [2.15.8] - 2026-12-10
 
 ### Added
 - Every admin list (Posts, Categories, Tags, Users, Plugins, Media, and DigiShop's Products and Orders) works like WordPress's list tables. Each has status links with counts, a search box, sortable columns, a bulk action menu with Apply (confirmation is asked before anything is deleted or disabled), and row actions. Pages show 20 items by default, with a page box and Previous and Next links.
 - Screen Options lets each admin choose how many items a page shows and which columns appear. It is saved per user and per list.
 - Plugins can use the same list table: `ListTable` and its types live in `SharpPress.Abstractions` (see the README).
 
-## [2.15.9] - 2026-12-09
 
-### Added
 - A media picker like WordPress's. Image fields (theme logo and icon, the post's featured image, the Image widget) now show a preview with Select, Change and Remove buttons instead of asking for a typed address. They open one media window with Upload files and Media Library tabs. The library shows only the right kind of file and has search, Load more, and a details panel with editable alt text. A file you upload there is selected right away. The window remembers the tab you used last, starts on Upload when the library has nothing of that kind, and works with the keyboard and in right-to-left languages. "Use an address instead" still accepts an image hosted elsewhere.
 - The post editor's Image button opens the same window, so images can be uploaded and searched while writing.
 - Plugins get the same field by adding `data-media-picker="image"` to an input (see the README).
-
-## [2.14.9] - 2026-12-09
 
 ### Changed
 - Admin messages now work like WordPress notices: every screen shows them in the same place under the page heading, each one has a × to dismiss it, and they also appear after in-place actions such as deleting a theme. Errors are announced to screen readers. The same message is not shown twice, and at most five are kept.
 - Plugin admin pages can show the same notices with `AdminNotice` (see the README). `TempData["Flash"]` and `TempData["FlashError"]` still work.
 
 ### Fixed
+- Bulk actions on the Posts, Categories, Tags, Users and Plugins lists did nothing: the server rejected the form because it had no security token. Apply now works on every list.
+
+
 - In Persian (and any other language with a URL prefix) the message after saving was lost, and some admin redirects jumped back to English. Admin redirects now keep the language prefix and the message is kept for the whole site.
 
 ## [2.14.8] - 2026-12-09

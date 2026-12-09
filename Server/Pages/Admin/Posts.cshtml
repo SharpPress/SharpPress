@@ -60,6 +60,7 @@ else
     <partial name="_ListNav" model="@(new SharpPress.Pages.ListNavView(list, "top", "posts-list"))" />
 
     <form method="post" id="posts-list" action="?handler=Bulk">
+        @Html.AntiForgeryToken()
         <div class="table-container">
             <table class="table-stack">
                 <thead><partial name="_ListHead" model="list" /></thead>
