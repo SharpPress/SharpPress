@@ -1,0 +1,111 @@
+@model SharpPress.Pages.SettingsModel
+@{
+    var timezones = SharpPress.Services.TimeZones.Choices(Model.Input.Timezone);
+}
+
+<form id="settings-form" method="post" asp-page="/Admin/Settings" asp-route-tab="@Model.ActiveTab"
+      hx-post="@(Url.Page("/Admin/Settings", new { tab = Model.ActiveTab }))"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="find button[type=submit]">
+    @if (Model.Status is not null)
+    {
+        <partial name="_FormStatus" model="Model.Status" />
+    }
+
+    <section class="card" id="general" hidden="@(Model.ActiveTab != SettingsTabs.General)">
+        <h2 class="card-title">@T["core.admin.settings.general"]</h2>
+        <div class="field">
+            <label asp-for="Input.SiteName">@T["core.setup.step2.siteName"]</label>
+            <input type="text" asp-for="Input.SiteName" dir="auto" />
+        </div>
+        <div class="field">
+            <label asp-for="Input.SiteDescription">@T["core.admin.settings.siteDescription"]</label>
+            <input type="text" asp-for="Input.SiteDescription" dir="auto" />
+        </div>
+        <div class="field">
+            <label asp-for="Input.SiteUrl">@T["core.setup.step3.siteUrl"]</label>
+            <input type="text" asp-for="Input.SiteUrl" placeholder="https://example.com" dir="ltr" />
+        </div>
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="Input.AdminEmail">@T["core.admin.settings.contactEmail"]</label>
+                <input type="email" asp-for="Input.AdminEmail" dir="ltr" />
+            </div>
+            <div class="field">
+                <label asp-for="Input.Timezone">@T["core.setup.step3.timezone"]</label>
+                <select asp-for="Input.Timezone">
+                    @foreach (var zone in timezones)
+                    {
+                        <option value="@zone.Id" dir="ltr">@zone.Label</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="field">
+            <label asp-for="Input.FooterText">@T["core.admin.settings.footerText"]</label>
+            <input type="text" asp-for="Input.FooterText" dir="auto" />
+        </div>
+        <div class="field">
+            <label asp-for="Input.HomePage">@T["core.admin.settings.homePage"]</label>
+            <input type="text" asp-for="Input.HomePage" maxlength="200" placeholder="about, /shop" dir="ltr" />
+            <p class="field-help">@T["core.admin.settings.homePageHelp"]</p>
+        </div>
+    </section>
+
+    <section class="card" id="languages" hidden="@(Model.ActiveTab != SettingsTabs.Languages)">
+        <h2 class="card-title">@T["core.admin.settings.languages"]</h2>
+        <div class="field">
+            <label for="default-language">@T["core.admin.settings.defaultLanguage"]</label>
+            <select id="default-language" name="Input.DefaultLanguage">
+                @foreach (var code in Model.AvailableLanguages)
+                {
+                    <option value="@code" selected="@(string.Equals(code, Model.Input.DefaultLanguage, StringComparison.OrdinalIgnoreCase))">@SharpPress.Pages.SettingsModel.LanguageName(code)</option>
+                }
+            </select>
+            <p class="field-help">@T["core.admin.settings.defaultLanguageHelp"]</p>
+        </div>
+        <fieldset class="field">
+            <legend>@T["core.admin.settings.enabledLanguages"]</legend>
+            <div class="checks">
+                @foreach (var code in Model.AvailableLanguages)
+                {
+                    <label class="check">
+                        <input type="checkbox" name="Input.EnabledLanguages" value="@code" checked="@Model.Input.EnabledLanguages.Contains(code, StringComparer.OrdinalIgnoreCase)" />
+                        @SharpPress.Pages.SettingsModel.LanguageName(code)
+                    </label>
+                }
+            </div>
+            <p class="field-help">@T["core.admin.settings.enabledLanguagesHelp"]</p>
+        </fieldset>
+    </section>
+
+    <section class="card" id="security" hidden="@(Model.ActiveTab != SettingsTabs.Security)">
+        <h2 class="card-title">@T["core.admin.settings.security"]</h2>
+        <div class="field">
+            <label class="check"><input type="checkbox" asp-for="Input.ForceHttps" /> @T["core.setup.step3.forceHttps"]</label>
+            <label class="check"><input type="checkbox" asp-for="Input.AllowRegistration" /> @T["core.setup.step3.allowRegistration"]</label>
+            <label class="check"><input type="checkbox" asp-for="Input.Require2FA" /> @T["core.admin.settings.require2fa"]</label>
+        </div>
+        <div class="field">
+            <label asp-for="Input.SessionTimeout">@T["core.admin.settings.sessionTimeout"]</label>
+            <input type="number" asp-for="Input.SessionTimeout" min="0" />
+        </div>
+    </section>
+
+    <section class="card" id="advanced" hidden="@(Model.ActiveTab != SettingsTabs.Advanced)">
+        <h2 class="card-title">@T["core.admin.settings.advanced"]</h2>
+        <div class="field">
+            <label class="check"><input type="checkbox" asp-for="Input.EnableCache" /> @T["core.admin.settings.cache"]</label>
+            <label class="check"><input type="checkbox" asp-for="Input.MaintenanceMode" /> @T["core.admin.settings.maintenance"]</label>
+        </div>
+        <div class="field">
+            <label asp-for="Input.CustomCss">@T["core.admin.settings.customCss"]</label>
+            <textarea asp-for="Input.CustomCss" rows="6" dir="ltr"></textarea>
+        </div>
+    </section>
+
+    <div class="savebar">
+        <button type="submit" class="btn btn-primary">@T["core.admin.settings.save"]</button>
+    </div>
+</form>

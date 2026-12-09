@@ -43,6 +43,12 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public void StylesheetUsesLogicalSidesSoRtlIsOneDirectionChange()
+        {
+            Assert.DoesNotMatch("\\b(margin|padding|border|inset)-(left|right)\\b|\\btext-align:\\s*(left|right)\\b|\\bfloat:\\s*(left|right)\\b|(^|[\\s;{])(left|right):", Asset("app.css"));
+        }
+
+        [Fact]
         public void StatusPagesUseTheSharedStylesheetAndEncodeTheAddress()
         {
             var t = new SharpPress.Services.Localization.TranslationRegistry().For();

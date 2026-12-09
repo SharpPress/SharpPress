@@ -136,6 +136,11 @@ body {
     font: inherit;
 }
 
+:where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea)[aria-invalid="true"],
+.input-validation-error {
+    border-color: var(--bad);
+}
+
 :where(button) {
     font: inherit;
     cursor: pointer;
@@ -184,6 +189,15 @@ body {
 
 .btn-danger:hover {
     background: var(--bad-soft);
+}
+
+.btn:disabled, .btn[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.btn:disabled:hover, .btn[aria-disabled="true"]:hover {
+    background: var(--surface);
 }
 
 .actions {
@@ -623,6 +637,26 @@ legend {
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-top: var(--space-3);
+}
+
+.savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+}
+
+.savebar .savebar-message {
+    margin-inline-end: auto;
+    color: var(--muted);
 }
 
 .widget-region {
@@ -1090,13 +1124,6 @@ legend {
     border-radius: var(--radius);
     object-fit: cover;
     background: var(--surface-alt);
-}
-
-.section-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-bottom: var(--space-4);
 }
 
 summary.card-title {

@@ -1,0 +1,2 @@
+@model SharpPress.Pages.FormStatus
+<div class="alert alert-@Model.Kind" role="@(Model.Kind == "danger" ? "alert" : "status")" tabindex="-1" data-focus-on-swap dir="auto">@Model.Text</div>

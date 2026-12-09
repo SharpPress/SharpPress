@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using SharpPress.Events;
 using SharpPress.Models;
 using SharpPress.Services;
@@ -36,14 +37,25 @@ namespace SharpPress.Pages
         [BindProperty]
         public SettingsInput Input { get; set; } = new SettingsInput();
 
-        public string ActiveTab { get; set; } = "general";
+        public string ActiveTab { get; set; } = SettingsTabs.General;
 
-        public async Task<IActionResult> OnGet()
+        public FormStatus? Status { get; set; }
+
+        public async Task<IActionResult> OnGet(string? tab = null)
         {
             var user = await _userService.GetUserAsync(User);
             if (user == null || !user.HasRole(UserRole.Admin))
                 return RedirectToPage("/Login");
 
+            ActiveTab = SettingsTabs.Normalize(tab);
+            LoadInput();
+            if (TempData["SuccessMessage"] is string saved) Status = new FormStatus("success", saved);
+            if (TempData["ErrorMessage"] is string failed) Status = new FormStatus("danger", failed);
+            return Page();
+        }
+
+        private void LoadInput()
+        {
             var s = _configManager.Config.SiteSettings;
 
             Input.SiteName = s?.General?.SiteName ?? "";
@@ -63,17 +75,32 @@ namespace SharpPress.Pages
             var languages = SharpPress.Middlewares.CultureMiddleware.Options(_configManager.Config);
             Input.DefaultLanguage = languages.Default;
             Input.EnabledLanguages = languages.Enabled.ToList();
-
-            return Page();
         }
 
-        public async Task<IActionResult> OnPost(string activeTab = "general")
+        private IActionResult Finish(bool saved, string message)
+        {
+            if (!Request.Headers.ContainsKey("HX-Request"))
+            {
+                TempData[saved ? "SuccessMessage" : "ErrorMessage"] = message;
+                return RedirectToPage("/Admin/Settings", new { tab = ActiveTab });
+            }
+
+            Status = new FormStatus(saved ? "success" : "danger", message);
+            if (saved) LoadInput();
+            return new PartialViewResult
+            {
+                ViewName = "_SettingsForm",
+                ViewData = new ViewDataDictionary<SettingsModel>(MetadataProvider, ModelState) { Model = this }
+            };
+        }
+
+        public async Task<IActionResult> OnPost(string? tab = null)
         {
             var user = await _userService.GetUserAsync(User);
             if (user == null || !user.HasRole(UserRole.Admin))
                 return RedirectToPage("/Login");
 
-            ActiveTab = activeTab;
+            ActiveTab = SettingsTabs.Normalize(tab);
             ModelState.Clear();
 
             var available = AvailableLanguages;
@@ -117,8 +144,7 @@ namespace SharpPress.Pages
             var saving = new SettingsSavingEvent(newSettings);
             if (!await _eventBus.PublishCancellableAsync(saving))
             {
-                TempData["ErrorMessage"] = saving.CancelReason ?? T["core.admin.settings.cancelled"];
-                return RedirectToPage("/Admin/Settings", new { tab = activeTab });
+                return Finish(false, saving.CancelReason ?? T["core.admin.settings.cancelled"]);
             }
 
             var previousDefault = _configManager.Config.SiteSettings?.General?.DefaultLanguage;
@@ -130,9 +156,7 @@ namespace SharpPress.Pages
 
             await _configManager.SaveConfig();
             await _eventBus.PublishAsync(new SettingsUpdatedEvent(newSettings, user.Username));
-            TempData["SuccessMessage"] = T["core.admin.settings.saved"];
-
-            return RedirectToPage("/Admin/Settings", new { tab = activeTab });
+            return Finish(true, T["core.admin.settings.saved"]);
         }
 
         public class SettingsInput
@@ -153,6 +177,20 @@ namespace SharpPress.Pages
             public string CustomCss { get; set; }
             public string DefaultLanguage { get; set; } = "en";
             public List<string> EnabledLanguages { get; set; } = new();
+        }
+    }
+
+    public static class SettingsTabs
+    {
+        public const string General = "general";
+        public const string Languages = "languages";
+        public const string Security = "security";
+        public const string Advanced = "advanced";
+
+        public static string Normalize(string? tab)
+        {
+            var value = (tab ?? "").Trim().ToLowerInvariant();
+            return value is General or Languages or Security or Advanced ? value : General;
         }
     }
 }

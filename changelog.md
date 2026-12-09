@@ -2,6 +2,17 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.13.4] - 2026-12-09
+
+### Added
+- Settings is split into tabs: General, Languages, Security and Advanced. Each tab has its own address (`?tab=...`), so a refresh or Back keeps the tab you were on.
+- Settings saves in place when JavaScript is on. The page does not reload, the result appears at the top of the form, and focus moves to it. Without JavaScript the form still saves and reloads the page as before.
+- The admin uses one set of buttons, fields, tabs, alerts and a sticky save bar, so screens look and behave the same. Disabled buttons and invalid fields are shown clearly.
+- htmx 1.9.12 and Alpine.js 3.15.12 are included with SharpPress as local files. Nothing is loaded from another site.
+
+### Fixed
+- Saving Settings from a tab returns to that tab. Before, it always went back to General.
+
 ## [2.12.4] - 2026-12-09
 
 ### Added

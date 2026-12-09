@@ -42,6 +42,11 @@
         }
     });
 
+    document.addEventListener("htmx:afterSettle", () => {
+        const status = document.querySelector("[data-focus-on-swap]");
+        if (status) status.focus();
+    });
+
     document.addEventListener("change", event => {
         const toggle = event.target.closest("[data-show-password]");
         if (!toggle) return;

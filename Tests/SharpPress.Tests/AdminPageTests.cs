@@ -288,6 +288,98 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public async Task SettingsTabComesFromTheQueryAndSavesStayOnThatTab()
+        {
+            var path = Path.Combine(_root, "config.json");
+            File.WriteAllText(path, """{ "JwtSecret": "secret-value-that-is-long-enough" }""");
+            var config = new ConfigManager(path, Log, _ => null);
+            var (bus, _) = Fake<IEventBus>.Create(new() { ["PublishCancellableAsync"] = _ => Task.FromResult(true) });
+            var registry = _services.GetRequiredService<TranslationRegistry>();
+
+            var page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
+            await page.OnGet("security");
+            Assert.Equal("security", page.ActiveTab);
+
+            page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
+            await page.OnGet("nope");
+            Assert.Equal("general", page.ActiveTab);
+
+            page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
+            page.Input = new SettingsModel.SettingsInput { SiteName = "Tabbed", SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30 };
+            var redirect = Assert.IsType<RedirectToPageResult>(await page.OnPost("advanced"));
+            Assert.Equal("advanced", redirect.RouteValues!["tab"]);
+            Assert.Equal("Tabbed", config.Config.SiteSettings.General.SiteName);
+        }
+
+        [Fact]
+        public async Task SettingsSaveFromHtmxReturnsTheFormInPlaceWithoutRedirecting()
+        {
+            var path = Path.Combine(_root, "config.json");
+            File.WriteAllText(path, """{ "JwtSecret": "secret-value-that-is-long-enough" }""");
+            var config = new ConfigManager(path, Log, _ => null);
+            var (bus, _) = Fake<IEventBus>.Create(new() { ["PublishCancellableAsync"] = _ => Task.FromResult(true) });
+            var services = PageHarness.Services(s => s.AddMvcCore());
+            var registry = services.GetRequiredService<TranslationRegistry>();
+
+            var page = Prepare(new SettingsModel(config, Users(true), bus, registry), services);
+            page.Request.Headers["HX-Request"] = "true";
+            page.Input = new SettingsModel.SettingsInput { SiteName = "Partial", SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30 };
+            var result = Assert.IsType<PartialViewResult>(await page.OnPost("security"));
+
+            Assert.Equal("_SettingsForm", result.ViewName);
+            Assert.Same(page, result.ViewData!.Model);
+            Assert.Equal("success", page.Status!.Kind);
+            Assert.Equal("Settings saved.", page.Status.Text);
+            Assert.Equal("security", page.ActiveTab);
+            Assert.Equal("Partial", page.Input.SiteName);
+            Assert.Equal("Partial", config.Config.SiteSettings.General.SiteName);
+        }
+
+        [Fact]
+        public async Task SettingsSaveFromHtmxKeepsTypedValuesWhenAPluginCancels()
+        {
+            var path = Path.Combine(_root, "config.json");
+            File.WriteAllText(path, """{ "JwtSecret": "secret-value-that-is-long-enough" }""");
+            var config = new ConfigManager(path, Log, _ => null);
+            var (cancelling, _) = Fake<IEventBus>.Create(new() { ["PublishCancellableAsync"] = _ => Task.FromResult(false) });
+            var services = PageHarness.Services(s => s.AddMvcCore());
+            var registry = services.GetRequiredService<TranslationRegistry>();
+
+            var page = Prepare(new SettingsModel(config, Users(true), cancelling, registry), services);
+            page.Request.Headers["HX-Request"] = "true";
+            page.Input = new SettingsModel.SettingsInput { SiteName = "Typed but blocked", SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30 };
+            var result = Assert.IsType<PartialViewResult>(await page.OnPost());
+
+            Assert.Equal("_SettingsForm", result.ViewName);
+            Assert.Equal("danger", page.Status!.Kind);
+            Assert.Equal("Saving the settings was cancelled by a plugin.", page.Status.Text);
+            Assert.Equal("Typed but blocked", page.Input.SiteName);
+        }
+
+        [Fact]
+        public async Task SettingsPageShowsTheStatusLeftByARedirect()
+        {
+            var path = Path.Combine(_root, "config.json");
+            File.WriteAllText(path, """{ "JwtSecret": "secret-value-that-is-long-enough" }""");
+            var config = new ConfigManager(path, Log, _ => null);
+            var (bus, _) = Fake<IEventBus>.Create(new() { ["PublishCancellableAsync"] = _ => Task.FromResult(true) });
+            var registry = _services.GetRequiredService<TranslationRegistry>();
+
+            var page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
+            page.TempData["SuccessMessage"] = "Saved for later.";
+            Assert.IsType<PageResult>(await page.OnGet("languages"));
+            Assert.Equal("success", page.Status!.Kind);
+            Assert.Equal("Saved for later.", page.Status.Text);
+            Assert.Equal("languages", page.ActiveTab);
+
+            page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
+            page.TempData["ErrorMessage"] = "Not saved.";
+            Assert.IsType<PageResult>(await page.OnGet());
+            Assert.Equal("danger", page.Status!.Kind);
+            Assert.Equal("Not saved.", page.Status.Text);
+        }
+
+        [Fact]
         public async Task PluginPagesRenderInTheThemeAndThemesCanReplaceThem()
         {
             Directory.CreateDirectory(Path.Combine(_root, "default", "templates", "shop"));
