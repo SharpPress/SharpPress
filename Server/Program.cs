@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 13, Patch = 5 };
+        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 13, Patch = 6 };
 
         public static Task<Version?> ToVersion(string? version)
         {

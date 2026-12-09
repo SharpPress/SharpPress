@@ -1,4 +1,4 @@
-﻿@inject IUserService userService
+@inject IUserService userService
 @inject IAdminMenuService adminMenuService
 @inject SharpPress.Services.Localization.TranslationRegistry translations
 @inject SharpPress.Services.Updates.UpdateChecker updateChecker
@@ -58,6 +58,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="htmx-config" content='{"includeIndicatorStyles":false}' />
     <title>@title - SharpPress</title>
     <script>
         try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch { delete document.documentElement.dataset.theme; }

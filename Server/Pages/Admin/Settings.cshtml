@@ -10,12 +10,7 @@
         <h1>@T["core.admin.nav.settings"]</h1>
     </header>
 
-    <nav class="tabs" aria-label="@T["core.admin.settings.sections"]">
-        <a class="tab" asp-page="/Admin/Settings" asp-route-tab="general" aria-current="@(Model.ActiveTab == SettingsTabs.General ? "page" : null)">@T["core.admin.settings.general"]</a>
-        <a class="tab" asp-page="/Admin/Settings" asp-route-tab="languages" aria-current="@(Model.ActiveTab == SettingsTabs.Languages ? "page" : null)">@T["core.admin.settings.languages"]</a>
-        <a class="tab" asp-page="/Admin/Settings" asp-route-tab="security" aria-current="@(Model.ActiveTab == SettingsTabs.Security ? "page" : null)">@T["core.admin.settings.security"]</a>
-        <a class="tab" asp-page="/Admin/Settings" asp-route-tab="advanced" aria-current="@(Model.ActiveTab == SettingsTabs.Advanced ? "page" : null)">@T["core.admin.settings.advanced"]</a>
-    </nav>
+    <partial name="_Tabs" model="@(new TabsView(T["core.admin.settings.sections"], new[] { SettingsTabs.General, SettingsTabs.Languages, SettingsTabs.Security, SettingsTabs.Advanced }.Select(tab => new TabLink(Url.Page("/Admin/Settings", new { tab })!, T["core.admin.settings." + tab], Model.ActiveTab == tab)).ToList()))" />
 
     <partial name="_SettingsForm" model="Model" />
 </div>

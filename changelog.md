@@ -2,6 +2,12 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.13.6] - 2026-12-09
+
+### Changed
+- Admin tabs come from one shared piece, used by Settings and Menus, so every tab row looks and behaves the same.
+- htmx no longer adds its own style tag to admin pages.
+
 ## [2.13.5] - 2026-12-09
 
 ### Security

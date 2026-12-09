@@ -11,12 +11,7 @@
 
 @if (Model.Locations.Count > 1)
 {
-    <nav class="tabs" aria-label="@T["core.admin.menus.locations"]">
-        @foreach (var location in Model.Locations)
-        {
-            <a href="?location=@location" class="tab" aria-current="@(location == Model.Location ? "page" : null)">@SharpPress.Pages.Admin.MenusModel.LocationLabel(T, location)</a>
-        }
-    </nav>
+    <partial name="_Tabs" model="@(new SharpPress.Pages.TabsView(T["core.admin.menus.locations"], Model.Locations.Select(location => new SharpPress.Pages.TabLink("?location=" + Uri.EscapeDataString(location), SharpPress.Pages.Admin.MenusModel.LocationLabel(T, location), location == Model.Location)).ToList()))" />
 }
 
 <form method="post" asp-route-location="@Model.Location" class="card form-page" data-menu-editor>
