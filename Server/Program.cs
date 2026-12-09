@@ -117,6 +117,7 @@ namespace SharpPress
             builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizerFactory, SharpPress.Services.Localization.RegistryStringLocalizerFactory>();
             builder.Services.AddRazorPages().AddDataAnnotationsLocalization(options =>
                 options.DataAnnotationLocalizerProvider = (type, factory) => factory.Create(type));
+            builder.Services.Configure<Microsoft.AspNetCore.Mvc.CookieTempDataProviderOptions>(options => options.Cookie.Path = "/");
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("DynamicPolicy", policyBuilder =>

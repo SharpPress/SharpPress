@@ -1,3 +1,4 @@
+using SharpPress.Pages;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SharpPress.Models;
@@ -67,7 +68,7 @@ namespace SharpPress.Pages.Admin
             {
                 TempData["Flash"] = T.Get("core.admin.themes.activated", new { name = TranslatorFor(id)[_themes.Find(id)?.Name ?? id] });
                 if (HttpContext.RequestServices.GetService<SetupQueue>()?.AddTheme(id) == true)
-                    return Redirect("/admin/setup");
+                    return Redirect(Request.PathBase + "/admin/setup");
             }
 
             return RedirectToPage();
@@ -117,25 +118,15 @@ namespace SharpPress.Pages.Admin
             var problems = _installer.Delete(id);
             var message = problems.Count > 0 ? string.Join(" ", problems.Select(problem => T[problem])) : T["core.admin.themes.deleted"];
 
-            if (Request.Headers["HX-Request"] == "true")
-            {
-                if (problems.Count > 0)
-                    Response.Headers["HX-Reswap"] = "none";
-                return Content(Notice(problems.Count == 0, message), "text/html; charset=utf-8");
-            }
+            if (this.IsHtmx())
+                return this.NoticeResult(Notice(problems.Count == 0, message), problems.Count == 0);
 
             TempData[problems.Count > 0 ? "FlashError" : "Flash"] = message;
             return RedirectToPage();
         }
 
-        public static string Notice(bool success, string message)
-        {
-            var text = System.Net.WebUtility.HtmlEncode(message);
-            var alert = success
-                ? $"<div class=\"alert alert-success\" role=\"status\">{text}</div>"
-                : $"<div class=\"alert alert-danger\" role=\"alert\">{text}</div>";
-            return $"<div hx-swap-oob=\"afterbegin:#admin-content\">{alert}</div>";
-        }
+        public static AdminNotice Notice(bool success, string message)
+            => success ? AdminNotice.Success(message) : AdminNotice.Error(message);
 
         public static bool CanDelete(InstalledTheme theme, string activeId, IEnumerable<InstalledTheme> installed)
             => !theme.IsBuiltIn

@@ -80,7 +80,7 @@ namespace SharpPress.Pages.Admin
             else if (success != null)
                 TempData["Flash"] = T[success];
 
-            return Redirect($"/admin/appearance/widgets#region-{region}");
+            return Redirect($"{Request.PathBase}/admin/appearance/widgets#region-{region}");
         }
 
         private async Task<bool> IsAdminAsync()

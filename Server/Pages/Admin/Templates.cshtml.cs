@@ -54,7 +54,7 @@ namespace SharpPress.Pages.Admin
             }
 
             TempData["Flash"] = T["core.admin.templates.applied"];
-            return result.NeedsSetup ? Redirect("/admin/setup") : Redirect("/admin");
+            return result.NeedsSetup ? Redirect(Request.PathBase + "/admin/setup") : Redirect(Request.PathBase + "/admin");
         }
 
         private async Task<User?> AdminAsync()

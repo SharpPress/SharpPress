@@ -1447,3 +1447,92 @@ html.is-loading button {
     [data-loading]::after { animation-duration: 2s; }
     :where(.btn, .menu-item, .tab, button, .shop-button):active { transform: none; }
 }
+.sp-notices:empty {
+    display: none;
+}
+
+.sp-notice {
+    position: relative;
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--accent);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: opacity .1s ease, height .1s ease .1s, margin .1s ease .1s, padding .1s ease .1s;
+}
+
+.sp-notice.is-dismissible {
+    padding-inline-end: calc(var(--space-4) + 2rem);
+}
+
+.sp-notice p {
+    margin: var(--space-1) 0;
+}
+
+.sp-notice-success {
+    border-inline-start-color: var(--ok);
+}
+
+.sp-notice-warning {
+    border-inline-start-color: var(--warn);
+}
+
+.sp-notice-error {
+    border-inline-start-color: var(--bad);
+}
+
+.sp-notice-action {
+    display: inline;
+}
+
+.sp-notice-action .link-button {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--accent);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+}
+
+.sp-notice-dismiss {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: var(--space-2);
+    transform: translateY(-50%);
+    width: 2rem;
+    height: 2rem;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    border-radius: var(--radius);
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.sp-notice-dismiss::before {
+    content: "\00d7";
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.sp-notice-dismiss:hover,
+.sp-notice-dismiss:focus-visible {
+    color: var(--bad);
+}
+
+.sp-notice.is-leaving {
+    opacity: 0;
+    margin-bottom: 0;
+    padding-block: 0;
+    border-block-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sp-notice {
+        transition: none;
+    }
+}

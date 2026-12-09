@@ -40,7 +40,7 @@ namespace SharpPress.Pages.Admin
                 return RedirectToPage("/Login");
 
             if (!Load())
-                return Redirect("/admin");
+                return Redirect(Request.PathBase + "/admin");
 
             return Page();
         }
@@ -52,7 +52,7 @@ namespace SharpPress.Pages.Admin
 
             var step = _queue.Current;
             if (step == null)
-                return Redirect("/admin");
+                return Redirect(Request.PathBase + "/admin");
 
             if (step.Kind == SetupStep.Plugin && _pluginSettings.FindSection(step.Id) is { } section)
             {
@@ -105,7 +105,7 @@ namespace SharpPress.Pages.Admin
                 return RedirectToPage("/Login");
 
             _queue.Clear();
-            return Redirect("/admin");
+            return Redirect(Request.PathBase + "/admin");
         }
 
         private IActionResult Next()
@@ -114,7 +114,7 @@ namespace SharpPress.Pages.Admin
                 return RedirectToPage();
 
             TempData["Flash"] = T["core.admin.setupWizard.done"];
-            return Redirect("/admin");
+            return Redirect(Request.PathBase + "/admin");
         }
 
         private bool Load()

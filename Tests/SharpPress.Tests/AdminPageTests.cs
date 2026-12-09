@@ -159,20 +159,20 @@ namespace SharpPress.Tests
 
             var refused = Assert.IsType<ContentResult>(await page.OnPostDeleteAsync("default"));
             Assert.Equal("none", page.Response.Headers["HX-Reswap"].ToString());
-            Assert.Contains("alert-danger", refused.Content);
-            Assert.Contains("hx-swap-oob=\"afterbegin:#admin-content\"", refused.Content);
+            Assert.Contains("sp-notice-error", refused.Content);
+            Assert.Contains("hx-swap-oob=\"afterbegin:#admin-notices\"", refused.Content);
 
             page.Response.Headers.Remove("HX-Reswap");
             var deleted = Assert.IsType<ContentResult>(await page.OnPostDeleteAsync("green"));
             Assert.False(page.Response.Headers.ContainsKey("HX-Reswap"));
-            Assert.Contains("alert-success", deleted.Content);
+            Assert.Contains("sp-notice-success", deleted.Content);
             Assert.Contains("The theme was deleted.", deleted.Content);
             Assert.Null(_themes.Find("green"));
         }
 
         [Fact]
         public void ThemeNoticesAreEncoded()
-            => Assert.Contains("&lt;b&gt;", ThemesModel.Notice(false, "<b>"));
+            => Assert.Contains("&lt;b&gt;", ThemesModel.Notice(false, "<b>").Html());
 
         [Fact]
         public void OnlyDeletableThemesOfferDelete()

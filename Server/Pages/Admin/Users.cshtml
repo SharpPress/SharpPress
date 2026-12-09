@@ -33,7 +33,7 @@
     <h1>@T["core.admin.nav.users"]</h1>
 </header>
 
-<div id="user-message" class="alert" role="status" hidden></div>
+<div id="user-message" class="sp-notice inline" role="status" hidden></div>
 
 @if (users.Count == 0)
 {
@@ -96,7 +96,7 @@ else
         <dt>@T["core.admin.users.id"]</dt>
         <dd class="secret" id="user-uuid" dir="ltr"></dd>
     </dl>
-    <div id="user-feedback" class="alert" role="status" hidden></div>
+    <div id="user-feedback" class="sp-notice inline" role="status" hidden></div>
     <div class="actions" id="user-actions"></div>
     <form method="dialog" hx-boost="false" class="actions">
         <button class="btn">@T["core.admin.common.close"]</button>
@@ -121,7 +121,7 @@ else
 
         const show = (element, message, ok) => {
             element.textContent = message;
-            element.className = "alert " + (ok ? "alert-success" : "alert-danger");
+            element.className = "sp-notice inline sp-notice-" + (ok ? "success" : "error");
             element.hidden = false;
         };
 

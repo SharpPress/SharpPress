@@ -1,4 +1,4 @@
-﻿@page "/admin/plugins/store"
+@page "/admin/plugins/store"
 @model SharpPress.Pages.PluginStoreModel
 @{
     Layout = "_AdminLayout";
@@ -12,10 +12,7 @@
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
 {
-    <div class="alert alert-danger" role="alert">
-        <p dir="auto">@Model.ErrorMessage</p>
-        <a href="/admin/plugins/store">@T["core.admin.store.reload"]</a>
-    </div>
+    @Html.Raw(SharpPress.Pages.AdminNotice.Error(Model.ErrorMessage).With(new SharpPress.Pages.NoticeAction(T["core.admin.store.reload"], "/admin/plugins/store")).Fixed().Html())
 }
 else if (!Model.Plugins.Any())
 {

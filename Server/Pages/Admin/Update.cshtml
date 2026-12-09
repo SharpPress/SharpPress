@@ -15,9 +15,7 @@
 
 @if (failure != null)
 {
-    <div class="alert alert-danger" role="alert">
-        <p>@T.Get("core.admin.update.rolledBack", new { to = failure.To, from = failure.From })</p>
-    </div>
+    @Html.Raw(SharpPress.Pages.AdminNotice.Error(T.Get("core.admin.update.rolledBack", new { to = failure.To, from = failure.From })).Html())
 }
 
 <section class="card">

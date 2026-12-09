@@ -34,7 +34,7 @@
     <a href="/admin/posts/0/edit" class="btn btn-primary">@T["core.admin.posts.new"]</a>
 </header>
 
-<div id="update-notice" class="alert update-notice" role="status" hidden
+<div id="update-notice" class="sp-notice sp-notice-info inline update-notice" role="status" hidden
      data-available="@T["core.admin.update.available"]"
      data-failed="@T["core.admin.update.rolledBack"]">
     <p id="update-notice-text"></p>
@@ -58,14 +58,14 @@
             const text = document.getElementById("update-notice-text");
             if (check.failed) {
                 text.textContent = notice.dataset.failed.replace("{to}", check.failed.to).replace("{from}", check.failed.from);
-                notice.classList.add("alert-danger");
+                notice.classList.add("sp-notice-error");
                 notice.hidden = false;
             }
             if (check.newer) {
                 text.textContent = notice.dataset.available.replace("{latest}", check.latest).replace("{current}", check.current);
                 const notes = document.getElementById("update-notice-notes");
                 if (check.url) notes.href = check.url; else notes.hidden = true;
-                notice.classList.remove("alert-danger");
+                notice.classList.remove("sp-notice-error");
                 document.getElementById("update-notice-actions").hidden = false;
                 notice.hidden = false;
             }

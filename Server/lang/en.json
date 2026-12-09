@@ -124,6 +124,7 @@
       "recent": { "name": "Recent posts", "count": "How many" }
     },
     "admin": {
+      "notices": { "dismiss": "Dismiss this notice." },
       "nav": {
         "admin": "Admin",
         "dashboard": "Dashboard",

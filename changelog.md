@@ -2,6 +2,15 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.14.9] - 2026-12-09
+
+### Changed
+- Admin messages now work like WordPress notices: every screen shows them in the same place under the page heading, each one has a × to dismiss it, and they also appear after in-place actions such as deleting a theme. Errors are announced to screen readers. The same message is not shown twice, and at most five are kept.
+- Plugin admin pages can show the same notices with `AdminNotice` (see the README). `TempData["Flash"]` and `TempData["FlashError"]` still work.
+
+### Fixed
+- In Persian (and any other language with a URL prefix) the message after saving was lost, and some admin redirects jumped back to English. Admin redirects now keep the language prefix and the message is kept for the whole site.
+
 ## [2.14.8] - 2026-12-09
 
 ### Fixed

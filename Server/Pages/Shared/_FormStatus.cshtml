@@ -1,2 +1,5 @@
 @model SharpPress.Pages.FormStatus
-<div class="alert alert-@Model.Kind" role="@(Model.Kind == "danger" ? "alert" : "status")" tabindex="-1" data-focus-on-swap dir="auto">@Model.Text</div>
+@{
+    var type = Model.Kind switch { "danger" => "error", "success" => "success", "warning" => "warning", _ => "info" };
+}
+<div class="sp-notice sp-notice-@type is-dismissible inline" role="@(type == "error" ? "alert" : "status")" tabindex="-1" data-focus-on-swap dir="auto"><p>@Model.Text</p></div>

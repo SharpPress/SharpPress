@@ -89,14 +89,7 @@
 
     void Content()
     {
-        @if (TempData["Flash"] is string flash)
-        {
-            <div class="alert alert-success" role="status">@flash</div>
-        }
-        @if (TempData["FlashError"] is string flashError)
-        {
-            <div class="alert alert-danger" role="alert">@flashError</div>
-        }
+        <div id="admin-notices" class="sp-notices" data-dismiss-label="@T["core.admin.notices.dismiss"]">@Html.Raw(SharpPress.Pages.AdminNotice.Html(SharpPress.Pages.AdminNotices.Take(TempData).Reverse(), SharpPress.Pages.AdminNotice.TokenFor(Context)))</div>
         @RenderBody()
     }
 }

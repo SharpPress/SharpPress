@@ -64,7 +64,7 @@ namespace SharpPress.Pages
             TempData["Flash"] = flash;
             var queue = HttpContext.RequestServices.GetRequiredService<SetupQueue>();
             var needsSetup = result.Dependencies.Append(name).Select(queue.AddPlugin).ToList().Any(added => added);
-            return needsSetup ? Redirect("/admin/setup") : RedirectToPage("/Admin/Plugins");
+            return needsSetup ? Redirect(Request.PathBase + "/admin/setup") : RedirectToPage("/Admin/Plugins");
         }
 
         public async Task<IActionResult> OnPostUpdateAsync(string id)

@@ -124,6 +124,7 @@
       "recent": { "name": "نوشته‌های اخیر", "count": "تعداد" }
     },
     "admin": {
+      "notices": { "dismiss": "بستن این پیام" },
       "nav": {
         "admin": "مدیریت",
         "dashboard": "پیشخوان",

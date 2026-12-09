@@ -13,10 +13,7 @@
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
 {
-    <div class="alert alert-danger" role="alert">
-        <p>@Model.ErrorMessage</p>
-        <a href="/admin/appearance/themes/store">@T["core.admin.store.reload"]</a>
-    </div>
+    @Html.Raw(SharpPress.Pages.AdminNotice.Error(Model.ErrorMessage).With(new SharpPress.Pages.NoticeAction(T["core.admin.store.reload"], "/admin/appearance/themes/store")).Fixed().Html())
 }
 else if (Model.Themes.Count == 0)
 {

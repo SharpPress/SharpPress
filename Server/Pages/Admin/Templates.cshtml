@@ -15,10 +15,7 @@
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
 {
-    <div class="alert alert-danger" role="alert">
-        <p>@Model.ErrorMessage</p>
-        <a href="/admin/templates">@T["core.admin.store.reload"]</a>
-    </div>
+    @Html.Raw(SharpPress.Pages.AdminNotice.Error(Model.ErrorMessage).With(new SharpPress.Pages.NoticeAction(T["core.admin.store.reload"], "/admin/templates")).Fixed().Html())
 }
 else if (Model.Templates.Count == 0)
 {

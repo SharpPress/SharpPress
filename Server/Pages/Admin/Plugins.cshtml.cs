@@ -125,7 +125,7 @@ namespace SharpPress.Pages
         }
 
         private IActionResult AfterStart(string? name)
-            => name != null && HttpContext.RequestServices.GetService<SetupQueue>()?.AddPlugin(name) == true ? Redirect("/admin/setup") : RedirectToPage();
+            => name != null && HttpContext.RequestServices.GetService<SetupQueue>()?.AddPlugin(name) == true ? Redirect(Request.PathBase + "/admin/setup") : RedirectToPage();
 
         public async Task<IActionResult> OnPostEnableAsync(string name)
         {

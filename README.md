@@ -125,6 +125,8 @@ Everything registered through `IPluginContext` is tracked and removed automatica
 | `RegisterAdminMenuItem`, `RegisterDashboardWidget` | Admin sidebar entries and dashboard panels. |
 | `PluginStopping`, `DataDirectory`, `PluginDirectory` | Cancellation token and plugin folders. |
 
+Admin pages show messages with `SharpPress.Pages.AdminNotice`: call `TempData.Notify(AdminNotice.Success("Saved."))` before a redirect, or return `this.NoticeResult(notice)` from an htmx handler. Notices appear under the page heading with a dismiss button; `.With(new NoticeAction(text, url, post))` adds a link or button such as Undo, `.Fixed()` removes the dismiss button and `.InPlace()` keeps the notice where it is printed. The older `TempData["Flash"]` and `TempData["FlashError"]` still work.
+
 ### Sample plugin
 
 `Samples/SamplePlugin` uses every feature above. Build it, upload `SamplePlugin.dll` in the admin panel and open **Sample feature check** in the sidebar to see each feature run live.

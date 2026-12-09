@@ -15,7 +15,7 @@
 
 @if (!string.IsNullOrEmpty(Model.StatusMessage))
 {
-    <div class="alert @(Model.StatusIsError ? "alert-danger" : "alert-success")" role="status" dir="auto">@Model.StatusMessage</div>
+    @Html.Raw((Model.StatusIsError ? SharpPress.Pages.AdminNotice.Error(Model.StatusMessage) : SharpPress.Pages.AdminNotice.Success(Model.StatusMessage)).Html())
 }
 
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="card inline-form">

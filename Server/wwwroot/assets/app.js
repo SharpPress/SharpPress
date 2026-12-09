@@ -73,7 +73,52 @@
         history.replaceState(history.state, "", link.href);
     }, true);
 
+    const notices = () => {
+        const area = document.getElementById("admin-notices");
+        if (!area) return;
+        const header = document.querySelector("#admin-content > .page-header");
+        if (header && area.previousElementSibling !== header) header.after(area);
+        document.querySelectorAll("#admin-content .sp-notice:not(.inline)").forEach(notice => {
+            if (notice.parentElement !== area) area.append(notice);
+        });
+        const seen = new Map();
+        [...area.querySelectorAll(":scope > .sp-notice")].forEach((notice, index) => {
+            const text = notice.querySelector("p")?.textContent.trim() ?? "";
+            if (seen.has(text) || index >= 5) notice.remove();
+            else seen.set(text, notice);
+        });
+        document.querySelectorAll(".sp-notice.is-dismissible").forEach(notice => {
+            if (notice.querySelector(".sp-notice-dismiss")) return;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "sp-notice-dismiss";
+            button.setAttribute("aria-label", area.dataset.dismissLabel || "Dismiss this notice.");
+            notice.append(button);
+        });
+    };
+
+    document.addEventListener("click", event => {
+        const button = event.target.closest(".sp-notice-dismiss");
+        if (!button) return;
+        const notice = button.closest(".sp-notice");
+        const next = notice.nextElementSibling?.querySelector(".sp-notice-dismiss") ?? document.getElementById("admin-content");
+        const done = () => {
+            notice.remove();
+            if (next && next.id === "admin-content") next.setAttribute("tabindex", "-1");
+            next?.focus({ preventScroll: true });
+        };
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            done();
+            return;
+        }
+        notice.style.height = notice.offsetHeight + "px";
+        notice.classList.add("is-leaving");
+        requestAnimationFrame(() => { notice.style.height = "0px"; });
+        setTimeout(done, 200);
+    });
+
     document.addEventListener("htmx:afterSettle", () => {
+        notices();
         const status = document.querySelector("[data-focus-on-swap]");
         if (status) status.focus();
     });
@@ -118,6 +163,7 @@
     }, true);
 
     const page = () => {
+        notices();
         const previewForm = document.querySelector("[data-preview-form]");
         if (previewForm && !previewForm.dataset.ready) {
             previewForm.dataset.ready = "true";
