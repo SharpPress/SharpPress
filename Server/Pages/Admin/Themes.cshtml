@@ -27,15 +27,6 @@
         var themeT = Model.TranslatorFor(theme.Id);
 
         <li class="card theme-card @(isActive ? "is-active" : "")">
-            @if (Model.HasScreenshot(theme))
-            {
-                <img src="/theme-assets/@theme.Id/assets/screenshot.png" alt="" class="theme-shot" loading="lazy" />
-            }
-            else
-            {
-                <div class="theme-shot theme-shot-empty" aria-hidden="true">@themeT[theme.Name]</div>
-            }
-
             <div class="theme-info">
                 <h2>
                     @if (SharpPress.Pages.Admin.ThemesModel.IconUrl(theme) is { } icon)

@@ -1,6 +1,7 @@
 ﻿@inject IUserService userService
 @inject IAdminMenuService adminMenuService
 @inject SharpPress.Services.Localization.TranslationRegistry translations
+@inject SharpPress.Services.Updates.UpdateChecker updateChecker
 
 @{
     var title = ViewData["Title"] ?? T["core.admin.nav.admin"];
@@ -84,6 +85,10 @@
                                     <a href="@item.Url" class="menu-item" aria-current="@(IsCurrent(item.Url) ? "page" : null)">
                                         <span class="menu-icon" aria-hidden="true">@Html.Raw(item.Icon)</span>
                                         @item.Name
+                                        @if (item.Url == "/admin" && updateChecker.Known?.Newer == true)
+                                        {
+                                            <span class="update-dot" title="@T["core.admin.update.button"]"><span class="visually-hidden">@T["core.admin.update.button"]</span></span>
+                                        }
                                     </a>
                                 </li>
                             }

@@ -346,6 +346,31 @@ tr:last-child td {
     border-inline-start-color: var(--bad);
 }
 
+.update-notice p {
+    margin: 0;
+}
+
+.update-notice .update-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+    margin-top: var(--space-2);
+}
+
+.update-dot {
+    display: inline-block;
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline-start: auto;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+#update-progress progress {
+    inline-size: 100%;
+}
+
 .empty {
     padding: var(--space-6) var(--space-4);
     background: var(--surface);

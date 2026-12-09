@@ -1,0 +1,171 @@
+@page "/admin/update"
+@model SharpPress.Pages.UpdateModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = T["core.admin.update.title"];
+    var check = Model.Check;
+    var latest = check.Latest;
+    var failure = Model.Failure;
+}
+
+<header class="page-header">
+    <h1>@T["core.admin.update.title"]</h1>
+    <a href="/admin" class="btn">@T["core.admin.update.back"]</a>
+</header>
+
+@if (failure != null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@T.Get("core.admin.update.rolledBack", new { to = failure.To, from = failure.From })</p>
+    </div>
+}
+
+<section class="card">
+    <dl class="details">
+        <dt>@T["core.admin.update.current"]</dt>
+        <dd dir="ltr">@check.Current</dd>
+        <dt>@T["core.admin.update.latest"]</dt>
+        <dd dir="ltr">@(latest?.Version ?? T["core.admin.update.unknown"])</dd>
+    </dl>
+
+    @if (latest == null)
+    {
+        <p class="field-help">@T["core.admin.update.checkFailed"]</p>
+    }
+    else if (!check.Newer)
+    {
+        <p>@T["core.admin.update.upToDate"]</p>
+    }
+    else
+    {
+        <p><a href="@latest.Url" target="_blank" rel="noopener noreferrer">@T.Get("core.admin.update.notes", new { version = latest.Version })</a></p>
+        <h2 class="card-title">@T["core.admin.update.whatHappens"]</h2>
+        <ol>
+            <li>@T["core.admin.update.stepDownload"]</li>
+            <li>@T["core.admin.update.stepBackup"]</li>
+            <li>@T["core.admin.update.stepInstall"]</li>
+            <li>@T["core.admin.update.stepRestart"]</li>
+            <li>@T["core.admin.update.stepRollback"]</li>
+        </ol>
+        <p>@T["core.admin.update.kept"]</p>
+        <p class="field-help">@T["core.admin.update.backupAdvice"]</p>
+        @if (Model.InContainer)
+        {
+            <p class="field-help">@T["core.admin.update.docker"]</p>
+        }
+        @if (!Model.Supervised)
+        {
+            <p class="field-help">@T["core.admin.update.noSupervisor"]</p>
+        }
+
+        @if (!Model.CanWrite)
+        {
+            <div class="alert alert-danger" role="alert"><p>@T["core.admin.update.error.notWritable"]</p></div>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Install" id="update-form">
+                <button type="submit" class="btn btn-primary">@T.Get("core.admin.update.install", new { version = latest.Version })</button>
+            </form>
+        }
+
+        <div id="update-progress" hidden aria-live="polite">
+            <p id="update-step"></p>
+            <progress id="update-bar" max="100" value="0"></progress>
+            <p id="update-done" hidden><a href="/admin" class="btn btn-primary">@T["core.admin.update.back"]</a></p>
+        </div>
+    }
+</section>
+
+<div hidden id="update-text"
+     data-target="@latest?.Version"
+     data-downloading="@T["core.admin.update.progress.downloading"]"
+     data-checking="@T["core.admin.update.progress.checking"]"
+     data-installing="@T["core.admin.update.progress.installing"]"
+     data-restarting="@T["core.admin.update.progress.restarting"]"
+     data-waiting="@T["core.admin.update.progress.waiting"]"
+     data-restart-by-hand="@T["core.admin.update.progress.restartByHand"]"
+     data-done="@T["core.admin.update.progress.done"]"
+     data-rolled-back="@T["core.admin.update.progress.rolledBack"]"
+     data-timeout="@T["core.admin.update.progress.timeout"]"
+     data-error-checksum="@T["core.admin.update.error.checksum"]"
+     data-error-bad-package="@T["core.admin.update.error.badPackage"]"
+     data-error-download="@T["core.admin.update.error.download"]"
+     data-error-too-large="@T["core.admin.update.error.tooLarge"]"
+     data-error-not-writable="@T["core.admin.update.error.notWritable"]"
+     data-error-busy="@T["core.admin.update.error.busy"]"
+     data-error-no-update="@T["core.admin.update.error.noUpdate"]"
+     data-error-failed="@T["core.admin.update.error.failed"]"></div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("update-form");
+            if (!form) return;
+            const text = document.getElementById("update-text").dataset;
+            const box = document.getElementById("update-progress");
+            const step = document.getElementById("update-step");
+            const bar = document.getElementById("update-bar");
+            const done = document.getElementById("update-done");
+            const camel = value => value.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+            const errorText = code => text["error" + camel("-" + (code || "failed").split(":")[0])] || text.errorFailed;
+            let lostSince = null;
+
+            const show = (message, percent) => {
+                box.hidden = false;
+                step.textContent = message;
+                if (percent == null) bar.removeAttribute("value"); else bar.value = percent;
+            };
+
+            const finish = message => {
+                show(message, 100);
+                done.hidden = false;
+            };
+
+            const poll = async () => {
+                let status = null;
+                try {
+                    const response = await fetch("?handler=Status", { cache: "no-store", credentials: "same-origin" });
+                    if (response.ok) status = await response.json();
+                } catch {
+                    status = null;
+                }
+
+                if (!status) {
+                    lostSince ??= Date.now();
+                    if (Date.now() - lostSince > 180000) { finish(text.timeout); return; }
+                    show(text.waiting, null);
+                    setTimeout(poll, 2000);
+                    return;
+                }
+
+                if (status.version === text.target) { finish(text.done.replace("{version}", status.version)); return; }
+                if (status.failed && status.failed.to === text.target) { finish(text.rolledBack.replace("{to}", status.failed.to).replace("{from}", status.failed.from)); return; }
+                if (status.step === "failed") { finish(errorText(status.error)); form.hidden = false; return; }
+                if (status.step === "restartByHand") { finish(text.restartByHand); return; }
+                if (status.step === "idle" && lostSince) { show(text.waiting, null); setTimeout(poll, 2000); return; }
+
+                const label = { downloading: text.downloading, checking: text.checking, installing: text.installing, restarting: text.restarting }[status.step] || text.waiting;
+                show(label.replace("{percent}", status.percent), status.step === "downloading" ? status.percent : null);
+                if (status.step === "restarting") lostSince ??= Date.now();
+                setTimeout(poll, 1000);
+            };
+
+            form.addEventListener("submit", async event => {
+                event.preventDefault();
+                form.hidden = true;
+                show(text.downloading.replace("{percent}", 0), 0);
+                try {
+                    const response = await fetch(form.action, { method: "POST", body: new FormData(form), credentials: "same-origin" });
+                    const result = await response.json();
+                    if (!result.started) { finish(errorText(result.error)); form.hidden = false; return; }
+                } catch {
+                    finish(text.errorFailed);
+                    form.hidden = false;
+                    return;
+                }
+                poll();
+            });
+        })();
+    </script>
+}

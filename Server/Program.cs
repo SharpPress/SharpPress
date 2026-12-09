@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 11, Patch = 3 };
+        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 11, Patch = 4 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -60,6 +60,12 @@ namespace SharpPress
 
         public static async Task Main(string[] args)
         {
+            if (Services.Updates.Supervisor.ShouldRun())
+            {
+                Environment.ExitCode = await Services.Updates.Supervisor.RunAsync(args);
+                return;
+            }
+
             var httpPortEnv = Environment.GetEnvironmentVariable("HTTP_PORT");
             if (httpPortEnv == null || string.IsNullOrWhiteSpace(httpPortEnv)) httpPortEnv = Environment.GetEnvironmentVariable("SERVER_PORT");
             if (httpPortEnv == null || string.IsNullOrWhiteSpace(httpPortEnv)) httpPortEnv = Environment.GetEnvironmentVariable("PORT");
@@ -179,6 +185,8 @@ namespace SharpPress
             builder.Services.AddSingleton<WidgetRegistry>();
             builder.Services.AddSingleton<WidgetStore>();
             builder.Services.AddSingleton<SystemStats>();
+            builder.Services.AddSingleton<Services.Updates.UpdateChecker>();
+            builder.Services.AddSingleton<Services.Updates.UpdateInstaller>();
             builder.Services.AddOverridable<IFilterPipeline, FilterPipeline>();
             builder.Services.AddOverridable<IPostMetaService, PostMetaService>();
             builder.Services.AddOverridable<IDashboardService, DashboardService>();
@@ -274,6 +282,7 @@ namespace SharpPress
             Endpoints.Map(app, pluginManager);
 
             var lifetime = serviceProvider.GetRequiredService<IHostApplicationLifetime>();
+            lifetime.ApplicationStarted.Register(() => Services.Updates.UpdateInstaller.MarkStarted(AppContext.BaseDirectory));
             lifetime.ApplicationStopping.Register(() =>
             {
                 Endpoints.SignalShutdown();

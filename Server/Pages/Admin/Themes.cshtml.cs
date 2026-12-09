@@ -35,7 +35,6 @@ namespace SharpPress.Pages.Admin
 
         private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
 
-        public bool HasScreenshot(InstalledTheme theme) => System.IO.File.Exists(Path.Combine(theme.Directory, "assets", "screenshot.png"));
 
         public static string? IconUrl(InstalledTheme theme)
         {

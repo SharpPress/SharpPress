@@ -2,6 +2,19 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.11.4] - 2026-12-09
+
+### Added
+- The dashboard shows when a newer SharpPress release exists, with a link to what's new and an Update button. The check runs after the page has loaded and is cached for six hours, so it never slows the dashboard down.
+- `/admin/update` installs the newest release from GitHub: it downloads it, checks its SHA-256, backs up the program files it replaces, puts the new ones in place and restarts, showing each step as it happens. Content, settings, `config.json`, plugins, themes (other than the bundled default theme), media and data are never touched.
+- SharpPress now runs under a small built-in supervisor, so it can restart itself after an update without systemd, including inside Docker. Stop signals are passed on, so `docker stop` and Ctrl+C still shut it down cleanly. If the new version does not start, the previous one is restored and the dashboard says so. Set `SHARPPRESS_SUPERVISOR=0` to run without it.
+
+### Changed
+- Installed themes no longer show a screenshot or name placeholder on the Themes page; use Preview to see a theme.
+
+### Fixed
+- In a container, the dashboard's disk line showed the host's disk. It now shows how much space the site uses.
+
 ## [2.11.3] - 2026-12-09
 
 ### Added

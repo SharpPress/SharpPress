@@ -14,6 +14,7 @@ namespace SharpPress.Services.General
         public double? MemoryLimitMB { get; init; }
         public double DiskUsedGB { get; init; }
         public double DiskTotalGB { get; init; }
+        public bool DiskIsSiteFolder { get; init; }
         public double NetReceivedMB { get; init; }
         public double NetSentMB { get; init; }
         public TimeSpan Uptime { get; init; }
@@ -190,7 +191,7 @@ namespace SharpPress.Services.General
 
             var cpuSeconds = ReadCpu();
             var (received, sent) = Network();
-            var (diskUsed, diskTotal) = Disk();
+            var (diskUsed, diskTotal) = runtime != null ? (SiteFolderGB(), 0) : Disk();
 
             return new SystemSnapshot
             {
@@ -202,6 +203,7 @@ namespace SharpPress.Services.General
                 MemoryLimitMB = memory != null ? memory.Value.LimitMB ?? HostMemoryTotalMB() : HostMemoryTotalMB(),
                 DiskUsedGB = diskUsed,
                 DiskTotalGB = diskTotal,
+                DiskIsSiteFolder = runtime != null,
                 NetReceivedMB = received,
                 NetSentMB = sent,
                 Uptime = DateTime.Now - process.StartTime
@@ -231,6 +233,55 @@ namespace SharpPress.Services.General
             }
 
             return (received / 1024.0 / 1024.0, sent / 1024.0 / 1024.0);
+        }
+
+        private static readonly TimeSpan SiteFolderFreshFor = TimeSpan.FromMinutes(10);
+        private (double GB, DateTime At)? _siteFolder;
+        private Task? _measuring;
+
+        public double SiteFolderGB()
+        {
+            lock (_gate)
+            {
+                if ((_siteFolder == null || _clock() - _siteFolder.Value.At > SiteFolderFreshFor) && _measuring == null)
+                    _measuring = Task.Run(() =>
+                    {
+                        var gb = FolderBytes(SiteFolder) / 1024.0 / 1024.0 / 1024.0;
+                        lock (_gate)
+                        {
+                            _siteFolder = (gb, _clock());
+                            _measuring = null;
+                        }
+                    });
+                return _siteFolder?.GB ?? -1;
+            }
+        }
+
+        public string SiteFolder { get; init; } = AppContext.BaseDirectory;
+
+        public Task? Measuring
+        {
+            get
+            {
+                lock (_gate)
+                    return _measuring;
+            }
+        }
+
+        public static long FolderBytes(string folder)
+        {
+            long total = 0;
+            var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
+            try
+            {
+                foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*", options))
+                    total += file.Length;
+                return total;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return total;
+            }
         }
 
         private static (double Used, double Total) Disk()
