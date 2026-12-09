@@ -38,7 +38,7 @@ else
                 }
                 else
                 {
-                    <div class="theme-shot theme-shot-empty" aria-hidden="true">@theme.Name</div>
+                    <div class="theme-shot theme-shot-empty" aria-hidden="true">@theme.LocalName</div>
                 }
 
                 <div class="theme-info">
@@ -51,10 +51,10 @@ else
                         {
                             <span class="theme-icon store-icon-letter" aria-hidden="true">@theme.Name[..1].ToUpperInvariant()</span>
                         }
-                        @theme.Name
+                        <span dir="auto">@theme.LocalName</span>
                     </h2>
                     <p class="field-help">@T.Get("core.admin.store.byline", new { version = theme.Version, author = theme.Author })</p>
-                    <p dir="auto">@theme.Description</p>
+                    <p dir="auto">@theme.LocalDescription</p>
                     @if (theme.Requires.Count > 0)
                     {
                         <p class="plugin-deps">
@@ -79,7 +79,7 @@ else
                         default:
                             <form method="post" asp-page-handler="Install" data-busy="@T["core.admin.store.installing"]">
                                 <input type="hidden" name="id" value="@theme.Id" />
-                                <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.store.installNamed", new { name = theme.Name })">@(state == StoreThemeState.UpdateAvailable ? T["core.admin.themeStore.update"] : T["core.admin.store.install"])</button>
+                                <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.store.installNamed", new { name = theme.LocalName })">@(state == StoreThemeState.UpdateAvailable ? T["core.admin.themeStore.update"] : T["core.admin.store.install"])</button>
                             </form>
                             break;
                     }

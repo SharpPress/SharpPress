@@ -4,7 +4,7 @@
     Layout = "_AdminLayout";
     var plan = Model.Plan;
     var summary = Model.Summary;
-    var title = summary?.Name ?? Model.Template?.Name ?? T["core.admin.templates.title"];
+    var title = Model.Template?.LocalName ?? summary?.Name ?? T["core.admin.templates.title"];
     ViewData["Title"] = title;
 }
 
@@ -63,7 +63,7 @@ else if (Model.Template == null || plan == null)
 else
 {
     var template = Model.Template;
-    <p dir="auto">@template.Description</p>
+    <p dir="auto">@template.LocalDescription</p>
 
     @if (plan.Problems.Count > 0)
     {

@@ -11,6 +11,7 @@ All notable changes to SharpPress will be documented in this file.
 - `/admin/templates/{id}` shows what a template will change before it is applied, and a summary afterwards.
 - Plugins can import a template's starter content with `context.Templates.OnApply`. A plugin that cannot import it is named in the summary and the rest of the template is still applied.
 - The first-time setup asks, after the site details, whether to start from a template or start empty.
+- Store plugins, themes and templates can carry names and descriptions in other languages (`"Translations": { "fa": { "Name": ..., "Description": ... } }`). The plugin store, theme store, template list, template page and setup show them in the current language and fall back to English.
 - A template can ask for a minimum plugin version (`"MinVersion"` on a plugin entry). An older installed copy is updated from the store first; if that fails, the summary says so.
 
 ### Fixed

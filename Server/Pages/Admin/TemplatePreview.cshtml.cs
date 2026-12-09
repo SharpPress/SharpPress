@@ -21,7 +21,7 @@ namespace SharpPress.Pages.Admin
 
         public static TemplateSummary Create(SiteTemplate template, TemplatePlan plan, TemplateApplyResult result, SharpPress.Localization.ITranslator translator) => new()
         {
-            Name = template.Name,
+            Name = template.LocalName,
             Installed = result.Installed.Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             Media = plan.AddMedia.Count,
             Categories = plan.AddCategories.Count,

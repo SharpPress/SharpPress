@@ -29,6 +29,9 @@ namespace SharpPress.Services
         public Dictionary<string, List<TemplateWidget>> Widgets { get; set; } = new();
         public List<TemplatePage> Pages { get; set; } = new();
         public List<TemplatePost> Posts { get; set; } = new();
+        public Dictionary<string, StoreTranslation> Translations { get; set; } = new();
+        public string LocalName => StoreText.Name(Translations, Name);
+        public string LocalDescription => StoreText.Description(Translations, Description);
     }
 
     public class TemplateTheme

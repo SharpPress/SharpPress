@@ -17,6 +17,9 @@ namespace SharpPress.Services
         public string MinVersion { get; set; } = "";
         public string Sha256 { get; set; } = "";
         public List<StoreDependency> Requires { get; set; } = new();
+        public Dictionary<string, StoreTranslation> Translations { get; set; } = new();
+        public string LocalName => StoreText.Name(Translations, Name);
+        public string LocalDescription => StoreText.Description(Translations, Description);
     }
 
     public class StoreDependency

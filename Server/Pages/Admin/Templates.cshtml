@@ -38,7 +38,7 @@ else
                 }
                 else
                 {
-                    <div class="theme-shot theme-shot-empty" aria-hidden="true">@template.Name</div>
+                    <div class="theme-shot theme-shot-empty" aria-hidden="true">@template.LocalName</div>
                 }
 
                 <div class="theme-info">
@@ -51,10 +51,10 @@ else
                         {
                             <span class="theme-icon store-icon-letter" aria-hidden="true">@template.Name[..1].ToUpperInvariant()</span>
                         }
-                        @template.Name
+                        <span dir="auto">@template.LocalName</span>
                     </h2>
                     <p class="field-help">@T.Get("core.admin.store.byline", new { version = template.Version, author = template.Author })</p>
-                    <p dir="auto">@template.Description</p>
+                    <p dir="auto">@template.LocalDescription</p>
                     <p class="plugin-deps">
                         <span class="field-help">@T["core.admin.templates.includes"]</span>
                         @if (template.Theme != null)
@@ -92,7 +92,7 @@ else
                     }
                     else
                     {
-                        <a href="/admin/templates/@Uri.EscapeDataString(template.Id)" class="btn btn-primary" aria-label="@T.Get("core.admin.templates.useNamed", new { name = template.Name })">@T["core.admin.templates.use"]</a>
+                        <a href="/admin/templates/@Uri.EscapeDataString(template.Id)" class="btn btn-primary" aria-label="@T.Get("core.admin.templates.useNamed", new { name = template.LocalName })">@T["core.admin.templates.use"]</a>
                     }
                 </div>
             </li>

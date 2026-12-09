@@ -38,10 +38,10 @@ else
                     {
                         <span class="store-icon store-icon-letter" aria-hidden="true">@(string.IsNullOrEmpty(plugin.Name) ? "?" : plugin.Name[..1].ToUpperInvariant())</span>
                     }
-                    <h2 class="card-title">@plugin.Name</h2>
+                    <h2 class="card-title" dir="auto">@plugin.LocalName</h2>
                 </div>
                 <p class="field-help">@T.Get("core.admin.store.byline", new { version = plugin.Version, author = plugin.Author })</p>
-                <p dir="auto">@plugin.Description</p>
+                <p dir="auto">@plugin.LocalDescription</p>
                 @if (plugin.Requires.Count > 0)
                 {
                     <p class="plugin-deps">
@@ -61,7 +61,7 @@ else
                     {
                         <form method="post" asp-page-handler="Update" data-busy="@T["core.admin.plugins.updating"]">
                             <input type="hidden" name="id" value="@plugin.Id" />
-                            <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.plugins.updateNamed", new { name = plugin.Name, version = plugin.Version })">@T["core.admin.plugins.update"]</button>
+                            <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.plugins.updateNamed", new { name = plugin.LocalName, version = plugin.Version })">@T["core.admin.plugins.update"]</button>
                         </form>
                     }
                     else if (Model.InstalledPlugins.Contains(plugin))
@@ -72,7 +72,7 @@ else
                     {
                         <form method="post" asp-page-handler="Install" data-busy="@T["core.admin.store.installing"]">
                             <input type="hidden" name="id" value="@plugin.Id" />
-                            <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.store.installNamed", new { name = plugin.Name })">@T["core.admin.store.install"]</button>
+                            <button type="submit" class="btn btn-primary" aria-label="@T.Get("core.admin.store.installNamed", new { name = plugin.LocalName })">@T["core.admin.store.install"]</button>
                         </form>
                     }
                 </div>

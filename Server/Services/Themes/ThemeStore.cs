@@ -18,6 +18,9 @@ namespace SharpPress.Services.Themes
         public string MinVersion { get; set; } = string.Empty;
         public string Sha256 { get; set; } = string.Empty;
         public Dictionary<string, string> Requires { get; set; } = new();
+        public Dictionary<string, StoreTranslation> Translations { get; set; } = new();
+        public string LocalName => StoreText.Name(Translations, Name);
+        public string LocalDescription => StoreText.Description(Translations, Description);
     }
 
     public enum StoreThemeState
