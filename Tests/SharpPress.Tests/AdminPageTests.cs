@@ -1180,5 +1180,167 @@ namespace SharpPress.Tests
             Assert.Contains(metaControl.Calls, call => call.Method == "SetAsync" && (string)call.Args[1]! == ThemePages.LayoutMetaKey && (string?)call.Args[2] == "full-width");
             Assert.Equal("Post saved.", Flash(page));
         }
+    
+        [Fact]
+        public void TrashKeepsTheOldSlugAndStatusForRestore()
+        {
+            Assert.Equal("hello__trashed", PostTrash.TrashedSlug("hello"));
+            Assert.Equal("hello__trashed", PostTrash.TrashedSlug("hello__trashed"));
+            Assert.Equal("hello", PostTrash.UntrashedSlug("hello__trashed"));
+            Assert.Equal("plain", PostTrash.UntrashedSlug("plain"));
+            Assert.Equal("untitled", PostTrash.UntrashedSlug("__trashed"));
+            Assert.Equal(PostStatus.Published, PostTrash.RestoredStatus("1"));
+            Assert.Equal(PostStatus.Scheduled, PostTrash.RestoredStatus("2"));
+            Assert.Equal(PostStatus.Draft, PostTrash.RestoredStatus("4"));
+            Assert.Equal(PostStatus.Draft, PostTrash.RestoredStatus("99"));
+            Assert.Equal(PostStatus.Draft, PostTrash.RestoredStatus(null));
+            var when = new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc);
+            Assert.Equal(when, PostTrash.TrashedAt(when.ToString("O"), DateTime.MinValue));
+            Assert.Equal(DateTime.MinValue, PostTrash.TrashedAt("bad", DateTime.MinValue));
+        }
+
+        private static (PostTrash Trash, Dictionary<int, Post> Posts, Dictionary<(int, string), string> Meta, IPostService Service) TrashWorld(DateTime now, params Post[] items)
+        {
+            var stored = items.ToDictionary(post => post.Id);
+            var meta = new Dictionary<(int, string), string>();
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetAllPostsAsync"] = _ => Task.FromResult(stored.Values.ToList()),
+                ["GetPostByIdAsync"] = args => Task.FromResult(stored.TryGetValue((int)args[0]!, out var post) ? post : null),
+                ["GetPostBySlugAsync"] = args => Task.FromResult(stored.Values.FirstOrDefault(post => post.Slug == (string)args[0]!)),
+                ["GetPostsByStatusAsync"] = args => Task.FromResult(stored.Values.Where(post => post.Status == (PostStatus)args[0]!).ToList()),
+                ["GetPostCategoriesAsync"] = _ => Task.FromResult(new List<Category>()),
+                ["UpdatePostAsync"] = args => Task.FromResult((Post)args[0]!),
+                ["DeletePostAsync"] = args => { stored.Remove((int)args[0]!); return Task.CompletedTask; }
+            });
+            var (metaService, _) = Fake<IPostMetaService>.Create(new()
+            {
+                ["GetAsync"] = args => Task.FromResult(meta.TryGetValue(((int)args[0]!, (string)args[1]!), out var value) ? value : null),
+                ["SetAsync"] = args =>
+                {
+                    var key = ((int)args[0]!, (string)args[1]!);
+                    if (args[2] is string value) meta[key] = value; else meta.Remove(key);
+                    return Task.CompletedTask;
+                }
+            });
+            return (new PostTrash(posts, metaService, () => now), stored, meta, posts);
+        }
+
+        [Fact]
+        public async Task TrashRestoresStatusAndSlugAndEmptiesAfterThirtyDays()
+        {
+            var now = new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc);
+            var (trash, stored, meta, _) = TrashWorld(now,
+                new Post { Id = 1, Slug = "about", Status = PostStatus.Published },
+                new Post { Id = 2, Slug = "old", Status = PostStatus.Draft });
+
+            Assert.True(await trash.TrashAsync(1));
+            Assert.False(await trash.TrashAsync(1));
+            Assert.False(await trash.TrashAsync(9));
+            Assert.Equal(PostStatus.Trash, stored[1].Status);
+            Assert.Equal("about__trashed", stored[1].Slug);
+            Assert.Equal("1", meta[(1, PostTrash.StatusKey)]);
+
+            stored[3] = new Post { Id = 3, Slug = "about", Status = PostStatus.Draft };
+            Assert.True(await trash.RestoreAsync(1));
+            Assert.False(await trash.RestoreAsync(1));
+            Assert.Equal(PostStatus.Published, stored[1].Status);
+            Assert.Equal("about-1", stored[1].Slug);
+            Assert.Empty(meta);
+
+            await trash.TrashAsync(1);
+            await trash.TrashAsync(2);
+            meta[(2, PostTrash.TimeKey)] = now.AddDays(-31).ToString("O");
+            meta[(1, PostTrash.TimeKey)] = now.AddDays(-29).ToString("O");
+            Assert.Equal(1, await trash.EmptyAsync(expiredOnly: true));
+            Assert.False(stored.ContainsKey(2));
+            Assert.True(stored.ContainsKey(1));
+            Assert.Equal(1, await trash.EmptyAsync());
+            Assert.False(stored.ContainsKey(1));
+        }
+
+        [Fact]
+        public async Task PostsMoveToTrashRestoreAndEmpty()
+        {
+            var (trash, stored, _, posts) = TrashWorld(DateTime.UtcNow,
+                new Post { Id = 1, Title = "One", Slug = "one", Status = PostStatus.Published },
+                new Post { Id = 2, Title = "Two", Slug = "two__trashed", Status = PostStatus.Trash },
+                new Post { Id = 3, Title = "Three", Slug = "three", Status = PostStatus.Draft });
+            PostsModel Page(bool admin = true) => Prepare(new PostsModel(posts, Users(admin), trash), _services);
+
+            async Task<PostsModel> Load(string query)
+            {
+                var page = Prepare(new PostsModel(posts, Users(true), trash), _services, query: query);
+                await page.OnGet();
+                return page;
+            }
+
+            var all = await Load("");
+            Assert.Equal(new[] { 1, 3 }, all.Posts.Select(post => post.Id).OrderBy(id => id));
+            Assert.Contains(all.List.Statuses, status => status.Key == "trash" && status.Count == 1);
+            Assert.Contains(all.List.BulkActions, action => action.Key == "trash");
+            Assert.False(all.InTrash);
+            var inTrash = await Load("?status=trash");
+            Assert.True(inTrash.InTrash);
+            Assert.Equal(2, inTrash.Posts.Single().Id);
+            Assert.Equal(new[] { "restore", "delete" }, inTrash.List.BulkActions.Select(action => action.Key));
+
+            var page = Page();
+            Assert.IsType<RedirectResult>(await page.OnPostTrashAsync(1));
+            var notice = page.TempData.Take().Single();
+            Assert.Equal("1 post moved to the Trash.", notice.Message);
+            Assert.True(notice.Actions!.Single().Post);
+            Assert.EndsWith("/admin/posts?handler=Restore&ids=1", notice.Actions!.Single().Url);
+            page = Page();
+            await page.OnPostTrashAsync(1);
+            Assert.Empty(page.TempData.Take());
+
+            page = Page();
+            await page.OnPostRestoreAsync(new[] { 1, 2, 3, 9 });
+            Assert.Equal("2 posts restored from the Trash.", page.TempData.Take().Single().Message);
+            page = Page();
+            await page.OnPostRestoreAsync(null);
+            Assert.Empty(page.TempData.Take());
+
+            page = Page();
+            await page.OnPostBulkAsync("trash", new[] { 1, 3 });
+            Assert.Equal("2 posts moved to the Trash.", page.TempData.Take().Single().Message);
+            page = Page();
+            await page.OnPostBulkAsync("restore", new[] { 1 });
+            Assert.Equal("1 post restored from the Trash.", page.TempData.Take().Single().Message);
+
+            page = Page();
+            await page.OnPostEmptyTrashAsync();
+            Assert.Equal("1 post deleted.", page.TempData.Take().Single().Message);
+            Assert.False(stored.ContainsKey(3));
+            page = Page();
+            await page.OnPostEmptyTrashAsync();
+            Assert.Empty(page.TempData.Take());
+
+            Assert.IsType<RedirectToPageResult>(await Page(false).OnPostTrashAsync(1));
+            Assert.IsType<RedirectToPageResult>(await Page(false).OnPostRestoreAsync(new[] { 1 }));
+            Assert.IsType<RedirectToPageResult>(await Page(false).OnPostEmptyTrashAsync());
+        }
+
+        [Fact]
+        public async Task PostEditorRefusesTrashedPostsAndCountsSkipThem()
+        {
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetPostByIdAsync"] = _ => Task.FromResult<Post?>(new Post { Id = 5, Status = PostStatus.Trash }),
+                ["GetAllPostsAsync"] = _ => Task.FromResult(new List<Post> { new() { Id = 5, Status = PostStatus.Trash }, new() { Id = 6 } }),
+                ["GetPostCategoriesAsync"] = _ => Task.FromResult(new List<Category> { new() { Id = 7 } })
+            });
+            var (taxonomy, _) = Fake<ITaxonomyService>.Create();
+            var (media, _) = Fake<IMediaService>.Create();
+            var (meta, _) = Fake<IPostMetaService>.Create(new() { ["get_Fields"] = _ => new List<MetaField>() });
+
+            var page = Prepare(new PostEditorModel(posts, taxonomy, media, Users(true), meta, _themes), _services);
+            var redirect = Assert.IsType<RedirectResult>(await page.OnGetAsync(5));
+            Assert.EndsWith("/admin/posts?status=trash", redirect.Url);
+            Assert.StartsWith("You cannot edit this item", page.TempData.Take().Single().Message);
+
+            Assert.Equal(1, (await CategoriesModel.CountsAsync(posts, false))[7]);
+        }
     }
 }

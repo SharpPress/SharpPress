@@ -45,7 +45,7 @@ namespace SharpPress.Pages
         public static async Task<Dictionary<int, int>> CountsAsync(IPostService posts, bool tags)
         {
             var counts = new Dictionary<int, int>();
-            foreach (var post in await posts.GetAllPostsAsync())
+            foreach (var post in (await posts.GetAllPostsAsync()).Where(post => post.Status != PostStatus.Trash))
             {
                 var ids = tags ? (await posts.GetPostTagsAsync(post.Id)).Select(tag => tag.Id) : (await posts.GetPostCategoriesAsync(post.Id)).Select(category => category.Id);
                 foreach (var id in ids.Distinct())

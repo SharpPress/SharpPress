@@ -2,6 +2,16 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.16.8] - 2026-12-10
+
+### Added
+- Trash for posts and pages, as in WordPress. Deleting moves an item to the Trash, where it can be restored to its old status and address or deleted permanently. The notice after trashing has an Undo link, the Trash view has an Empty Trash button, and items in the Trash for more than 30 days are deleted automatically.
+- The editor has a Move to Trash button. A post in the Trash can't be edited until it is restored.
+- The dashboard's disk line shows space used, free and total, for example "350 MB used, 5.2 GB free of 20 GB".
+
+### Changed
+- Re-publishing a post that was published before keeps its original publish date.
+
 ## [2.15.8] - 2026-12-10
 
 ### Added

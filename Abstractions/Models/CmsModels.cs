@@ -7,7 +7,8 @@ namespace SharpPress.Models
         Draft = 0,
         Published = 1,
         Scheduled = 2,
-        Archived = 3
+        Archived = 3,
+        Trash = 4
     }
 
     public enum PostType

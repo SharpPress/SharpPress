@@ -178,6 +178,10 @@
         "moveDown": "انتقال به پایین"
       },
       "dashboard": {
+        "diskUsage": "{used} استفاده‌شده، {free} آزاد از {total}",
+        "diskUsageApp": "{used} در اختیار سایت، {free} آزاد از {total}",
+        "sizeMB": "{value} مگابایت",
+        "sizeGB": "{value} گیگابایت",
         "server": "سرور",
         "runningIn": "اجرا در",
         "container": "{name}",
@@ -251,16 +255,25 @@
         "BlogPost": "نوشتهٔ وبلاگ"
       },
       "postStatus": {
+        "Trash": "زباله‌دان",
         "Draft": "پیش‌نویس",
         "Published": "منتشرشده",
         "Scheduled": "زمان‌بندی‌شده",
         "Archived": "بایگانی‌شده"
       },
       "posts": {
+        "trash": "زباله‌دان",
+        "moveToTrash": "انتقال به زباله‌دان",
+        "restore": "بازگردانی",
+        "deletePermanently": "حذف دائمی",
+        "undo": "واگرد",
+        "emptyTrash": "خالی کردن زباله‌دان",
+        "confirmEmptyTrash": "همه موارد زباله‌دان برای همیشه حذف شوند؟ این کار برگشت‌پذیر نیست.",
+        "inTrash": "این مورد در زباله‌دان است و نمی‌توانید آن را ویرایش کنید. لطفاً ابتدا آن را بازگردانید.",
         "confirmBulkDelete": "نوشته‌های انتخاب‌شده حذف شوند؟ این کار برگشت‌پذیر نیست.",
         "search": "جستجوی نوشته‌ها",
         "notFound": "نوشته‌ای پیدا نشد.",
-        "bulk": {"delete": {"one": "{count} نوشته حذف شد.", "other": "{count} نوشته حذف شد."}, "publish": {"one": "{count} نوشته منتشر شد.", "other": "{count} نوشته منتشر شد."}, "draft": {"one": "{count} نوشته پیش‌نویس شد.", "other": "{count} نوشته پیش‌نویس شد."}},
+        "bulk": {"delete": {"one": "{count} نوشته حذف شد.", "other": "{count} نوشته حذف شد."}, "publish": {"one": "{count} نوشته منتشر شد.", "other": "{count} نوشته منتشر شد."}, "draft": {"one": "{count} نوشته پیش‌نویس شد.", "other": "{count} نوشته پیش‌نویس شد."}, "trash": {"one": "{count} نوشته به زباله‌دان منتقل شد.", "other": "{count} نوشته به زباله‌دان منتقل شد."}, "restore": {"one": "{count} نوشته از زباله‌دان بازگردانده شد.", "other": "{count} نوشته از زباله‌دان بازگردانده شد."}},
         "new": "نوشتهٔ تازه",
         "edit": "ویرایش نوشته",
         "write": "یک نوشته بنویسید",

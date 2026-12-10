@@ -51,7 +51,7 @@
             <div class="field">
                 <label for="Post_Status">@T["core.admin.posts.status"]</label>
                 <select name="Post.Status" id="Post_Status">
-                    @foreach (PostStatus status in Enum.GetValues(typeof(PostStatus)))
+                    @foreach (PostStatus status in Enum.GetValues(typeof(PostStatus)).Cast<PostStatus>().Where(status => status != PostStatus.Trash))
                     {
                         <!option value="@((int)status)" selected="@(Model.Post.Status == status)">@T["core.admin.postStatus." + status]</!option>
                     }
@@ -174,8 +174,16 @@
         <div class="actions">
             <button type="submit" class="btn btn-primary">@T["core.admin.common.save"]</button>
             <a href="/admin/posts" class="btn">@T["core.admin.confirm.cancel"]</a>
+            @if (!Model.IsNew)
+            {
+                <button type="submit" class="btn is-danger" form="post-trash">@T["core.admin.posts.moveToTrash"]</button>
+            }
         </div>
     </form>
+    @if (!Model.IsNew)
+    {
+        <form method="post" id="post-trash" action="/admin/posts?handler=Trash&amp;id=@Model.Post.Id">@Html.AntiForgeryToken()</form>
+    }
 </div>
 
 

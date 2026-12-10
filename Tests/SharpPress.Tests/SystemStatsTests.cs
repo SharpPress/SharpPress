@@ -109,6 +109,9 @@ namespace SharpPress.Tests
             Assert.False(snapshot.IsContainer);
             Assert.Equal("Server", snapshot.Environment);
             Assert.True(snapshot.MemoryUsedMB > 0);
+            Assert.True(snapshot.DiskTotalGB > 0);
+            Assert.InRange(snapshot.DiskFreeGB, 0, snapshot.DiskTotalGB);
+            Assert.InRange(snapshot.DiskUsedGB, 0, snapshot.DiskTotalGB);
         }
     }
 }

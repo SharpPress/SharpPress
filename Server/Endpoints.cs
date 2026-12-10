@@ -347,6 +347,7 @@ namespace SharpPress
                         memoryLimitMB = snapshot.MemoryLimitMB,
                         diskUsedGB = snapshot.DiskUsedGB,
                         diskTotalGB = snapshot.DiskTotalGB,
+                        diskFreeGB = snapshot.DiskFreeGB,
                         netSentMB = snapshot.NetSentMB,
                         netReceivedMB = snapshot.NetReceivedMB,
                         activePlugins = pluginManager.GetLoadedPlugins().Count,

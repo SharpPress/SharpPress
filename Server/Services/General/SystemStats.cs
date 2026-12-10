@@ -14,6 +14,7 @@ namespace SharpPress.Services.General
         public double? MemoryLimitMB { get; init; }
         public double DiskUsedGB { get; init; }
         public double DiskTotalGB { get; init; }
+        public double DiskFreeGB { get; init; }
         public bool DiskIsSiteFolder { get; init; }
         public double NetReceivedMB { get; init; }
         public double NetSentMB { get; init; }
@@ -191,7 +192,9 @@ namespace SharpPress.Services.General
 
             var cpuSeconds = ReadCpu();
             var (received, sent) = Network();
-            var (diskUsed, diskTotal) = runtime != null ? (SiteFolderGB(), 0) : Disk();
+            var (diskUsed, diskTotal, diskFree) = Disk();
+            if (runtime != null)
+                diskUsed = SiteFolderGB();
 
             return new SystemSnapshot
             {
@@ -203,6 +206,7 @@ namespace SharpPress.Services.General
                 MemoryLimitMB = memory != null ? memory.Value.LimitMB ?? HostMemoryTotalMB() : HostMemoryTotalMB(),
                 DiskUsedGB = diskUsed,
                 DiskTotalGB = diskTotal,
+                DiskFreeGB = diskFree,
                 DiskIsSiteFolder = runtime != null,
                 NetReceivedMB = received,
                 NetSentMB = sent,
@@ -284,24 +288,25 @@ namespace SharpPress.Services.General
             }
         }
 
-        private static (double Used, double Total) Disk()
+        private static (double Used, double Total, double Free) Disk()
         {
             try
             {
-                var root = OperatingSystem.IsWindows() ? Path.GetPathRoot(AppContext.BaseDirectory) : "/";
+                var root = Path.GetPathRoot(AppContext.BaseDirectory);
                 if (string.IsNullOrEmpty(root))
-                    return (0, 0);
+                    return (0, 0, 0);
 
                 var drive = new DriveInfo(root);
-                return ((drive.TotalSize - drive.AvailableFreeSpace) / 1024.0 / 1024.0 / 1024.0, drive.TotalSize / 1024.0 / 1024.0 / 1024.0);
+                const double gb = 1024.0 * 1024.0 * 1024.0;
+                return ((drive.TotalSize - drive.AvailableFreeSpace) / gb, drive.TotalSize / gb, drive.AvailableFreeSpace / gb);
             }
             catch (IOException)
             {
-                return (0, 0);
+                return (0, 0, 0);
             }
             catch (UnauthorizedAccessException)
             {
-                return (0, 0);
+                return (0, 0, 0);
             }
         }
     }

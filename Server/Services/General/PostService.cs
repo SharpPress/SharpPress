@@ -75,7 +75,7 @@ namespace SharpPress.Services.General
 
             var becamePublished = post.Status == PostStatus.Published && existing.Status != PostStatus.Published;
             if (becamePublished)
-                post.PublishedAt = DateTime.UtcNow;
+                post.PublishedAt ??= DateTime.UtcNow;
 
             await _eventBus.PublishOrThrowAsync(new PostUpdatingEvent(post));
 

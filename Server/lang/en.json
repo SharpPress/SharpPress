@@ -178,6 +178,10 @@
         "moveDown": "Move down"
       },
       "dashboard": {
+        "diskUsage": "{used} used, {free} free of {total}",
+        "diskUsageApp": "{used} used by the site, {free} free of {total}",
+        "sizeMB": "{value} MB",
+        "sizeGB": "{value} GB",
         "server": "Server",
         "runningIn": "Running in",
         "container": "{name}",
@@ -251,16 +255,25 @@
         "BlogPost": "Blog post"
       },
       "postStatus": {
+        "Trash": "Trash",
         "Draft": "Draft",
         "Published": "Published",
         "Scheduled": "Scheduled",
         "Archived": "Archived"
       },
       "posts": {
+        "trash": "Trash",
+        "moveToTrash": "Move to Trash",
+        "restore": "Restore",
+        "deletePermanently": "Delete permanently",
+        "undo": "Undo",
+        "emptyTrash": "Empty Trash",
+        "confirmEmptyTrash": "Permanently delete every item in the Trash? This cannot be undone.",
+        "inTrash": "You cannot edit this item because it is in the Trash. Please restore it and try again.",
         "confirmBulkDelete": "Delete the selected posts? This cannot be undone.",
         "search": "Search posts",
         "notFound": "No posts found.",
-        "bulk": {"delete": {"one": "{count} post deleted.", "other": "{count} posts deleted."}, "publish": {"one": "{count} post published.", "other": "{count} posts published."}, "draft": {"one": "{count} post set to draft.", "other": "{count} posts set to draft."}},
+        "bulk": {"delete": {"one": "{count} post deleted.", "other": "{count} posts deleted."}, "publish": {"one": "{count} post published.", "other": "{count} posts published."}, "draft": {"one": "{count} post set to draft.", "other": "{count} posts set to draft."}, "trash": {"one": "{count} post moved to the Trash.", "other": "{count} posts moved to the Trash."}, "restore": {"one": "{count} post restored from the Trash.", "other": "{count} posts restored from the Trash."}},
         "new": "New post",
         "edit": "Edit post",
         "write": "Write a post",

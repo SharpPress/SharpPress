@@ -58,6 +58,11 @@ namespace SharpPress.Pages
             {
                 var post = await _postService.GetPostByIdAsync(id);
                 if (post == null) return RedirectToPage("/Admin/Posts");
+                if (post.Status == PostStatus.Trash)
+                {
+                    TempData.Notify(AdminNotice.Error(HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.posts.inTrash"]));
+                    return Redirect(Request.PathBase + "/admin/posts?status=trash");
+                }
 
                 Post = post;
                 IsNew = false;
