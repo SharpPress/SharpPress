@@ -2,6 +2,43 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.17.8] - 2026-12-10
+
+### Added
+- The post editor has a publish box with status, visibility, publish date, Save draft, Preview and a Publish, Schedule or Update button. A future date schedules the post.
+- The post's address is shown as a link under the title and can be changed with Edit, OK and Cancel.
+- Password-protected posts. Visitors see a password form until they enter the right password, which is remembered for 10 days. Changing the password locks the post again. Protected posts show only their title in lists and feeds and are left out of the sitemap.
+- Previews of drafts and scheduled posts for signed-in admins. Previews are not indexed by search engines.
+- Revisions. Each save keeps a copy (up to 25 per post). The revisions page compares any two versions line by line and can restore one.
+- Bulk Edit on the Posts list: change the status, type, categories and tags of many posts at once.
+- A Reading tab in Settings: choose whether the home page shows the latest posts, a page or another address such as /shop, choose a page that lists the posts, set posts per page, and ask search engines not to index the site.
+- A Permalinks tab in Settings with ready-made address patterns (type prefix, post name, date and name, numeric) or a custom one, with a preview. Old addresses keep working through permanent redirects.
+- A new Menus editor: add pages, posts, categories and custom links from side boxes, order and nest them up to 3 levels by drag and drop or with buttons, and see which menu is in which theme location.
+- An admin bar on public pages for signed-in admins, with links to the dashboard, New post or page, Edit this page, Customize, and Sign out.
+- Dashboard boxes: At a glance (counts of content, users and plugins, with a warning when search engines are discouraged), Activity (upcoming and recent posts), Quick Draft, and Updates for SharpPress, plugins and themes.
+- Themes are shown as cards with a details dialog (screenshot, version, author, description, parent theme, required plugins) and Activate, Live Preview, Delete and Update. Themes and plugins can each be set to update automatically.
+- Plugins can be enabled, disabled, updated and removed without reloading the page.
+- Forgot password. Users can ask for a reset link by email from the sign-in page and choose a new password. Links expire after 24 hours.
+- Categories and tags can be renamed and their address changed.
+- Theme and admin stylesheets and scripts are linked with a content hash, so browsers load the new file right after an update.
+- Quick Edit can be used by plugins: rows marked with `data-quick-item` work with the core Quick Edit script (see the README).
+
+### Changed
+- The home page choice moved from the General tab to the new Reading tab.
+- Row actions on the Plugins list wrap neatly on small screens.
+- The default theme hides the site tagline on medium-width screens so the menu stays on one line.
+
+### Fixed
+- Pressing Apply on a list with no items selected, or with no bulk action chosen, now shows a message instead of doing nothing.
+
+### DigiShop and Forest
+- Products have a Trash with Restore, Delete permanently, Empty Trash, Undo and removal after 30 days, and Quick Edit for name, address, SKU, prices, stock, visibility, category and featured.
+- Customers get a My account area with their orders, saved addresses and an account link in the shop header. Saved addresses can be used at checkout, and a guest order can be added to an account from its order page.
+- Product reviews with star ratings, waiting for approval by default, with an admin page to approve, reject and delete them. Product cards show ratings, product pages include product data for search engines, and shop pages are listed in the sitemap.
+- A Sales report with orders and revenue over a chosen period, a day-by-day table and top products.
+- Order emails to customers (received, paid, shipped, completed, cancelled) and a new-order email to the shop owner, each switchable, with a Send a test email button.
+- The Forest theme styles every shop page: shop home, products, categories, search, product with reviews, cart, checkout, order, account and not found.
+
 ## [2.17.8] - 2026-12-10
 
 ### Added
