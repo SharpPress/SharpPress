@@ -180,6 +180,7 @@ namespace SharpPress.Services.Themes
                 Alternates = Alternates(siteUrl, path),
                 StructuredDataFilter = items => _filters.Apply<IList<object>>(FilterKeys.StructuredData, items) ?? items,
                 ThemeId = themeId,
+                ThemeVersion = Uri.EscapeDataString(_themes.Find(themeId)?.Manifest?.Version ?? version),
                 Translator = TranslatorFor(themeId),
                 PluginVersion = _themes.PluginVersion,
                 Lang = lang,

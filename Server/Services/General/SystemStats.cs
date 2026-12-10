@@ -192,7 +192,7 @@ namespace SharpPress.Services.General
 
             var cpuSeconds = ReadCpu();
             var (received, sent) = Network();
-            var (diskUsed, diskTotal, diskFree) = Disk();
+            var (diskUsed, diskTotal, diskFree) = runtime != null ? ContainerDisk() : Disk(Path.GetPathRoot(AppContext.BaseDirectory));
             if (runtime != null)
                 diskUsed = SiteFolderGB();
 
@@ -288,11 +288,43 @@ namespace SharpPress.Services.General
             }
         }
 
-        private static (double Used, double Total, double Free) Disk()
+        public (string MountPoint, string FileSystem)? SiteMount()
+        {
+            var info = Read("proc/self/mountinfo");
+            if (info == null)
+                return null;
+
+            var folder = SiteFolder.Replace('\\', '/').TrimEnd('/') + "/";
+            (string MountPoint, string FileSystem)? best = null;
+            foreach (var line in info.Split('\n'))
+            {
+                var halves = line.Split(" - ", 2);
+                var fields = halves[0].Split(' ');
+                if (halves.Length < 2 || fields.Length < 5)
+                    continue;
+
+                var mountPoint = fields[4].Replace("\\040", " ");
+                var prefix = mountPoint.TrimEnd('/') + "/";
+                if (!folder.StartsWith(prefix, StringComparison.Ordinal))
+                    continue;
+                if (best == null || mountPoint.Length >= best.Value.MountPoint.Length)
+                    best = (mountPoint, halves[1].Split(' ')[0]);
+            }
+            return best;
+        }
+
+        private (double Used, double Total, double Free) ContainerDisk()
+        {
+            var mount = SiteMount();
+            if (mount == null || mount.Value.FileSystem == "overlay")
+                return (0, 0, 0);
+            return Disk(mount.Value.MountPoint);
+        }
+
+        private static (double Used, double Total, double Free) Disk(string? root)
         {
             try
             {
-                var root = Path.GetPathRoot(AppContext.BaseDirectory);
                 if (string.IsNullOrEmpty(root))
                     return (0, 0, 0);
 

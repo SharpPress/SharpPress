@@ -237,6 +237,8 @@ namespace SharpPress.Services.Themes
 
         public string Asset(string path) => $"/theme-assets/{ThemeId}/{path.TrimStart('/')}";
 
+        public string ThemeVersion { get; set; } = string.Empty;
+
         public Func<string, string>? VersionedAssetResolver { get; set; }
 
         public string VersionedAsset(string path) => VersionedAssetResolver?.Invoke(path.TrimStart('/')) ?? Asset(path);

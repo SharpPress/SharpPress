@@ -2,6 +2,12 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.17.9] - 2026-12-10
+
+### Fixed
+- Themes that use `ThemeVersion` in their templates, such as RedStore, could not be activated in 3.17.8.
+- In a Docker or other container, the dashboard's disk line showed the host's free space and total. It now shows the free space and total of the volume that holds the site, or only the site's size when the site is not on a volume of its own.
+
 ## [3.17.8] - 2026-12-10
 
 ### Added
