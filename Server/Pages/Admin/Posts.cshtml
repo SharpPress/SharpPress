@@ -13,7 +13,7 @@
     <a href="/admin/posts/0/edit" class="btn btn-primary">@T["core.admin.posts.new"]</a>
 </header>
 
-@if (!list.AnyItems)
+@if (!Model.HasAnyPosts)
 {
     <div class="empty">
         <p>@T["core.admin.posts.empty"]</p>
@@ -64,6 +64,11 @@ else
             @Html.AntiForgeryToken()
             <button type="submit" class="btn is-danger" data-confirm="@T["core.admin.posts.confirmEmptyTrash"]">@T["core.admin.posts.emptyTrash"]</button>
         </form>
+    }
+
+    @if (Model.BulkEditing.Count > 0)
+    {
+        <partial name="_PostBulkEdit" model="Model" />
     }
 
     <form method="post" id="posts-list" action="?handler=Bulk">

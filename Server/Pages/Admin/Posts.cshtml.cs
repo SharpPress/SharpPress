@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SharpPress.Models;
@@ -32,6 +33,11 @@ namespace SharpPress.Pages
         public IReadOnlyList<string> Months { get; private set; } = Array.Empty<string>();
 
         public bool InTrash { get; private set; }
+
+        public bool HasAnyPosts { get; private set; }
+
+        public IReadOnlyList<Post> BulkEditing { get; private set; } = Array.Empty<Post>();
+        public IReadOnlyList<Tag> AllTags { get; private set; } = Array.Empty<Tag>();
 
         public const string Screen = "posts";
 
@@ -82,9 +88,13 @@ namespace SharpPress.Pages
             var query = ListQuery.From(Request.Query);
             IEnumerable<Post> all = await _postService.GetAllPostsAsync();
             Months = all.Select(post => MonthOf(DateOf(post))).Distinct().OrderByDescending(month => month).ToList();
+            HasAnyPosts = all.Any();
             Categories = await HttpContext.RequestServices.GetRequiredService<ITaxonomyService>().GetAllCategoriesAsync();
 
-            if (Enum.TryParse<PostType>(query.Filter("type"), true, out var type))
+            var kind = query.Filter("type");
+            if (string.Equals(kind, "post", StringComparison.OrdinalIgnoreCase))
+                all = all.Where(post => post.Type != PostType.Page);
+            else if (Enum.TryParse<PostType>(kind, true, out var type))
                 all = all.Where(post => post.Type == type);
             if (query.Filter("month") is { Length: 7 } month)
                 all = all.Where(post => MonthOf(DateOf(post)) == month);
@@ -109,16 +119,40 @@ namespace SharpPress.Pages
                 }
                 : new[]
                 {
+                    new ListBulkAction("edit", T["core.admin.bulkEdit.action"]),
                     new ListBulkAction("publish", T["core.admin.list.publish"]),
                     new ListBulkAction("draft", T["core.admin.list.toDraft"]),
                     new ListBulkAction("trash", T["core.admin.posts.moveToTrash"])
                 }, T["core.admin.posts.search"], query.Search.Length > 0 || query.Filters.Count > 0 ? T["core.admin.posts.notFound"] : T["core.admin.posts.empty"]);
+
+            BulkEditing = await LoadBulkEditAsync(Request.Query["bulk-edit"].ToString());
+            if (BulkEditing.Count > 0)
+                AllTags = await HttpContext.RequestServices.GetRequiredService<ITaxonomyService>().GetAllTagsAsync();
 
             var categories = new Dictionary<int, List<Category>>();
             foreach (var post in Posts)
                 categories[post.Id] = await _postService.GetPostCategoriesAsync(post.Id);
             CategoriesOf = categories;
             return Page();
+        }
+
+        private async Task<IReadOnlyList<Post>> LoadBulkEditAsync(string raw)
+        {
+            var ids = raw.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(part => int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0)
+                .Where(id => id > 0)
+                .Distinct()
+                .Take(200)
+                .ToList();
+
+            var posts = new List<Post>();
+            foreach (var id in ids)
+            {
+                var post = await _postService.GetPostByIdAsync(id);
+                if (post != null && post.Status != PostStatus.Trash)
+                    posts.Add(post);
+            }
+            return posts;
         }
 
         public async Task<IActionResult> OnPostBulkAsync(string? bulkAction, int[]? ids)
@@ -128,6 +162,13 @@ namespace SharpPress.Pages
                 return RedirectToPage("/Login");
 
             var chosen = (ids ?? Array.Empty<int>()).Distinct().ToList();
+            if (chosen.Count == 0)
+            {
+                TempData.Notify(AdminNotice.Error(T["core.admin.notices.nothingSelected"]));
+                return Redirect(Request.PathBase + "/admin/posts" + ReturnQuery());
+            }
+            if (bulkAction == "edit")
+                return Redirect(ListUrl(string.Join(",", chosen)));
             var done = 0;
             if (chosen.Count > 0)
             {
@@ -178,7 +219,93 @@ namespace SharpPress.Pages
         private string ReturnQuery()
         {
             var referer = Request.Headers.Referer.ToString();
-            return Uri.TryCreate(referer, UriKind.Absolute, out var uri) && uri.AbsolutePath.EndsWith("/admin/posts", StringComparison.OrdinalIgnoreCase) ? uri.Query : "";
+            if (!Uri.TryCreate(referer, UriKind.Absolute, out var uri) || !uri.AbsolutePath.EndsWith("/admin/posts", StringComparison.OrdinalIgnoreCase))
+                return "";
+
+            var kept = uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Where(part => !part.StartsWith("bulk-edit", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            return kept.Count == 0 ? "" : "?" + string.Join("&", kept);
+        }
+
+        private string ListUrl(string? editIds)
+        {
+            var query = ReturnQuery();
+            var edit = editIds == null ? string.Empty : (query.Length == 0 ? "?" : "&") + "bulk-edit=" + Uri.EscapeDataString(editIds);
+            return Request.PathBase + "/admin/posts" + query + edit;
+        }
+
+        public async Task<IActionResult> OnPostBulkEditAsync(int[]? ids, int? status, int? type, int[]? addCategories, int[]? removeCategories, int[]? addTags, int[]? removeTags)
+        {
+            var user = await _userService.GetUserAsync(User);
+            if (user == null || !user.HasRole(UserRole.Admin))
+                return RedirectToPage("/Login");
+
+            var chosen = (ids ?? Array.Empty<int>()).Distinct().ToList();
+            var editIds = chosen.Count > 0 ? string.Join(",", chosen) : null;
+            PostStatus? wanted = status is null or -1 ? null : (PostStatus?)status;
+            if (wanted is { } choice && choice is not (PostStatus.Draft or PostStatus.Published or PostStatus.Archived))
+            {
+                TempData.Notify(AdminNotice.Error(T["core.admin.bulkEdit.badStatus"]));
+                return Redirect(ListUrl(editIds));
+            }
+            PostType? kind = type is null or -1 || !Enum.IsDefined(typeof(PostType), type.Value) ? null : (PostType)type.Value;
+
+            var count = 0;
+            foreach (var id in chosen)
+            {
+                var post = await _postService.GetPostByIdAsync(id);
+                if (post == null || post.Status == PostStatus.Trash)
+                    continue;
+
+                var metaChanged = false;
+                if (wanted is { } newStatus && newStatus != post.Status)
+                {
+                    post.Status = newStatus;
+                    if (newStatus == PostStatus.Published)
+                        post.PublishedAt ??= DateTime.UtcNow;
+                    metaChanged = true;
+                }
+                if (kind is { } newType && newType != post.Type)
+                {
+                    post.Type = newType;
+                    metaChanged = true;
+                }
+                if (metaChanged)
+                    await _postService.UpdatePostAsync(post);
+
+                var termsChanged = await ChangeTermsAsync(id, addCategories, removeCategories, addTags, removeTags);
+                if (metaChanged || termsChanged)
+                    count++;
+            }
+
+            TempData.Notify(count == 0
+                ? AdminNotice.Info(T["core.admin.bulkEdit.nothing"])
+                : AdminNotice.Success(T.Plural("core.admin.bulkEdit.done", count)));
+            return Redirect(ListUrl(null));
+        }
+
+        private async Task<bool> ChangeTermsAsync(int postId, int[]? addCategories, int[]? removeCategories, int[]? addTags, int[]? removeTags)
+        {
+            var changed = false;
+
+            var categories = (await _postService.GetPostCategoriesAsync(postId)).Select(category => category.Id).ToList();
+            var newCategories = categories.Union(addCategories ?? Array.Empty<int>()).Except(removeCategories ?? Array.Empty<int>()).Distinct().ToList();
+            if (!newCategories.OrderBy(id => id).SequenceEqual(categories.OrderBy(id => id)))
+            {
+                await _postService.SetPostCategoriesAsync(postId, newCategories);
+                changed = true;
+            }
+
+            var tags = (await _postService.GetPostTagsAsync(postId)).Select(tag => tag.Id).ToList();
+            var newTags = tags.Union(addTags ?? Array.Empty<int>()).Except(removeTags ?? Array.Empty<int>()).Distinct().ToList();
+            if (!newTags.OrderBy(id => id).SequenceEqual(tags.OrderBy(id => id)))
+            {
+                await _postService.SetPostTagsAsync(postId, newTags);
+                changed = true;
+            }
+
+            return changed;
         }
 
         private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();

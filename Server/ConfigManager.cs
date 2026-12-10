@@ -198,6 +198,7 @@ namespace SharpPress.Services
             try
             {
                 SharpPress.Localization.SiteTime.Use(Config.SiteSettings?.General?.Timezone);
+                SharpPress.Helpers.Permalinks.Use(Config.SiteSettings?.General?.Permalink);
                 if (!_databaseOverridden)
                     _fileBoot.MySQL_Config = Config.MySQL_Config;
                 if (!_jwtOverridden)

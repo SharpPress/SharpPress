@@ -17,11 +17,12 @@ namespace SharpPress.Services.Themes
         public IReadOnlyList<ThemeMenuItem> Children { get; init; } = Array.Empty<ThemeMenuItem>();
     }
 
-    public sealed record MenuRow(string Label, string Url, bool IsChild);
+    public sealed record MenuRow(string Label, string Url, int Depth);
 
     public class MenuStore
     {
         public const int MaxItems = 100;
+        public const int MaxDepth = 2;
 
         private readonly ThemeManager _themes;
         private readonly object _gate = new();
@@ -57,10 +58,15 @@ namespace SharpPress.Services.Themes
             }
         }
 
+        public static int CountItems(IEnumerable<MenuItem> items)
+            => items.Sum(item => 1 + CountItems(item.Children));
+
         public IReadOnlyList<SharpPress.Services.Localization.LocalizedText> Save(string location, IReadOnlyList<MenuRow> rows)
         {
             var errors = new List<SharpPress.Services.Localization.LocalizedText>();
             var items = new List<MenuItem>();
+            var path = new List<MenuItem>();
+            var previousDepth = -1;
             foreach (var row in rows.Take(MaxItems + 1))
             {
                 var label = row.Label.Trim();
@@ -69,16 +75,33 @@ namespace SharpPress.Services.Themes
                     continue;
 
                 if (label.Length == 0 || label.Length > 100)
+                {
                     errors.Add(new("core.admin.menus.needsName", new { url }));
-                else if (!IsSafeUrl(url) || url.Length > 500)
+                    continue;
+                }
+                if (!IsSafeUrl(url) || url.Length > 500)
+                {
                     errors.Add(new("core.admin.menus.badUrl", new { label }));
-                else if (row.IsChild && items.Count > 0)
-                    items[^1].Children.Add(new MenuItem { Label = label, Url = url });
+                    continue;
+                }
+
+                var depth = Math.Min(Math.Clamp(row.Depth, 0, MaxDepth), previousDepth + 1);
+                var item = new MenuItem { Label = label, Url = url };
+                if (depth == 0)
+                {
+                    items.Add(item);
+                    path.Clear();
+                }
                 else
-                    items.Add(new MenuItem { Label = label, Url = url });
+                {
+                    path[depth - 1].Children.Add(item);
+                    path.RemoveRange(depth, path.Count - depth);
+                }
+                path.Add(item);
+                previousDepth = depth;
             }
 
-            if (rows.Count > MaxItems)
+            if (rows.Count > MaxItems || CountItems(items) > MaxItems)
                 errors.Add(new("core.admin.menus.tooMany", new { count = MaxItems }));
 
             if (errors.Count > 0)

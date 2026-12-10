@@ -3,7 +3,7 @@
     window.sharpPressQuickEdit = true;
 
     const tableOf = element => element.closest("table[data-quick-url]");
-    const rowOf = id => document.querySelector(`tr[data-post-row="${id}"]`);
+    const rowOf = id => document.querySelector(`tr[data-quick-item="${id}"]`);
     const formRowOf = id => document.querySelector(`tr[data-quick-row="${id}"]`);
     const state = new Map();
 
@@ -194,7 +194,7 @@
 
     document.addEventListener("focusout", event => {
         const formRow = event.target.closest("tr[data-quick-row]");
-        if (formRow && event.target.matches("input[type=text], input:not([type])")) {
+        if (formRow && event.target.matches("input[type=text], input[type=number], input:not([type])")) {
             if (event.target.value !== event.target.defaultValue) {
                 event.target.defaultValue = event.target.value;
                 queue(formRow.dataset.quickRow, 800);

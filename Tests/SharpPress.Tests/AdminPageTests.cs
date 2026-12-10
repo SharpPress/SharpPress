@@ -1,12 +1,15 @@
 using System.IO.Compression;
 using System.Net;
 using System.Text;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 using SharpPress.Events;
+using SharpPress.Localization;
+using SharpPress.Middlewares;
 using SharpPress.Models;
 using SharpPress.Pages;
 using SharpPress.Pages.Admin;
@@ -54,11 +57,44 @@ namespace SharpPress.Tests
                 services.AddSingleton(new ScreenOptionsStore(Path.Combine(_root, "screen-options.json")));
                 services.AddSingleton(Fake<ITaxonomyService>.Create().Instance);
                 services.AddSingleton(Fake<IPostService>.Create().Instance);
+                services.AddSingleton(new ThemeStore(new HttpClient(new RoutedHandler()), _themes, _installer, new System.Version(9, 0, 0), "https://store.test/themes.json"));
+                services.AddSingleton(new AutoUpdates(Fake<ISiteOptionStore>.Create().Instance));
                 services.AddSingleton(provider => new ThemePages(_themes, _settings, renderer, new FilterPipeline(Log), new ServerConfig(), _previews, _menus, _widgets, Log, provider.GetRequiredService<TranslationRegistry>()));
             });
         }
 
         public void Dispose() => Directory.Delete(_root, true);
+
+        [Fact]
+        public async Task ThemeCardsUpdatesAndAutoUpdatesAnswerPlainAndHtmxRequests()
+        {
+            Assert.True((await _installer.InstallAsync(new MemoryStream(ThemeZip("blue")))).Succeeded);
+            var page = Prepare(new ThemesModel(Users(true), _themes, _installer, _settings, _previews), _services);
+
+            var card = page.CardFor(_themes.Find("blue")!);
+            Assert.Equal("blue", card.Theme.Id);
+            Assert.False(card.Toggle.On);
+            Assert.Null(card.Offer);
+            Assert.Null(card.ScreenshotUrl);
+            Assert.True(card.CanDelete);
+
+            Assert.IsType<RedirectToPageResult>(await page.OnPostAutoUpdateAsync("blue", true));
+            Assert.IsType<NotFoundResult>(await page.OnPostAutoUpdateAsync("ghost", true));
+
+            page.HttpContext.Request.Headers["HX-Request"] = "true";
+            Assert.IsType<PartialViewResult>(await page.OnPostAutoUpdateAsync("blue", true));
+            Assert.IsType<PartialViewResult>(await page.OnPostUpdateAsync("blue"));
+
+            var plain = Prepare(new ThemesModel(Users(true), _themes, _installer, _settings, _previews), _services);
+            Assert.IsType<RedirectToPageResult>(await plain.OnPostUpdateAsync("blue"));
+            Assert.NotNull(plain.TempData["FlashError"]);
+
+            Assert.IsType<NotFoundResult>(await plain.OnGetScreenshotAsync("ghost"));
+            Assert.IsType<NotFoundResult>(await plain.OnGetScreenshotAsync("blue"));
+            File.WriteAllBytes(Path.Combine(_themes.Find("blue")!.Directory, ThemesModel.ScreenshotFile), new byte[] { 137, 80, 78, 71 });
+            Assert.IsType<PhysicalFileResult>(await plain.OnGetScreenshotAsync("blue"));
+            Assert.IsType<ForbidResult>(await Prepare(new ThemesModel(Users(false), _themes, _installer, _settings, _previews), _services).OnGetScreenshotAsync("blue"));
+        }
 
         private static byte[] ThemeZip(string id)
         {
@@ -206,14 +242,14 @@ namespace SharpPress.Tests
             var page = Prepare(new MenusModel(Users(true), _menus, posts, taxonomy), _services);
             Assert.IsType<PageResult>(await page.OnGetAsync("footer"));
             Assert.Equal("footer", page.Location);
-            Assert.Contains(page.Suggestions, item => item.Url == "/page/about");
-            Assert.Contains(page.Suggestions, item => item.Url == "/category/news");
+            Assert.Contains(page.PageSources, item => item.Url == "/page/about");
+            Assert.Contains(page.CategorySources, item => item.Url == "/category/news");
 
-            page = Prepare(new MenusModel(Users(true), _menus, posts, taxonomy), _services, Form(("label", "Home"), ("url", "/"), ("level", "top"), ("label", "Bad"), ("url", "javascript:x"), ("level", "child")));
+            page = Prepare(new MenusModel(Users(true), _menus, posts, taxonomy), _services, Form(("label", "Home"), ("url", "/"), ("depth", "0"), ("label", "Bad"), ("url", "javascript:x"), ("depth", "1")));
             await page.OnPostAsync("primary");
             Assert.Contains("needs an address", FlashError(page));
 
-            page = Prepare(new MenusModel(Users(true), _menus, posts, taxonomy), _services, Form(("label", "Home"), ("url", "/"), ("level", "top")));
+            page = Prepare(new MenusModel(Users(true), _menus, posts, taxonomy), _services, Form(("label", "Home"), ("url", "/"), ("depth", "0")));
             await page.OnPostAsync("primary");
             Assert.Equal("The Main menu was saved.", Flash(page));
             Assert.Single(_menus.Get("primary"));
@@ -285,6 +321,80 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public async Task ReadingTabRoundTripsHomeChoice()
+        {
+            var configPath = Path.Combine(_root, "reading-config.json");
+            File.WriteAllText(configPath, """{ "JwtSecret": "secret-value-that-is-long-enough" }""");
+            var config = new ConfigManager(configPath, Log, _ => null);
+            var (bus, _) = Fake<IEventBus>.Create(new() { ["PublishCancellableAsync"] = _ => Task.FromResult(true) });
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetPublishedPostsAsync"] = _ => Task.FromResult(new List<Post>
+                {
+                    new() { Id = 1, Title = "About", Slug = "about", Type = PostType.Page },
+                    new() { Id = 2, Title = "News", Slug = "news", Type = PostType.BlogPost },
+                    new() { Id = 3, Title = "Contact", Slug = "contact", Type = PostType.Page }
+                })
+            });
+            var services = PageHarness.Services(collection => collection.AddSingleton(posts));
+            SettingsModel Page() => Prepare(new SettingsModel(config, Users(true), bus, services.GetRequiredService<TranslationRegistry>()), services);
+
+            var page = Page();
+            page.Input = new SettingsModel.SettingsInput { SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30, HomeMode = "page", HomePageSlug = "about", PostsPage = "contact", PostsPerPage = 99, DiscourageSearchEngines = true };
+            await page.OnPost();
+            Assert.Equal("Settings saved.", page.TempData["SuccessMessage"]);
+            Assert.Equal("about", config.Config.SiteSettings.General.HomePage);
+            Assert.Equal("contact", config.Config.SiteSettings.General.PostsPage);
+            Assert.Equal(50, config.Config.SiteSettings.General.PostsPerPage);
+            Assert.True(config.Config.SiteSettings.General.DiscourageSearchEngines);
+
+            page = Page();
+            await page.OnGet();
+            Assert.Equal("page", page.Input.HomeMode);
+            Assert.Equal("about", page.Input.HomePageSlug);
+            Assert.Equal("contact", page.Input.PostsPage);
+            Assert.Equal(50, page.Input.PostsPerPage);
+            Assert.True(page.Input.DiscourageSearchEngines);
+
+            page = Page();
+            page.Input = new SettingsModel.SettingsInput { SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30, HomeMode = "page", HomePageSlug = "missing" };
+            await page.OnPost();
+            Assert.Equal("Choose a published page.", page.TempData["ErrorMessage"]);
+            Assert.Equal("about", config.Config.SiteSettings.General.HomePage);
+
+            page = Page();
+            page.Input = new SettingsModel.SettingsInput { SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30, HomeMode = "page", HomePageSlug = "about", PostsPage = "about" };
+            await page.OnPost();
+            Assert.Equal("The posts page can't be the home page.", page.TempData["ErrorMessage"]);
+
+            page = Page();
+            page.Input = new SettingsModel.SettingsInput { SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30, HomeMode = "page", HomePageSlug = "about", PostsPage = "news" };
+            await page.OnPost();
+            Assert.Equal("Choose a published page.", page.TempData["ErrorMessage"]);
+
+            page = Page();
+            page.Input = new SettingsModel.SettingsInput { SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30, HomeMode = "path", HomePath = "shop" };
+            await page.OnPost();
+            Assert.Equal("Enter an address that starts with /, such as /shop.", page.TempData["ErrorMessage"]);
+
+            page = Page();
+            page.Input = new SettingsModel.SettingsInput { SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30, HomeMode = "latest", HomePageSlug = "about", PostsPage = "contact" };
+            await page.OnPost();
+            Assert.Equal(string.Empty, config.Config.SiteSettings.General.HomePage);
+            Assert.Equal(string.Empty, config.Config.SiteSettings.General.PostsPage);
+
+            page = Page();
+            page.Input = new SettingsModel.SettingsInput { SiteUrl = "site.test", DefaultLanguage = "en", SessionTimeout = 30, HomeMode = "path", HomePath = " /shop ", PostsPage = "contact" };
+            await page.OnPost();
+            Assert.Equal("/shop", config.Config.SiteSettings.General.HomePage);
+            Assert.Equal(string.Empty, config.Config.SiteSettings.General.PostsPage);
+            page = Page();
+            await page.OnGet();
+            Assert.Equal("path", page.Input.HomeMode);
+            Assert.Equal("/shop", page.Input.HomePath);
+        }
+
+        [Fact]
         public async Task SettingsPageSavesLanguagesAndGeneralOptions()
         {
             var path = Path.Combine(_root, "config.json");
@@ -299,7 +409,7 @@ namespace SharpPress.Tests
             Assert.Contains("en", page.AvailableLanguages);
 
             page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
-            page.Input = new SettingsModel.SettingsInput { SiteName = "Renamed", SiteUrl = "site.test", DefaultLanguage = "xx", EnabledLanguages = new() { "en", "../bad" }, SessionTimeout = 30, HomePage = " /shop " };
+            page.Input = new SettingsModel.SettingsInput { SiteName = "Renamed", SiteUrl = "site.test", DefaultLanguage = "xx", EnabledLanguages = new() { "en", "../bad" }, SessionTimeout = 30, HomeMode = "path", HomePath = " /shop " };
             await page.OnPost();
 
             Assert.Equal("Settings saved.", page.TempData["SuccessMessage"]);
@@ -307,7 +417,8 @@ namespace SharpPress.Tests
             Assert.Equal("/shop", config.Config.SiteSettings.General.HomePage);
             page = Prepare(new SettingsModel(config, Users(true), bus, registry), _services);
             await page.OnGet();
-            Assert.Equal("/shop", page.Input.HomePage);
+            Assert.Equal("path", page.Input.HomeMode);
+            Assert.Equal("/shop", page.Input.HomePath);
             Assert.Equal("en", config.Config.SiteSettings.General.DefaultLanguage);
             Assert.Equal(new[] { "en" }, config.Config.SiteSettings.General.EnabledLanguages);
             Assert.Equal("https://site.test", config.Config.PanelDomain);
@@ -360,7 +471,7 @@ namespace SharpPress.Tests
             File.WriteAllText(path, """{ "JwtSecret": "secret-value-that-is-long-enough" }""");
             var config = new ConfigManager(path, Log, _ => null);
             var (bus, _) = Fake<IEventBus>.Create(new() { ["PublishCancellableAsync"] = _ => Task.FromResult(true) });
-            var services = PageHarness.Services(s => s.AddMvcCore());
+            var services = PageHarness.Services(s => { s.AddMvcCore(); s.AddSingleton(Fake<IPostService>.Create().Instance); });
             var registry = services.GetRequiredService<TranslationRegistry>();
 
             var page = Prepare(new SettingsModel(config, Users(true), bus, registry), services);
@@ -384,7 +495,7 @@ namespace SharpPress.Tests
             File.WriteAllText(path, """{ "JwtSecret": "secret-value-that-is-long-enough" }""");
             var config = new ConfigManager(path, Log, _ => null);
             var (cancelling, _) = Fake<IEventBus>.Create(new() { ["PublishCancellableAsync"] = _ => Task.FromResult(false) });
-            var services = PageHarness.Services(s => s.AddMvcCore());
+            var services = PageHarness.Services(s => { s.AddMvcCore(); s.AddSingleton(Fake<IPostService>.Create().Instance); });
             var registry = services.GetRequiredService<TranslationRegistry>();
 
             var page = Prepare(new SettingsModel(config, Users(true), cancelling, registry), services);
@@ -780,7 +891,7 @@ namespace SharpPress.Tests
             await templates.ApplyAsync(new SiteTemplate { Id = "t", Name = "T", Plugins = { new TemplatePlugin { Name = "Gone" }, new TemplatePlugin { Name = "../bad" } } }, "admin", applied);
             Assert.Equal("core.admin.store.downloadFailed", applied.Errors.Single().Key);
 
-            var pluginsPage = Prepare(new SharpPress.Pages.PluginsModel(Users(true), manager), PageHarness.Services(services => services.AddSingleton(packages).AddSingleton(store).AddSingleton(new ScreenOptionsStore(Path.Combine(_root, "plugin-screen.json")))));
+            var pluginsPage = Prepare(new SharpPress.Pages.PluginsModel(Users(true), manager), PageHarness.Services(services => services.AddSingleton(packages).AddSingleton(store).AddSingleton(new AutoUpdates(Fake<ISiteOptionStore>.Create().Instance)).AddSingleton(new ScreenOptionsStore(Path.Combine(_root, "plugin-screen.json")))));
             Assert.IsType<PageResult>(await pluginsPage.OnGet());
             Assert.Empty(pluginsPage.Updates);
             Assert.IsType<RedirectToPageResult>(await pluginsPage.OnPostUpdateAsync("Shop"));
@@ -1017,7 +1128,8 @@ namespace SharpPress.Tests
             page = Prepare(new PostsModel(posts, Users(true)), _services);
             await page.OnPostBulkAsync("", new[] { 1 });
             await page.OnPostBulkAsync("delete", null);
-            Assert.Empty(page.TempData.Take());
+            Assert.Equal("Select at least one item first.", page.TempData.Take().Single().Message);
+            page.TempData.Clear();
             Assert.False(control.WasCalled("DeletePostAsync"));
 
             await page.OnPostBulkAsync("delete", new[] { 1, 3 });
@@ -1053,6 +1165,7 @@ namespace SharpPress.Tests
             Assert.Equal(new[] { 2 }, (await Load("?category=7")).Posts.Select(post => post.Id));
             Assert.Equal(new[] { 1 }, (await Load("?month=2026-03")).Posts.Select(post => post.Id));
             Assert.Equal(new[] { 1 }, (await Load("?type=page")).Posts.Select(post => post.Id));
+            Assert.Equal(new[] { 3, 2 }, (await Load("?type=post")).Posts.Select(post => post.Id));
             Assert.Equal(new[] { 1, 2, 3 }, (await Load("?orderby=title&order=asc")).Posts.Select(post => post.Id));
             var searched = await Load("?s=gam");
             Assert.Equal(3, searched.Posts.Single().Id);
@@ -1096,6 +1209,91 @@ namespace SharpPress.Tests
             Assert.IsType<RedirectResult>(await options.OnPostAsync("tags", 0, null, null, "https://evil.test/"));
             Assert.Equal(ListTable.DefaultPerPage, _services.GetRequiredService<ScreenOptionsStore>().Get("admin", "tags").PerPage);
             Assert.IsType<RedirectToPageResult>(await Prepare(new ScreenOptionsModel(_services.GetRequiredService<ScreenOptionsStore>(), Users(false)), _services).OnPostAsync("tags", 5, null, null, null));
+        }
+
+        [Fact]
+        public async Task CategoryAndTagRenameValidatesAndSaves()
+        {
+            var news = new Category { Id = 1, Name = "News", Slug = "news" };
+            var sports = new Category { Id = 2, Name = "Sports", Slug = "sports" };
+            var child = new Category { Id = 5, Name = "Child", Slug = "child", ParentId = 1 };
+            var categoryList = new[] { news, sports, child };
+            var tag = new Tag { Id = 3, Name = "Old", Slug = "old" };
+            var (taxonomy, _) = Fake<ITaxonomyService>.Create(new()
+            {
+                ["GetAllCategoriesAsync"] = _ => Task.FromResult(categoryList.ToList()),
+                ["BuildCategoryTree"] = _ => new List<CategoryNode>(),
+                ["GetCategoryByIdAsync"] = args => Task.FromResult<Category?>(categoryList.FirstOrDefault(category => category.Id == (int)args[0]!)),
+                ["GetCategoryBySlugAsync"] = args => Task.FromResult<Category?>(categoryList.FirstOrDefault(category => category.Slug == (string)args[0]!)),
+                ["GetChildCategoriesAsync"] = args => Task.FromResult(categoryList.Where(category => category.ParentId == (int)args[0]!).ToList()),
+                ["UpdateCategoryAsync"] = args => Task.FromResult((Category)args[0]!),
+                ["GetTagByIdAsync"] = args => Task.FromResult<Tag?>((int)args[0]! == tag.Id ? tag : null),
+                ["GetTagBySlugAsync"] = args => Task.FromResult<Tag?>((string)args[0]! == "taken" ? new Tag { Id = 9, Name = "Taken", Slug = "taken" } : null),
+                ["UpdateTagAsync"] = args => Task.FromResult((Tag)args[0]!)
+            });
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetAllPostsAsync"] = _ => Task.FromResult(new List<Post>())
+            });
+            var services = PageHarness.Services(s => s.AddSingleton(posts).AddSingleton(new ScreenOptionsStore(Path.Combine(_root, "rename-screen.json"))));
+
+            var edit = Prepare(new CategoriesModel(taxonomy, Users(true)), services);
+            edit.HttpContext.Request.QueryString = new QueryString("?edit=2");
+            Assert.IsType<PageResult>(await edit.OnGet());
+            Assert.True(edit.Editing);
+            Assert.Equal("Sports", edit.NewCategory.Name);
+
+            var categories = Prepare(new CategoriesModel(taxonomy, Users(true)), services);
+            categories.NewCategory = new Category { Id = 1, Name = "  Politics  ", Slug = "", Description = " desk ", ParentId = 0 };
+            Assert.IsType<RedirectToPageResult>(await categories.OnPostUpdateAsync());
+            Assert.Equal("Category updated.", categories.TempData.Take().Single().Message);
+            Assert.Equal("Politics", news.Name);
+            Assert.Equal("politics", news.Slug);
+            Assert.Equal("desk", news.Description);
+            categories.TempData.Clear();
+
+            categories.NewCategory = new Category { Id = 2, Name = "Sports", Slug = "politics" };
+            await categories.OnPostUpdateAsync();
+            Assert.Equal("Another category already uses that web address.", categories.TempData.Take().Single().Message);
+            Assert.Equal("sports", sports.Slug);
+            categories.TempData.Clear();
+
+            categories.NewCategory = new Category { Id = 2, Name = "Sports", Slug = "sports", ParentId = 2 };
+            await categories.OnPostUpdateAsync();
+            Assert.Equal("A category cannot be inside itself.", categories.TempData.Take().Single().Message);
+            categories.TempData.Clear();
+
+            categories.NewCategory = new Category { Id = 1, Name = "Politics", Slug = "politics", ParentId = 2 };
+            await categories.OnPostUpdateAsync();
+            Assert.Equal("A category with sub-categories cannot be moved inside another category.", categories.TempData.Take().Single().Message);
+            categories.TempData.Clear();
+
+            categories.NewCategory = new Category { Id = 2, Name = "Sports", Slug = "sports", ParentId = 1 };
+            await categories.OnPostUpdateAsync();
+            Assert.Equal(1, sports.ParentId);
+            categories.TempData.Clear();
+
+            categories.NewCategory = new Category { Id = 2, Name = "  ", Slug = "" };
+            await categories.OnPostUpdateAsync();
+            Assert.Equal("Enter a name for the category.", categories.TempData.Take().Single().Message);
+            categories.TempData.Clear();
+
+            var tags = Prepare(new TagsModel(taxonomy, Users(true)), services);
+            tags.NewTag = new Tag { Id = 3, Name = " New name ", Slug = "" };
+            await tags.OnPostUpdateAsync();
+            Assert.Equal("Tag updated.", tags.TempData.Take().Single().Message);
+            Assert.Equal("New name", tag.Name);
+            Assert.Equal("new-name", tag.Slug);
+            tags.TempData.Clear();
+
+            tags.NewTag = new Tag { Id = 3, Name = "Taken", Slug = "taken" };
+            await tags.OnPostUpdateAsync();
+            Assert.Equal("Another tag already uses that web address.", tags.TempData.Take().Single().Message);
+            tags.TempData.Clear();
+
+            tags.NewTag = new Tag { Id = 3, Name = "", Slug = "" };
+            await tags.OnPostUpdateAsync();
+            Assert.Equal("Enter a name for the tag.", tags.TempData.Take().Single().Message);
         }
 
         [Fact]
@@ -1341,6 +1539,368 @@ namespace SharpPress.Tests
             Assert.StartsWith("You cannot edit this item", page.TempData.Take().Single().Message);
 
             Assert.Equal(1, (await CategoriesModel.CountsAsync(posts, false))[7]);
+        }
+
+        private static (IPostService Posts, List<Post> Saved) EditorWorld(params Post[] stored)
+        {
+            var items = stored.ToDictionary(post => post.Id);
+            var saved = new List<Post>();
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetPostByIdAsync"] = args => Task.FromResult(items.TryGetValue((int)args[0]!, out var post) ? post : null),
+                ["GetPostBySlugAsync"] = _ => Task.FromResult<Post?>(null),
+                ["CreatePostAsync"] = args => { saved.Add((Post)args[0]!); return Task.FromResult((Post)args[0]!); },
+                ["UpdatePostAsync"] = args => { saved.Add((Post)args[0]!); return Task.FromResult((Post)args[0]!); },
+                ["GetPostCategoriesAsync"] = _ => Task.FromResult(new List<Category>()),
+                ["GetPostTagsAsync"] = _ => Task.FromResult(new List<Tag>())
+            });
+            return (posts, saved);
+        }
+
+        private PostEditorModel Editor(IPostService posts, IServiceProvider? services = null)
+        {
+            var (taxonomy, _) = Fake<ITaxonomyService>.Create();
+            var (media, _) = Fake<IMediaService>.Create();
+            var (meta, _) = Fake<IPostMetaService>.Create(new() { ["get_Fields"] = _ => new List<MetaField>() });
+            return Prepare(new PostEditorModel(posts, taxonomy, media, Users(true), meta, _themes), services ?? _services);
+        }
+
+        [Fact]
+        public async Task EditorSavesVisibilityAndKeepsUnpostedFields()
+        {
+            var created = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+            var (auth, _) = Fake<IAuthenticationService>.Create(new() { ["HashPassword"] = args => "hash:" + args[0] });
+            var services = PageHarness.Services(collection => collection.AddSingleton(auth));
+            var (posts, saved) = EditorWorld(new Post { Id = 5, Title = "Old", Slug = "old", Status = PostStatus.Published, CreatedAt = created, PublishedAt = created, Password = "hash:one" });
+
+            var page = Editor(posts, services);
+            page.Post = new Post { Id = 5, Title = "Old", Slug = "old", Status = PostStatus.Published };
+            page.Visibility = "public";
+            Assert.IsType<RedirectToPageResult>(await page.OnPostAsync());
+            Assert.Equal(string.Empty, saved[^1].Password);
+            Assert.Equal(created, saved[^1].CreatedAt);
+            Assert.Equal(created, saved[^1].PublishedAt);
+
+            page = Editor(posts, services);
+            page.Post = new Post { Id = 5, Title = "Old", Slug = "old", Status = PostStatus.Published };
+            page.Visibility = "password";
+            page.NewPassword = "  new  ";
+            await page.OnPostAsync();
+            Assert.Equal("hash:new", saved[^1].Password);
+
+            page = Editor(posts, services);
+            page.Post = new Post { Id = 5, Title = "Old", Slug = "old", Status = PostStatus.Published };
+            page.Visibility = "password";
+            page.NewPassword = " ";
+            await page.OnPostAsync();
+            Assert.Equal("hash:one", saved[^1].Password);
+
+            page = Editor(posts, services);
+            page.Post = new Post { Title = "New", Slug = "new" };
+            page.Visibility = "password";
+            Assert.IsType<PageResult>(await page.OnPostAsync());
+            Assert.Equal("Enter a password or choose Public.", page.ModelState["NewPassword"]!.Errors[0].ErrorMessage);
+        }
+
+        [Fact]
+        public async Task EditorPublishBoxSetsStatusAndDates()
+        {
+            var now = DateTime.UtcNow;
+            var published = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc);
+            var (posts, saved) = EditorWorld(new Post { Id = 7, Title = "Hi", Slug = "hi", Status = PostStatus.Published, PublishedAt = published });
+
+            async Task<Post> Save(Post post, string? intent, string? date)
+            {
+                var page = Editor(posts);
+                page.Post = post;
+                page.PublishDate = date;
+                await page.OnPostAsync(intent);
+                return saved[^1];
+            }
+
+            var draft = await Save(new Post { Id = 7, Title = "Hi", Slug = "hi", Status = PostStatus.Published }, "draft", SiteTime.Input(now.AddDays(3)));
+            Assert.Equal(PostStatus.Draft, draft.Status);
+            Assert.Equal(published, draft.PublishedAt);
+
+            var local = SiteTime.ToSite(now.AddDays(2));
+            var expected = SiteTime.FromSite(new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute, 0));
+            var scheduled = await Save(new Post { Title = "Later", Slug = "later", Status = PostStatus.Draft }, null, SiteTime.Input(now.AddDays(2)));
+            Assert.Equal(PostStatus.Scheduled, scheduled.Status);
+            Assert.Equal(expected, scheduled.ScheduledAt);
+            Assert.Null(scheduled.PublishedAt);
+
+            var kept = await Save(new Post { Id = 7, Title = "Hi", Slug = "hi", Status = PostStatus.Published }, "publish", string.Empty);
+            Assert.Equal(published, kept.PublishedAt);
+
+            var archived = await Save(new Post { Id = 7, Title = "Hi", Slug = "hi", Status = PostStatus.Archived }, "publish", string.Empty);
+            Assert.Equal(PostStatus.Archived, archived.Status);
+            Assert.Equal(published, archived.PublishedAt);
+
+            var fresh = await Save(new Post { Title = "Fresh", Slug = "fresh", Status = PostStatus.Published }, "publish", string.Empty);
+            Assert.True(fresh.PublishedAt >= now.AddMinutes(-1));
+
+            var page = Editor(posts);
+            page.Post = new Post { Title = "Past", Slug = "past", Status = PostStatus.Scheduled };
+            page.PublishDate = SiteTime.Input(now.AddDays(-2));
+            Assert.IsType<PageResult>(await page.OnPostAsync("publish"));
+            Assert.Equal("A scheduled post needs a date in the future.", page.ModelState["PublishDate"]!.Errors[0].ErrorMessage);
+
+            page = Editor(posts);
+            page.Post = new Post { Title = "Bad", Slug = "bad", Status = PostStatus.Published };
+            page.PublishDate = "not a date";
+            Assert.IsType<PageResult>(await page.OnPostAsync("publish"));
+            Assert.Equal("Enter a valid date and time.", page.ModelState["PublishDate"]!.Errors[0].ErrorMessage);
+        }
+
+        [Fact]
+        public async Task EditorIgnoresImplicitRequiredErrorsOnPostFields()
+        {
+            var (posts, saved) = EditorWorld();
+            var page = Editor(posts);
+            page.ModelState.AddModelError("Post.Excerpt", "The Excerpt field is required.");
+            page.ModelState.AddModelError("Post.Content", "The Content field is required.");
+            page.Post = new Post { Title = "Plain", Slug = "plain", Status = PostStatus.Draft };
+            Assert.IsType<RedirectToPageResult>(await page.OnPostAsync("draft"));
+            Assert.Equal("Plain", saved[^1].Title);
+        }
+
+        [Fact]
+        public async Task RevisionsPageListsComparesAndRestores()
+        {
+            var store = new MemoryRevisionStore();
+            var clock = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+            var revisions = new PostRevisions(store, () => clock);
+            var post = new Post { Id = 3, Title = "Hello", Slug = "hello", Status = PostStatus.Published, Content = "<p>one</p>" };
+            await revisions.RecordAsync(post, "admin");
+            clock = clock.AddMinutes(1);
+            post.Content = "<p>one</p><p>two</p>";
+            await revisions.RecordAsync(post, "admin");
+            post.Slug = "current";
+            var older = (await revisions.ListAsync(3))[1];
+            var newer = (await revisions.ListAsync(3))[0];
+            var foreign = new PostRevision { PostId = 9, Title = "Other", Content = "<p>x</p>" };
+            await store.AddAsync(foreign);
+
+            var stored = new Dictionary<int, Post> { [3] = post, [4] = new Post { Id = 4, Title = "Other", Slug = "hello" } };
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetPostByIdAsync"] = args => Task.FromResult(stored.TryGetValue((int)args[0]!, out var found) ? found : null),
+                ["GetPostBySlugAsync"] = args => Task.FromResult(stored.Values.FirstOrDefault(item => item.Slug == (string)args[0]!)),
+                ["UpdatePostAsync"] = args => Task.FromResult((Post)args[0]!)
+            });
+            PostRevisionsModel Page(bool admin = true) => Prepare(new PostRevisionsModel(posts, Users(admin), revisions), _services);
+
+            var list = Page();
+            Assert.IsType<PageResult>(await list.OnGetAsync(3, null, null));
+            Assert.Equal(new[] { newer.Id, older.Id }, list.Revisions.Select(item => item.Id));
+            Assert.Equal(older.Id, list.Left!.Id);
+            Assert.Equal(newer.Id, list.Right!.Id);
+            Assert.Contains(list.Lines, line => line.Kind == DiffKind.Added && line.Text == "two");
+            Assert.False(list.TitleChanged);
+            Assert.False(list.Identical);
+
+            var current = Page();
+            Assert.IsType<PageResult>(await current.OnGetAsync(3, older.Id, 0));
+            Assert.Equal(0, current.Right!.Id);
+            Assert.Contains(current.Lines, line => line.Kind == DiffKind.Added && line.Text == "two");
+
+            Assert.IsType<NotFoundResult>(await Page().OnGetAsync(3, foreign.Id, 0));
+            Assert.IsType<RedirectToPageResult>(await Page(false).OnGetAsync(3, null, null));
+            Assert.IsType<RedirectResult>(await Page().OnGetAsync(99, null, null));
+
+            var restore = Page();
+            var redirect = Assert.IsType<RedirectResult>(await restore.OnPostRestoreAsync(3, older.Id));
+            Assert.EndsWith("/admin/posts/3/edit", redirect.Url);
+            Assert.Equal("<p>one</p>", post.Content);
+            Assert.Equal("hello-1", post.Slug);
+            Assert.Equal("Revision restored.", restore.TempData.Take().Single().Message);
+            Assert.IsType<NotFoundResult>(await Page().OnPostRestoreAsync(3, foreign.Id));
+            Assert.IsType<RedirectToPageResult>(await Page(false).OnPostRestoreAsync(3, older.Id));
+            Assert.IsType<RedirectResult>(await Page().OnPostRestoreAsync(99, older.Id));
+        }
+
+        [Fact]
+        public async Task PasswordPostShowsFormUntilUnlocked()
+        {
+            var (auth, _) = Fake<IAuthenticationService>.Create(new() { ["VerifyPassword"] = args => (string)args[0]! == "open sesame" && (string)args[1]! == "hash" });
+            var protection = new EphemeralDataProtectionProvider();
+            var services = PageHarness.Services(collection => collection.AddSingleton(auth).AddSingleton<IDataProtectionProvider>(protection));
+            var secret = new Post { Id = 11, Title = "Secret", Slug = "secret", Content = "<p>hidden body</p>", Excerpt = "teaser", Status = PostStatus.Published, Type = PostType.BlogPost, Password = "hash" };
+            var open = new Post { Id = 12, Title = "Open", Slug = "open", Content = "<p>visible</p>", Status = PostStatus.Published, Type = PostType.BlogPost };
+            var (posts, _) = Fake<IPostService>.Create();
+            var (meta, _) = Fake<IPostMetaService>.Create();
+            var queries = new PostQueries(() => Task.FromResult(new PostIndex(new[] { secret, open }, Array.Empty<Category>(), Array.Empty<Tag>(), Array.Empty<PostCategory>(), Array.Empty<PostTag>())), () => DateTime.UtcNow);
+            var themePages = _services.GetRequiredService<ThemePages>();
+
+            PostViewModel Page(Post target, string? cookie = null)
+            {
+                var page = Prepare(new PostViewModel(themePages, meta, posts, queries), services);
+                page.HttpContext.Items["ResolvedPost"] = target;
+                page.HttpContext.Items[SlugRoutingMiddleware.OriginalPathKey] = "/blog/" + target.Slug;
+                page.HttpContext.Request.PathBase = "/fa";
+                if (cookie != null)
+                    page.HttpContext.Request.Headers["Cookie"] = cookie;
+                return page;
+            }
+
+            var locked = Page(secret);
+            Assert.IsType<PageResult>(await locked.OnGetAsync());
+            Assert.Contains("sp-post-password", locked.Html);
+            Assert.Contains("noindex,nofollow", locked.Html);
+            Assert.DoesNotContain("hidden body", locked.Html);
+            Assert.DoesNotContain("teaser", locked.Html);
+
+            var wrong = Page(secret);
+            Assert.IsType<PageResult>(await wrong.OnPostAsync("nope"));
+            Assert.Contains("That password is not right.", wrong.Html);
+            Assert.DoesNotContain("hidden body", wrong.Html);
+
+            var right = Page(secret);
+            var redirect = Assert.IsType<RedirectResult>(await right.OnPostAsync("open sesame"));
+            Assert.Equal("/fa/blog/secret", redirect.Url);
+            var setCookie = right.HttpContext.Response.Headers["Set-Cookie"].ToString();
+            Assert.StartsWith("sp_post_11=", setCookie);
+            var cookie = "sp_post_11=" + setCookie.Split(';')[0]["sp_post_11=".Length..];
+
+            var unlocked = Page(secret, cookie);
+            Assert.IsType<PageResult>(await unlocked.OnGetAsync());
+            Assert.Contains("hidden body", unlocked.Html);
+            Assert.DoesNotContain("sp-post-password", unlocked.Html);
+
+            secret.Password = "changed";
+            var relocked = Page(secret, cookie);
+            Assert.IsType<PageResult>(await relocked.OnGetAsync());
+            Assert.Contains("sp-post-password", relocked.Html);
+            secret.Password = "hash";
+
+            var plain = Page(open);
+            Assert.IsType<RedirectResult>(await plain.OnPostAsync("anything"));
+            Assert.IsType<PageResult>(await Page(open).OnGetAsync());
+
+            var missing = Prepare(new PostViewModel(themePages, meta, posts, queries), services);
+            Assert.IsType<NotFoundResult>(await missing.OnGetAsync());
+            Assert.IsType<NotFoundResult>(await missing.OnPostAsync("open sesame"));
+        }
+
+        [Fact]
+        public async Task BulkEditRedirectsWithTheChosenIds()
+        {
+            var (posts, _) = Fake<IPostService>.Create();
+            var page = Prepare(new PostsModel(posts, Users(true)), _services);
+            Assert.Equal("/admin/posts?bulk-edit=3%2C5", Assert.IsType<RedirectResult>(await page.OnPostBulkAsync("edit", new[] { 3, 5, 3 })).Url);
+            Assert.Equal("/admin/posts", Assert.IsType<RedirectResult>(await page.OnPostBulkAsync("edit", null)).Url);
+
+            page = Prepare(new PostsModel(posts, Users(true)), _services);
+            page.HttpContext.Request.Headers["Referer"] = "http://localhost/admin/posts?status=draft&bulk-edit=9&s=x";
+            Assert.Equal("/admin/posts?status=draft&s=x&bulk-edit=3%2C5", Assert.IsType<RedirectResult>(await page.OnPostBulkAsync("edit", new[] { 3, 5 })).Url);
+            Assert.Equal("/admin/posts?status=draft&s=x", Assert.IsType<RedirectResult>(await page.OnPostBulkAsync("publish", null)).Url);
+        }
+
+        [Fact]
+        public async Task BulkEditPanelLoadsPostsAndSkipsTrash()
+        {
+            var stored = new Dictionary<int, Post>
+            {
+                [1] = new Post { Id = 1, Title = "One", Status = PostStatus.Draft },
+                [2] = new Post { Id = 2, Title = "Two", Status = PostStatus.Trash },
+                [3] = new Post { Id = 3, Title = "Three", Status = PostStatus.Published }
+            };
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetAllPostsAsync"] = _ => Task.FromResult(stored.Values.ToList()),
+                ["GetPostByIdAsync"] = args => Task.FromResult(stored.TryGetValue((int)args[0]!, out var post) ? post : null)
+            });
+
+            var page = Prepare(new PostsModel(posts, Users(true)), _services, query: "?bulk-edit=1,2,3,4,x,1");
+            await page.OnGet();
+            Assert.Equal(new[] { 1, 3 }, page.BulkEditing.Select(post => post.Id));
+            Assert.False(page.List.Query.Filters.ContainsKey("bulk-edit"));
+
+            page = Prepare(new PostsModel(posts, Users(true)), _services, query: "?status=draft");
+            await page.OnGet();
+            Assert.Empty(page.BulkEditing);
+        }
+
+        [Fact]
+        public async Task BulkEditAppliesStatusTypeAndTerms()
+        {
+            var published = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc);
+            var stored = new Dictionary<int, Post>
+            {
+                [1] = new Post { Id = 1, Title = "One", Slug = "one", Status = PostStatus.Draft },
+                [2] = new Post { Id = 2, Title = "Two", Slug = "two", Status = PostStatus.Published, PublishedAt = published },
+                [3] = new Post { Id = 3, Title = "Gone", Slug = "gone", Status = PostStatus.Trash }
+            };
+            var categories = new Dictionary<int, List<int>> { [1] = new() { 8 }, [2] = new() { 7 }, [3] = new() };
+            var tags = new Dictionary<int, List<int>> { [1] = new(), [2] = new(), [3] = new() };
+            var saved = new List<Post>();
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetPostByIdAsync"] = args => Task.FromResult(stored.TryGetValue((int)args[0]!, out var post) ? post : null),
+                ["UpdatePostAsync"] = args => { saved.Add((Post)args[0]!); return Task.FromResult((Post)args[0]!); },
+                ["GetPostCategoriesAsync"] = args => Task.FromResult(categories[(int)args[0]!].Select(id => new Category { Id = id }).ToList()),
+                ["SetPostCategoriesAsync"] = args => { categories[(int)args[0]!] = ((List<int>)args[1]!).ToList(); return Task.CompletedTask; },
+                ["GetPostTagsAsync"] = args => Task.FromResult(tags[(int)args[0]!].Select(id => new Tag { Id = id }).ToList()),
+                ["SetPostTagsAsync"] = args => { tags[(int)args[0]!] = ((List<int>)args[1]!).ToList(); return Task.CompletedTask; }
+            });
+            PostsModel Page(bool admin = true) => Prepare(new PostsModel(posts, Users(admin)), _services);
+
+            var first = Page();
+            Assert.IsType<RedirectResult>(await first.OnPostBulkEditAsync(new[] { 1, 2, 3, 9 }, 1, -1, new[] { 7 }, new[] { 8 }, null, null));
+            Assert.Equal("1 post updated.", first.TempData.Take().Single().Message);
+            Assert.Equal(PostStatus.Published, stored[1].Status);
+            Assert.NotNull(stored[1].PublishedAt);
+            Assert.Equal(new[] { 7 }, categories[1]);
+            Assert.Single(saved);
+
+            var typed = Page();
+            await typed.OnPostBulkEditAsync(new[] { 2 }, -1, (int)PostType.Page, null, null, null, null);
+            Assert.Equal("1 post updated.", typed.TempData.Take().Single().Message);
+            Assert.Equal(PostType.Page, stored[2].Type);
+            Assert.Equal(published, stored[2].PublishedAt);
+
+            var tagged = Page();
+            await tagged.OnPostBulkEditAsync(new[] { 1 }, null, null, null, null, new[] { 5 }, null);
+            Assert.Equal(new[] { 5 }, tags[1]);
+            Assert.Equal("1 post updated.", tagged.TempData.Take().Single().Message);
+
+            var bad = Page();
+            var badRedirect = Assert.IsType<RedirectResult>(await bad.OnPostBulkEditAsync(new[] { 1 }, 2, null, null, null, null, null));
+            Assert.Equal("/admin/posts?bulk-edit=1", badRedirect.Url);
+            Assert.Equal("Choose Draft, Published or Archived.", bad.TempData.Take().Single().Message);
+            Assert.Equal(PostStatus.Published, stored[1].Status);
+
+            var nothing = Page();
+            await nothing.OnPostBulkEditAsync(new[] { 2, 3 }, null, null, null, null, null, null);
+            Assert.Equal("Nothing was changed.", nothing.TempData.Take().Single().Message);
+
+            Assert.IsType<RedirectToPageResult>(await Page(false).OnPostBulkEditAsync(new[] { 1 }, 1, null, null, null, null, null));
+        }
+
+        [Fact]
+        public async Task EditorNewPageTypeFromQuery()
+        {
+            var (posts, _) = Fake<IPostService>.Create();
+
+            var page = Editor(posts);
+            await page.OnGetAsync(0, "page");
+            Assert.Equal(PostType.Page, page.Post.Type);
+
+            page = Editor(posts);
+            await page.OnGetAsync(0, "ARTICLE");
+            Assert.Equal(PostType.Article, page.Post.Type);
+
+            page = Editor(posts);
+            await page.OnGetAsync(0, "bogus");
+            Assert.Equal(PostType.BlogPost, page.Post.Type);
+
+            page = Editor(posts);
+            await page.OnGetAsync(0, "99");
+            Assert.Equal(PostType.BlogPost, page.Post.Type);
+
+            page = Editor(posts);
+            await page.OnGetAsync(0, null);
+            Assert.Equal(PostType.BlogPost, page.Post.Type);
         }
 
         [Fact]

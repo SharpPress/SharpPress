@@ -21,6 +21,8 @@ namespace SharpPress.Pages
         public IReadOnlyDictionary<int, int> Counts { get; private set; } = new Dictionary<int, int>();
         public ListView List { get; private set; } = null!;
 
+        public bool Editing { get; private set; }
+
         public const string Screen = "tags";
 
         [BindProperty]
@@ -49,7 +51,13 @@ namespace SharpPress.Pages
             var services = HttpContext.RequestServices;
             Counts = await CategoriesModel.CountsAsync(services.GetRequiredService<IPostService>(), true);
             var options = services.GetRequiredService<ScreenOptionsStore>().Get(user.Username, Screen);
-            var result = ListTable.Apply(await _taxonomyService.GetAllTagsAsync(), ListQuery.From(Request.Query), Definition(T, Counts), Request.PathBase + "/admin/tags", options);
+            var allTags = await _taxonomyService.GetAllTagsAsync();
+            if (int.TryParse(Request.Query["edit"], out var editId) && allTags.FirstOrDefault(tag => tag.Id == editId) is { } editing)
+            {
+                NewTag = editing;
+                Editing = true;
+            }
+            var result = ListTable.Apply(allTags, ListQuery.From(Request.Query), Definition(T, Counts), Request.PathBase + "/admin/tags", options);
             Tags = result.Rows;
             List = result.View.With(new[] { new ListBulkAction("delete", T["core.admin.common.delete"], T["core.admin.tags.confirmBulkDelete"]) }, T["core.admin.tags.search"], T["core.admin.tags.notFound"]);
             return Page();
@@ -88,6 +96,39 @@ namespace SharpPress.Pages
                 await _taxonomyService.CreateTagAsync(NewTag);
                 TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.tags.added"];
             }
+            return RedirectToPage();
+        }
+
+        public async Task<IActionResult> OnPostUpdateAsync()
+        {
+            var user = await _userService.GetUserAsync(User);
+            if (user == null || !user.HasRole(UserRole.Admin))
+                return RedirectToPage("/Login");
+
+            var tag = await _taxonomyService.GetTagByIdAsync(NewTag.Id);
+            if (tag == null)
+                return RedirectToPage();
+
+            var translator = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
+            var name = (NewTag.Name ?? string.Empty).Trim();
+            if (name.Length == 0)
+            {
+                TempData.Notify(AdminNotice.Error(translator["core.admin.tags.nameRequired"]));
+                return RedirectToPage(new { edit = tag.Id });
+            }
+
+            var slug = PostService.GenerateSlug(string.IsNullOrWhiteSpace(NewTag.Slug) ? name : NewTag.Slug);
+            var clash = await _taxonomyService.GetTagBySlugAsync(slug);
+            if (clash != null && clash.Id != tag.Id)
+            {
+                TempData.Notify(AdminNotice.Error(translator["core.admin.tags.slugTaken"]));
+                return RedirectToPage(new { edit = tag.Id });
+            }
+
+            tag.Name = name;
+            tag.Slug = slug;
+            await _taxonomyService.UpdateTagAsync(tag);
+            TempData.Notify(AdminNotice.Success(translator["core.admin.tags.updated"]));
             return RedirectToPage();
         }
 

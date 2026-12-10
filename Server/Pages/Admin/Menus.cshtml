@@ -3,75 +3,121 @@
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.menus"];
+    var locationLabel = SharpPress.Pages.Admin.MenusModel.LocationLabel(T, Model.Location);
 }
 
 <header class="page-header">
     <h1>@T["core.admin.nav.menus"]</h1>
 </header>
 
-@if (Model.Locations.Count > 1)
-{
-    <partial name="_Tabs" model="@(new SharpPress.Pages.TabsView(T["core.admin.menus.locations"], Model.Locations.Select(location => new SharpPress.Pages.TabLink("?location=" + Uri.EscapeDataString(location), SharpPress.Pages.Admin.MenusModel.LocationLabel(T, location), location == Model.Location)).ToList()))" />
-}
-
-<form method="post" asp-route-location="@Model.Location" class="card form-page" data-menu-editor>
-    <h2 class="card-title">@T.Get("core.admin.menus.title", new { name = SharpPress.Pages.Admin.MenusModel.LocationLabel(T, Model.Location) })</h2>
-
-    <div class="field menu-add">
-        <label for="menu-suggest">@T["core.admin.menus.addLink"]</label>
-        <div class="menu-add-row">
-            <select id="menu-suggest" data-menu-suggest>
-                <option value="">@T["core.admin.menus.custom"]</option>
-                @foreach (var group in Model.Suggestions.GroupBy(item => item.Group))
-                {
-                    <optgroup label="@T[group.Key]">
-                        @foreach (var item in group)
-                        {
-                            <option value="@item.Url" data-label="@T[item.Label]">@T[item.Label]</option>
-                        }
-                    </optgroup>
-                }
-            </select>
-            <button type="button" class="btn" data-menu-add>@T["core.admin.common.add"]</button>
-        </div>
-    </div>
-
-    <ol class="menu-rows" data-menu-rows>
-        @foreach (var row in Model.Rows)
+<section class="card" aria-labelledby="sp-locations-title">
+    <h2 id="sp-locations-title" class="card-title">@T["core.admin.menus.locations"]</h2>
+    <ul class="sp-location-list">
+        @foreach (var location in Model.Locations)
         {
-            <li class="menu-row @(row.IsChild ? "is-child" : "")">
-                <input type="text" name="label" value="@row.Label" aria-label="@T["core.admin.menus.linkName"]" placeholder="@T["core.admin.common.name"]" dir="auto" />
-                <input type="text" name="url" value="@row.Url" aria-label="@T["core.admin.menus.linkAddress"]" placeholder="/about" dir="ltr" />
-                <select name="level" aria-label="@T["core.admin.menus.level"]" data-menu-level>
-                    <option value="top" selected="@(!row.IsChild)">@T["core.admin.menus.top"]</option>
-                    <option value="child" selected="@row.IsChild">@T["core.admin.menus.child"]</option>
-                </select>
-                <span class="menu-row-actions">
-                    <button type="button" class="btn" data-menu-move="up" aria-label="@T["core.admin.common.moveUp"]">@T["core.admin.common.up"]</button>
-                    <button type="button" class="btn" data-menu-move="down" aria-label="@T["core.admin.common.moveDown"]">@T["core.admin.common.down"]</button>
-                    <button type="button" class="btn btn-danger" data-menu-remove aria-label="@T["core.admin.common.remove"]">@T["core.admin.common.remove"]</button>
-                </span>
+            var current = string.Equals(location, Model.Location, StringComparison.OrdinalIgnoreCase);
+            <li>
+                <span>@SharpPress.Pages.Admin.MenusModel.LocationLabel(T, location)</span>
+                <span class="cell-muted">@T.Plural("core.admin.menus.itemCount", Model.ItemCounts[location])</span>
+                <a href="?location=@Uri.EscapeDataString(location)" aria-current="@(current ? "true" : null)">@T["core.admin.common.edit"]</a>
             </li>
         }
-    </ol>
+    </ul>
+</section>
 
-    <p class="empty" data-menu-empty hidden="@(Model.Rows.Count > 0)">@T["core.admin.menus.empty"]</p>
+<div class="sp-menus-layout" data-sp-menu-editor>
+    <div class="sp-menu-sources">
+        @foreach (var box in new[] { (Key: "core.admin.menus.pages", Items: Model.PageSources), (Key: "core.admin.menus.posts", Items: Model.PostSources), (Key: "core.admin.menus.categories", Items: Model.CategorySources) })
+        {
+            <details class="card" open>
+                <summary>@T[box.Key]</summary>
+                <input type="search" aria-label="@T["core.admin.menus.search"]" placeholder="@T["core.admin.menus.search"]" data-sp-menu-filter />
+                <div class="checks sp-menu-choices">
+                    @foreach (var source in box.Items)
+                    {
+                        <label class="check sp-menu-choice"><input type="checkbox" value="@source.Url" data-label="@source.Label" /> <span dir="auto">@source.Label</span></label>
+                    }
+                </div>
+                <button type="button" class="btn" data-sp-menu-add>@T["core.admin.menus.addToMenu"]</button>
+            </details>
+        }
 
-    <template data-menu-template>
-        <li class="menu-row">
-            <input type="text" name="label" aria-label="@T["core.admin.menus.linkName"]" placeholder="@T["core.admin.common.name"]" dir="auto" />
-            <input type="text" name="url" aria-label="@T["core.admin.menus.linkAddress"]" placeholder="/about" dir="ltr" />
-            <select name="level" aria-label="@T["core.admin.menus.level"]" data-menu-level>
-                <option value="top">@T["core.admin.menus.top"]</option>
-                <option value="child">@T["core.admin.menus.child"]</option>
-            </select>
-            <span class="menu-row-actions">
-                <button type="button" class="btn" data-menu-move="up" aria-label="@T["core.admin.common.moveUp"]">@T["core.admin.common.up"]</button>
-                <button type="button" class="btn" data-menu-move="down" aria-label="@T["core.admin.common.moveDown"]">@T["core.admin.common.down"]</button>
-                <button type="button" class="btn btn-danger" data-menu-remove aria-label="@T["core.admin.common.remove"]">@T["core.admin.common.remove"]</button>
-            </span>
-        </li>
-    </template>
+        <details class="card" open>
+            <summary>@T["core.admin.menus.customLink"]</summary>
+            <div class="field">
+                <label for="sp-menu-custom-url">@T["core.admin.menus.linkAddress"]</label>
+                <input type="text" id="sp-menu-custom-url" dir="ltr" placeholder="/about" />
+            </div>
+            <div class="field">
+                <label for="sp-menu-custom-text">@T["core.admin.menus.linkText"]</label>
+                <input type="text" id="sp-menu-custom-text" dir="auto" />
+            </div>
+            <p class="sp-menu-error" role="alert" data-sp-menu-error hidden></p>
+            <button type="button" class="btn" data-sp-menu-add-custom data-needs-text="@T["core.admin.menus.needsText"]" data-needs-url="@T["core.admin.menus.needsUrl"]">@T["core.admin.menus.addToMenu"]</button>
+        </details>
+    </div>
 
-    <button type="submit" class="btn btn-primary">@T["core.admin.menus.save"]</button>
-</form>
+    <form method="post" asp-route-location="@Model.Location" class="sp-menu-form">
+        <h2 class="card-title">@T.Get("core.admin.menus.title", new { name = locationLabel })</h2>
+        <p class="visually-hidden" aria-live="polite" data-sp-menu-live></p>
+
+        <ol class="sp-menu-tree" id="sp-menu-tree"
+            data-aria-up="@T["core.admin.menus.moveUp"]"
+            data-aria-down="@T["core.admin.menus.moveDown"]"
+            data-aria-indent="@T["core.admin.menus.indent"]"
+            data-aria-outdent="@T["core.admin.menus.outdent"]"
+            data-aria-remove="@T["core.admin.menus.removeItem"]"
+            data-added-one="@T.Plural("core.admin.menus.added", 1)"
+            data-added-other="@T["core.admin.menus.added"]"
+            data-add-box="sp-menu-custom-url">
+            @foreach (var row in Model.Rows)
+            {
+                <li class="sp-menu-item" data-depth="@row.Depth" draggable="true">
+                    <span class="sp-menu-handle" aria-hidden="true">⋮⋮</span>
+                    <label class="sp-menu-field">
+                        <span>@T["core.admin.menus.navLabel"]</span>
+                        <input type="text" name="label" value="@row.Label" dir="auto" />
+                    </label>
+                    <label class="sp-menu-field">
+                        <span>@T["core.admin.menus.linkAddress"]</span>
+                        <input type="text" name="url" value="@row.Url" dir="ltr" placeholder="/about" />
+                    </label>
+                    <input type="hidden" name="depth" value="@row.Depth" />
+                    <span class="sp-menu-actions">
+                        <button type="button" class="btn" data-sp-menu-action="up" aria-label="@T.Get("core.admin.menus.moveUp", new { name = row.Label })">@T["core.admin.common.up"]</button>
+                        <button type="button" class="btn" data-sp-menu-action="down" aria-label="@T.Get("core.admin.menus.moveDown", new { name = row.Label })">@T["core.admin.common.down"]</button>
+                        <button type="button" class="btn" data-sp-menu-action="indent" aria-label="@T.Get("core.admin.menus.indent", new { name = row.Label })">@T["core.admin.menus.indentLabel"]</button>
+                        <button type="button" class="btn" data-sp-menu-action="outdent" aria-label="@T.Get("core.admin.menus.outdent", new { name = row.Label })">@T["core.admin.menus.outdentLabel"]</button>
+                        <button type="button" class="btn btn-danger" data-sp-menu-action="remove" aria-label="@T.Get("core.admin.menus.removeItem", new { name = row.Label })">@T["core.admin.common.remove"]</button>
+                    </span>
+                </li>
+            }
+        </ol>
+
+        <p class="empty" data-sp-menu-empty hidden="@(Model.Rows.Count > 0)">@T["core.admin.menus.empty"]</p>
+
+        <template id="sp-menu-item-template">
+            <li class="sp-menu-item" data-depth="0" draggable="true">
+                <span class="sp-menu-handle" aria-hidden="true">⋮⋮</span>
+                <label class="sp-menu-field">
+                    <span>@T["core.admin.menus.navLabel"]</span>
+                    <input type="text" name="label" dir="auto" />
+                </label>
+                <label class="sp-menu-field">
+                    <span>@T["core.admin.menus.linkAddress"]</span>
+                    <input type="text" name="url" dir="ltr" placeholder="/about" />
+                </label>
+                <input type="hidden" name="depth" value="0" />
+                <span class="sp-menu-actions">
+                    <button type="button" class="btn" data-sp-menu-action="up">@T["core.admin.common.up"]</button>
+                    <button type="button" class="btn" data-sp-menu-action="down">@T["core.admin.common.down"]</button>
+                    <button type="button" class="btn" data-sp-menu-action="indent">@T["core.admin.menus.indentLabel"]</button>
+                    <button type="button" class="btn" data-sp-menu-action="outdent">@T["core.admin.menus.outdentLabel"]</button>
+                    <button type="button" class="btn btn-danger" data-sp-menu-action="remove">@T["core.admin.common.remove"]</button>
+                </span>
+            </li>
+        </template>
+
+        <button type="submit" class="btn btn-primary">@T["core.admin.menus.save"]</button>
+    </form>
+</div>

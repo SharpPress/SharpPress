@@ -27,16 +27,6 @@ namespace SharpPress.Helpers
             return (null, value);
         }
 
-        public static string LinkFor(Post post)
-        {
-            var prefix = post.Type switch
-            {
-                PostType.Page => "page",
-                PostType.Article => "article",
-                _ => "blog"
-            };
-
-            return $"/{prefix}/{Uri.EscapeDataString(post.Slug ?? "")}";
-        }
+        public static string LinkFor(Post post) => Permalinks.For(post);
     }
 }

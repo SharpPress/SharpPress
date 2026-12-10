@@ -129,7 +129,7 @@ namespace SharpPress
                 await next();
             });
 
-            app.MapGet("/rss.xml", async (HttpRequest request, HttpResponse response, PostQueries queries, ConfigManager configManager, IFilterPipeline filters) =>
+            app.MapGet("/rss.xml", async (HttpRequest request, HttpResponse response, PostQueries queries, ConfigManager configManager, IFilterPipeline filters, SharpPress.Localization.ITranslator translator) =>
             {
                 string baseUrl = SharpPress.Services.Themes.ThemePages.SiteUrl(configManager.Config.PanelDomain, request);
                 var posts = (await queries.IndexAsync()).Listed;
@@ -147,7 +147,7 @@ namespace SharpPress
                                 new XElement("title", p.Title),
                                 new XElement("link", baseUrl + HomeRoute.LinkFor(p)),
                                 new XElement("guid", baseUrl + HomeRoute.LinkFor(p)),
-                                new XElement("description", filters.Apply(FilterKeys.RssItemDescription, p.Excerpt ?? "")),
+                                new XElement("description", PostPasswords.IsProtected(p) ? translator["core.public.protected.feed"] : filters.Apply(FilterKeys.RssItemDescription, p.Excerpt ?? "")),
                                 new XElement("pubDate", p.PublishedAt.Value.ToString("R"))))));
 
                 response.Headers.CacheControl = "public, max-age=600";
@@ -169,7 +169,7 @@ namespace SharpPress
                 string baseUrl = SharpPress.Services.Themes.ThemePages.SiteUrl(configManager.Config.PanelDomain, request);
 
                 response.Headers.CacheControl = "public, max-age=600";
-                return Results.Text(SitemapBuilder.Robots(baseUrl), "text/plain", Encoding.UTF8);
+                return Results.Text(SitemapBuilder.Robots(baseUrl, configManager.Config.SiteSettings?.General?.DiscourageSearchEngines ?? false), "text/plain", Encoding.UTF8);
             });
 
             bool ValidateAdmin(HttpRequest request, IAuthenticationService authService)

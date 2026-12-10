@@ -50,5 +50,38 @@ namespace SharpPress.Tests
                 root.Delete(true);
             }
         }
+
+        [Fact]
+        public async Task FaviconRequestsRedirectToTheLogo()
+        {
+            var root = Directory.CreateTempSubdirectory("sharppress-favicon-");
+            try
+            {
+                var config = new ServerConfig { SetupStep = 4 };
+                config.SiteSettings.General = new GeneralSettings { DefaultLanguage = "en", EnabledLanguages = new List<string> { "en" } };
+                var services = new ServiceCollection()
+                    .AddLogging()
+                    .AddSingleton(config)
+                    .AddSingleton(new TranslationRegistry(root.FullName))
+                    .AddSingleton(Fake<IWebHostEnvironment>.Create().Instance)
+                    .BuildServiceProvider();
+
+                var app = new ApplicationBuilder(services);
+                app.UseLanguageAndFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(root.FullName) });
+                app.Run(context => { context.Response.StatusCode = 404; return Task.CompletedTask; });
+                var pipeline = app.Build();
+
+                var context = new DefaultHttpContext { RequestServices = services };
+                context.Request.Method = "GET";
+                context.Request.Path = "/favicon.ico";
+                await pipeline(context);
+                Assert.Equal(301, context.Response.StatusCode);
+                Assert.Equal("/assets/logo.svg", context.Response.Headers.Location.ToString());
+            }
+            finally
+            {
+                root.Delete(true);
+            }
+        }
     }
 }

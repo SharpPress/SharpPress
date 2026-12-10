@@ -537,7 +537,7 @@ namespace SharpPress.Services
             var menus = _services.GetRequiredService<MenuStore>();
             foreach (var (location, items) in template.Menus)
             {
-                var rows = items.SelectMany(item => new[] { new MenuRow(item.Label, item.Url, false) }.Concat(item.Children.Select(child => new MenuRow(child.Label, child.Url, true)))).ToList();
+                var rows = items.SelectMany(item => new[] { new MenuRow(item.Label, item.Url, 0) }.Concat(item.Children.Select(child => new MenuRow(child.Label, child.Url, 1)))).ToList();
                 result.Errors.AddRange(menus.Save(location, rows));
             }
         }

@@ -79,7 +79,7 @@
         const header = document.querySelector("#admin-content > .page-header");
         if (header && area.previousElementSibling !== header) header.after(area);
         document.querySelectorAll("#admin-content .sp-notice:not(.inline)").forEach(notice => {
-            if (notice.parentElement !== area) area.append(notice);
+            if (notice.parentElement !== area) area.prepend(notice);
         });
         const seen = new Map();
         [...area.querySelectorAll(":scope > .sp-notice")].forEach((notice, index) => {
@@ -95,6 +95,20 @@
             button.setAttribute("aria-label", area.dataset.dismissLabel || "Dismiss this notice.");
             notice.append(button);
         });
+    };
+
+    const notify = message => {
+        const area = document.getElementById("admin-notices");
+        if (!area) return;
+        const notice = document.createElement("div");
+        notice.className = "sp-notice sp-notice-error is-dismissible";
+        notice.setAttribute("role", "alert");
+        notice.setAttribute("dir", "auto");
+        const text = document.createElement("p");
+        text.textContent = message;
+        notice.append(text);
+        area.prepend(notice);
+        notices();
     };
 
     document.addEventListener("click", event => {
@@ -123,6 +137,14 @@
         if (status) status.focus();
     });
 
+    document.addEventListener("htmx:afterRequest", event => {
+        const header = event.detail.xhr?.getResponseHeader("HX-Notice");
+        const container = document.getElementById("admin-notices");
+        if (!header || !container) return;
+        container.insertAdjacentHTML("afterbegin", decodeURIComponent(header));
+        notices();
+    });
+
     document.addEventListener("htmx:beforeRequest", () => setMenu(false));
 
     document.addEventListener("change", event => {
@@ -147,6 +169,28 @@
         dialog.showModal();
     });
 
+    document.addEventListener("htmx:confirm", event => {
+        const element = event.detail.elt;
+        if (element?.tagName !== "BUTTON" || !element.dataset.confirm) return;
+        event.preventDefault();
+        window.confirmAction(element.dataset.confirm).then(ok => {
+            if (ok) event.detail.issueRequest(true);
+        });
+    });
+
+    document.addEventListener("click", event => {
+        const details = event.target.closest(".sp-theme-details");
+        if (details) {
+            const dialog = document.getElementById(`sp-theme-dialog-${details.dataset.theme}`);
+            if (!dialog) return;
+            dialog.addEventListener("close", () => details.focus(), { once: true });
+            dialog.showModal();
+            return;
+        }
+        const close = event.target.closest("[data-theme-close]");
+        if (close) close.closest("dialog").close();
+    });
+
     document.addEventListener("submit", event => {
         const apply = event.submitter?.closest("[data-bulk-apply]");
         if (!apply) return;
@@ -156,6 +200,9 @@
         if (!select?.value || !any) {
             event.preventDefault();
             event.stopImmediatePropagation();
+            const area = document.getElementById("admin-notices");
+            const message = !any ? area?.dataset.nothingSelected : area?.dataset.chooseAction;
+            if (message) notify(message);
         }
     }, true);
 
@@ -213,12 +260,36 @@
     });
 
     document.addEventListener("change", event => {
+        const mode = event.target.closest('input[name="Input.HomeMode"]');
+        if (!mode) return;
+        const form = mode.closest("form");
+        const chosen = form.querySelector('input[name="Input.HomeMode"]:checked')?.value;
+        const pageSelect = form.querySelector('[name="Input.HomePageSlug"]');
+        const path = form.querySelector('[name="Input.HomePath"]');
+        if (pageSelect) pageSelect.disabled = chosen !== "page";
+        if (path) path.disabled = chosen !== "path";
+    });
+
+    document.addEventListener("change", event => {
         const jump = event.target.closest(".sp-page-jump input[name=paged]");
         if (jump) jump.form.requestSubmit();
     });
 
+    document.addEventListener("click", event => {
+        const remove = event.target.closest("[data-sp-bulk-remove]");
+        if (!remove) return;
+        const panel = remove.closest(".sp-bulk-edit");
+        remove.closest("li").remove();
+        if (panel && !panel.querySelector("input[name=ids]")) panel.querySelector("button[type=submit]").disabled = true;
+    });
+
     const page = () => {
         notices();
+        const autofocus = document.querySelector("[data-sp-autofocus]");
+        if (autofocus && !autofocus.dataset.ready) {
+            autofocus.dataset.ready = "true";
+            autofocus.focus();
+        }
         const previewForm = document.querySelector("[data-preview-form]");
         if (previewForm && !previewForm.dataset.ready) {
             previewForm.dataset.ready = "true";
@@ -236,52 +307,6 @@
             previewForm.addEventListener("change", schedule);
         }
 
-        const menuEditor = document.querySelector("[data-menu-editor]");
-        if (menuEditor && !menuEditor.dataset.ready) {
-            menuEditor.dataset.ready = "true";
-            const rows = menuEditor.querySelector("[data-menu-rows]");
-            const empty = menuEditor.querySelector("[data-menu-empty]");
-            const template = menuEditor.querySelector("[data-menu-template]");
-            const suggest = menuEditor.querySelector("[data-menu-suggest]");
-            const sync = () => {
-                [...rows.children].forEach((row, index) => {
-                    const level = row.querySelector("[data-menu-level]");
-                    if (index === 0) level.value = "top";
-                    row.classList.toggle("is-child", level.value === "child");
-                });
-                empty.hidden = rows.children.length > 0;
-            };
-
-            menuEditor.addEventListener("click", event => {
-                const row = event.target.closest(".menu-row");
-                if (event.target.closest("[data-menu-add]")) {
-                    const item = template.content.firstElementChild.cloneNode(true);
-                    const option = suggest.selectedOptions[0];
-                    if (option && option.value) {
-                        item.querySelector("[name=label]").value = option.dataset.label;
-                        item.querySelector("[name=url]").value = option.value;
-                    }
-                    rows.append(item);
-                    item.querySelector("[name=label]").focus();
-                } else if (row && event.target.closest("[data-menu-remove]")) {
-                    row.remove();
-                } else if (row && event.target.closest("[data-menu-move]")) {
-                    if (event.target.closest("[data-menu-move]").dataset.menuMove === "up" && row.previousElementSibling) {
-                        row.previousElementSibling.before(row);
-                    } else if (row.nextElementSibling) {
-                        row.nextElementSibling.after(row);
-                    }
-                    event.target.closest("button").focus();
-                } else {
-                    return;
-                }
-                sync();
-            });
-            menuEditor.addEventListener("change", event => {
-                if (event.target.closest("[data-menu-level]")) sync();
-            });
-            sync();
-        }
     };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", page);

@@ -18,6 +18,7 @@
     }
 
     <form method="post">
+        <input asp-for="ReturnUrl" type="hidden" />
         <div class="field">
             <label asp-for="Input.Login">@T["core.auth.usernameOrEmail"]</label>
             <input asp-for="Input.Login" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" dir="auto" />

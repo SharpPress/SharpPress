@@ -256,7 +256,7 @@ namespace SharpPress.Pages
             return new JsonResult(new
             {
                 success = true,
-                message = T.Get("core.admin.users.resetCreated", new { name = user.Username }),
+                message = $"{T.Get("core.admin.users.resetCreated", new { name = user.Username })} {Request.Scheme}://{Request.Host}{Request.PathBase}/reset-password?email={Uri.EscapeDataString(user.Email ?? string.Empty)}&token={user.PasswordResetToken}",
                 resetToken = user.PasswordResetToken
             });
         }

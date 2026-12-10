@@ -4,7 +4,7 @@
     @{ await IncludeAsync("partials/head.cshtml", Model); }
 </head>
 @{ var showSidebar = Model.IsOn("showSidebar") || Model.HasRegion("sidebar"); }
-<body hx-boost="true" class="theme-default theme-@Model.ThemeId layout-default header-@Model.Setting("headerStyle", "bar") @Model.BodyClass">
+<body hx-boost="true" class="theme-default theme-@Model.ThemeId layout-default header-@Model.Setting("headerStyle", "bar") @Model.BodyClass@(Model.AdminBarActive ? " sp-has-admin-bar" : "")">
     @{ await IncludeAsync("partials/announcement.cshtml", Model); }
     @{ await IncludeAsync("partials/header.cshtml", Model); }
 

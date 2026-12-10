@@ -17,6 +17,9 @@
         ? T.Get("core.admin.dashboard.sizeMB", new { value = Math.Round(gb * 1024) })
         : T.Get("core.admin.dashboard.sizeGB", new { value = Math.Round(gb, gb < 10 ? 2 : 1) });
     var logLevel = new Regex(@"\[(?<level>INFO|ERROR|WARNING|SECURITY)\]");
+    var prefix = ViewContext.HttpContext.Request.PathBase.Value ?? string.Empty;
+    string Title(SharpPress.Models.Post post) => string.IsNullOrWhiteSpace(post.Title) ? T["core.admin.posts.untitled"] : post.Title;
+    string When(DateTime utc) => SharpPress.Localization.SiteTime.ToSite(utc).ToString("g", System.Globalization.CultureInfo.CurrentUICulture);
 
     var status = new (string Label, string Value)[]
     {
@@ -76,6 +79,90 @@
         ask();
     })();
 </script>
+
+<div class="sp-dashboard-grid">
+    <section class="card">
+        <h2 class="card-title">@T["core.admin.dashboard.glance"]</h2>
+        <ul class="sp-glance">
+            <li><a href="@prefix/admin/posts?status=published&amp;type=BlogPost">@T.Plural("core.admin.dashboard.posts", Model.Glance.Posts)</a></li>
+            <li><a href="@prefix/admin/posts?status=published&amp;type=Page">@T.Plural("core.admin.dashboard.pages", Model.Glance.Pages)</a></li>
+            <li><a href="@prefix/admin/posts?status=draft">@T.Plural("core.admin.dashboard.drafts", Model.Glance.Drafts)</a></li>
+            <li><a href="@prefix/admin/posts?status=scheduled">@T.Plural("core.admin.dashboard.scheduled", Model.Glance.Scheduled)</a></li>
+            <li><a href="@prefix/admin/categories">@T.Plural("core.admin.dashboard.categories", Model.Glance.Categories)</a></li>
+            <li><a href="@prefix/admin/tags">@T.Plural("core.admin.dashboard.tags", Model.Glance.Tags)</a></li>
+            <li><a href="@prefix/admin/media">@T.Plural("core.admin.dashboard.media", Model.Glance.Media)</a></li>
+            <li><a href="@prefix/admin/users">@T.Plural("core.admin.dashboard.users", Model.Glance.Users)</a></li>
+            <li><a href="@prefix/admin/plugins">@T.Plural("core.admin.dashboard.plugins", Model.Glance.Plugins)</a></li>
+        </ul>
+        @if (Model.Glance.SearchEnginesDiscouraged)
+        {
+            <p class="sp-notice sp-notice-warning inline"><a href="@prefix/admin/settings?tab=reading">@T["core.admin.dashboard.discouraged"]</a></p>
+        }
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">@T["core.admin.dashboard.activity"]</h2>
+        @if (Model.Upcoming.Count == 0 && Model.Recent.Count == 0)
+        {
+            <p class="field-help">@T["core.admin.dashboard.noActivity"]</p>
+        }
+        @if (Model.Upcoming.Count > 0)
+        {
+            <h3 class="sp-subhead">@T["core.admin.dashboard.soon"]</h3>
+            <ul class="sp-activity">
+                @foreach (var post in Model.Upcoming)
+                {
+                    <li><span class="field-help">@When(post.ScheduledAt ?? post.UpdatedAt)</span> <a href="@prefix/admin/posts/@post.Id/edit">@Title(post)</a></li>
+                }
+            </ul>
+        }
+        @if (Model.Recent.Count > 0)
+        {
+            <h3 class="sp-subhead">@T["core.admin.dashboard.recent"]</h3>
+            <ul class="sp-activity">
+                @foreach (var post in Model.Recent)
+                {
+                    <li><span class="field-help">@When(post.PublishedAt ?? post.UpdatedAt)</span> <a href="@prefix/admin/posts/@post.Id/edit">@Title(post)</a></li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">@T["core.admin.dashboard.quickDraft"]</h2>
+        <form method="post" action="?handler=QuickDraft" class="sp-quick-draft">
+            @Html.AntiForgeryToken()
+            <label>
+                <span>@T["core.admin.dashboard.draftTitle"]</span>
+                <input type="text" name="title" maxlength="255" />
+            </label>
+            <label>
+                <span>@T["core.admin.dashboard.draftContent"]</span>
+                <textarea name="content" rows="4"></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary">@T["core.admin.dashboard.saveDraft"]</button>
+        </form>
+        @if (Model.Drafts.Count > 0)
+        {
+            <h3 class="sp-subhead">@T["core.admin.dashboard.recentDrafts"]</h3>
+            <ul class="sp-activity">
+                @foreach (var draft in Model.Drafts)
+                {
+                    <li><a href="@prefix/admin/posts/@draft.Id/edit">@Title(draft)</a></li>
+                }
+            </ul>
+        }
+        <p><a href="@prefix/admin/posts?status=draft">@T["core.admin.dashboard.allDrafts"]</a></p>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">@T["core.admin.dashboard.updates"]</h2>
+        <div hx-get="@prefix/admin?handler=Updates" hx-trigger="load" hx-target="this" hx-swap="innerHTML show:none">
+            <p class="field-help">@T["core.admin.dashboard.checking"]</p>
+        </div>
+        <noscript><p><a href="@prefix/admin/update">@T["core.admin.update.title"]</a></p></noscript>
+    </section>
+</div>
 
 <section class="card">
     <h2 class="card-title">@T["core.admin.dashboard.server"]</h2>

@@ -1,0 +1,46 @@
+@using SharpPress.Services.General
+@model SharpPress.Services.General.DashboardUpdates
+@{
+    var prefix = ViewContext.HttpContext.Request.PathBase.Value ?? string.Empty;
+}
+@if (Model.AllCurrent)
+{
+    <p class="field-help">@T["core.admin.dashboard.allCurrent"]</p>
+}
+else
+{
+    <ul class="sp-activity">
+        @if (Model.Core.State == UpdateState.Available)
+        {
+            <li>@T.Get("core.admin.dashboard.coreUpdate", new { version = Model.Core.Version }) <a href="@prefix/admin/update" hx-boost="false">@T["core.admin.update.title"]</a></li>
+        }
+        else if (Model.Core.State == UpdateState.Failed)
+        {
+            <li>@T.Get("core.admin.dashboard.sourceLine", new { source = T["core.admin.dashboard.coreSource"], text = T["core.admin.dashboard.checkFailed"] })</li>
+        }
+        else
+        {
+            <li>@T["core.admin.dashboard.coreCurrent"]</li>
+        }
+        @if (Model.Plugins.State == UpdateState.Available)
+        {
+            <li>@T.Plural("core.admin.dashboard.pluginUpdates", Model.Plugins.Count) <a href="@prefix/admin/plugins" hx-boost="false">@T["core.admin.nav.groupPlugins"]</a></li>
+        }
+        else if (Model.Plugins.State == UpdateState.Failed)
+        {
+            <li>@T.Get("core.admin.dashboard.sourceLine", new { source = T["core.admin.nav.groupPlugins"], text = T["core.admin.dashboard.checkFailed"] })</li>
+        }
+        else
+        {
+            <li>@T["core.admin.dashboard.pluginsCurrent"]</li>
+        }
+        @if (Model.Themes.State == UpdateState.Available)
+        {
+            <li>@T.Plural("core.admin.dashboard.themeUpdates", Model.Themes.Count) <a href="@prefix/admin/themes" hx-boost="false">@T["core.admin.nav.groupAppearance"]</a></li>
+        }
+        else if (Model.Themes.State == UpdateState.Failed)
+        {
+            <li>@T.Get("core.admin.dashboard.sourceLine", new { source = T["core.admin.nav.groupAppearance"], text = T["core.admin.dashboard.checkFailed"] })</li>
+        }
+    </ul>
+}

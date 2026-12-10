@@ -36,7 +36,7 @@ namespace SharpPress.Services.Themes
         public string Title { get; init; } = string.Empty;
         public string Url { get; init; } = "/";
         public string Excerpt { get; init; } = string.Empty;
-        public string Content { get; init; } = string.Empty;
+        public string Content { get; set; } = string.Empty;
         public string Author { get; init; } = string.Empty;
         public string Image { get; init; } = string.Empty;
         public string Type { get; init; } = string.Empty;
@@ -107,6 +107,8 @@ namespace SharpPress.Services.Themes
         public string Body { get; set; } = string.Empty;
         public string Head { get; set; } = string.Empty;
         public string Footer { get; set; } = string.Empty;
+        public string AdminBarHtml { get; set; } = string.Empty;
+        public bool AdminBarActive { get; set; }
         public string CssVariables { get; set; } = string.Empty;
         public string CoreStylesheet { get; set; } = "/assets/app.css";
         public string CoreScript { get; set; } = "/assets/app.js";
@@ -114,7 +116,9 @@ namespace SharpPress.Services.Themes
         public IReadOnlyList<ThemePost> Posts { get; set; } = Array.Empty<ThemePost>();
         public ThemePost? Post { get; set; }
 
-        public string ThemeVersion { get; set; } = string.Empty;
+        public string? ThemeStylesheet { get; set; }
+
+        public string? ThemeScript { get; set; }
         public IReadOnlyList<string> Stylesheets { get; set; } = Array.Empty<string>();
         public Func<string, Task<object?>> SharedLoader { get; set; } = _ => Task.FromResult<object?>(null);
         private readonly Dictionary<string, Task<object?>> _shared = new(StringComparer.OrdinalIgnoreCase);
@@ -232,6 +236,10 @@ namespace SharpPress.Services.Themes
         public bool IsOn(string key) => Setting(key) == "true";
 
         public string Asset(string path) => $"/theme-assets/{ThemeId}/{path.TrimStart('/')}";
+
+        public Func<string, string>? VersionedAssetResolver { get; set; }
+
+        public string VersionedAsset(string path) => VersionedAssetResolver?.Invoke(path.TrimStart('/')) ?? Asset(path);
 
         public bool IsCurrent(string url) => string.Equals(Path.TrimEnd('/'), url.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
     }

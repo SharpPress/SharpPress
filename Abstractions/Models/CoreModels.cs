@@ -145,6 +145,10 @@ namespace SharpPress.Models
         public string DefaultLanguage { get; set; } = "en";
         public List<string> EnabledLanguages { get; set; } = new() { "en" };
         public string HomePage { get; set; } = string.Empty;
+        public string PostsPage { get; set; } = string.Empty;
+        public int PostsPerPage { get; set; }
+        public bool DiscourageSearchEngines { get; set; }
+        public string Permalink { get; set; } = string.Empty;
     }
 
     public class SecuritySettings

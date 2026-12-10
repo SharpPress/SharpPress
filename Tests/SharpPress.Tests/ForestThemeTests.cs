@@ -111,5 +111,90 @@ namespace SharpPress.Tests
 
             Directory.Delete(root, true);
         }
+
+        private static IReadOnlyDictionary<string, object?> ShopProduct(int id, bool sale = false, bool inStock = true) => new Dictionary<string, object?>
+        {
+            ["id"] = id,
+            ["name"] = "Product " + id,
+            ["url"] = "/shop/product/p" + id,
+            ["image"] = "/media/p" + id + ".png",
+            ["price"] = "90 T",
+            ["regularPrice"] = "100 T",
+            ["onSale"] = sale,
+            ["discountText"] = sale ? "10% off" : string.Empty,
+            ["inStock"] = inStock
+        };
+
+        [Fact]
+        public async Task ForestShopHomeTemplateRendersSections()
+        {
+            var forest = ForestSource();
+            if (forest == null)
+                return;
+
+            var root = Directory.CreateTempSubdirectory().FullName;
+            Copy(Path.Combine(LocalizationTests.RepositoryRoot(), "Server", "Themes", "default"), Path.Combine(root, "default"));
+            Copy(forest, Path.Combine(root, "forest"));
+            var themes = new ThemeManager(root, new System.Version(9, 0, 0));
+            Assert.Empty(themes.ProblemsFor("forest"));
+            themes.Activate("forest");
+            var renderer = new ThemeRenderer(themes, Log);
+
+            var view = new ThemeView
+            {
+                Template = "shop/home",
+                ThemeId = "forest",
+                Site = new ThemeSite { Name = "Forest <Shop>", Description = "Shop", Url = "https://site.test" },
+                Settings = new Dictionary<string, string>(),
+                Data = new Dictionary<string, object?>
+                {
+                    ["deals"] = new List<IReadOnlyDictionary<string, object?>> { ShopProduct(1, sale: true), ShopProduct(2, inStock: false) },
+                    ["dealsUrl"] = "/shop/all?sale=1",
+                    ["newest"] = new List<IReadOnlyDictionary<string, object?>> { ShopProduct(3) },
+                    ["newestUrl"] = "/shop/all?sort=newest",
+                    ["bestSellers"] = new List<IReadOnlyDictionary<string, object?>> { ShopProduct(4) },
+                    ["bestSellersUrl"] = "/shop/all?sort=popular",
+                    ["featured"] = new List<IReadOnlyDictionary<string, object?>>(),
+                    ["allUrl"] = "/shop/all",
+                    ["searchUrl"] = "/shop/search"
+                }
+            };
+            view.Body = await renderer.RenderTemplateAsync("templates/shop/home.cshtml", view, "forest");
+            var html = await renderer.RenderTemplateAsync("layouts/default.cshtml", view, "forest");
+
+            Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(html, "class=\"forest-shop-section\"").Count);
+            Assert.Contains("forest-badge", html);
+            Assert.Contains("is-sold-out", html);
+            Assert.Contains("action=\"/shop/search\"", html);
+            Assert.Contains("href=\"/shop/product/p3\"", html);
+            Assert.Contains("Forest &lt;Shop&gt;", html);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "<h1[ >]"));
+
+            view.Data = new Dictionary<string, object?> { ["deals"] = new List<IReadOnlyDictionary<string, object?>>(), ["searchUrl"] = "/shop/search" };
+            var empty = await renderer.RenderTemplateAsync("layouts/default.cshtml", new ThemeView
+            {
+                Template = "shop/home",
+                ThemeId = "forest",
+                Site = view.Site,
+                Settings = view.Settings,
+                Data = view.Data,
+                Body = await renderer.RenderTemplateAsync("templates/shop/home.cshtml", view, "forest")
+            }, "forest");
+            Assert.DoesNotContain("forest-shop-section", empty);
+
+            Directory.Delete(root, true);
+        }
+
+        [Fact]
+        public void ForestShopCssHasNoBannedEffects()
+        {
+            var forest = ForestSource();
+            if (forest == null)
+                return;
+
+            var css = File.ReadAllText(Path.Combine(forest, "assets", "forest-shop.css"));
+            foreach (var banned in new[] { "gradient", "blur", "box-shadow", "backdrop-filter" })
+                Assert.DoesNotContain(banned, css);
+        }
     }
 }

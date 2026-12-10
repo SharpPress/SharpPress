@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Hosting;
 using SharpPress.Helpers;
+using SharpPress.Middlewares;
 using SharpPress.Models;
 
 namespace SharpPress.Services.Themes
@@ -69,8 +71,23 @@ namespace SharpPress.Services.Themes
                 .Where(theme => theme.Manifest != null)
                 .SelectMany(theme => theme.Manifest!.Styles
                     .Where(ThemeManifestReader.IsValidStylePath)
-                    .Select(style => $"/theme-assets/{theme.Id}/{style}?v={Uri.EscapeDataString(theme.Manifest.Version)}"))
+                    .Select(style => ThemeAssetUrl(theme.Id, style)))
                 .ToList();
+
+        public string ThemeAssetUrl(string themeId, string path)
+        {
+            var url = $"/theme-assets/{themeId}/{path}";
+            var file = ThemeAssetMiddleware.Resolve(_themes, url);
+            var hash = file == null ? null : AssetFingerprint.OfFile(file);
+            return hash == null ? url : $"{url}?v={hash}";
+        }
+
+        public static string CoreAssetUrl(IWebHostEnvironment? environment, string path, string fallback)
+        {
+            var file = environment == null ? null : Path.Combine(environment.WebRootPath, path.Replace('/', Path.DirectorySeparatorChar));
+            var hash = file == null ? null : AssetFingerprint.OfFile(file);
+            return $"/{path}?v={hash ?? fallback}";
+        }
 
         public static Func<string, int, IReadOnlyList<ThemePost>> CategoryPosts(SharpPress.Services.General.PostIndex index, Func<Post, ThemePost> convert)
             => (slug, count) => index.Category(slug) is { } category
@@ -143,15 +160,18 @@ namespace SharpPress.Services.Themes
                 : context.Request.Path.Value ?? "/";
             var general = _config.SiteSettings?.General;
             var version = $"{AppVersion.Version.Major}.{AppVersion.Version.Minor}.{AppVersion.Version.Patch}";
+            var environment = context.RequestServices?.GetService<IWebHostEnvironment>();
             var culture = System.Globalization.CultureInfo.CurrentUICulture;
             var lang = string.IsNullOrEmpty(culture.Name) ? SharpPress.Services.Localization.TranslationRegistry.DefaultCulture : culture.Name;
             var settings = _settings.EffectiveValues(themeId, overrides);
             var siteUrl = SiteUrl(_config.PanelDomain, context.Request);
 
-            return new ThemeView
+            var view = new ThemeView
             {
                 PathBase = context.Request.PathBase.Value ?? string.Empty,
-                ThemeVersion = Uri.EscapeDataString(_themes.Find(themeId)?.Manifest?.Version ?? version),
+                VersionedAssetResolver = path => ThemeAssetUrl(themeId, path),
+                ThemeStylesheet = ThemeAssetUrl(themeId, "assets/theme.css"),
+                ThemeScript = ThemeAssetUrl(themeId, "assets/theme.js"),
                 Stylesheets = Stylesheets(themeId),
                 SharedLoader = key => context.RequestServices?.GetService(typeof(SharpPress.Plugins.SharedDataRegistry)) is SharpPress.Plugins.SharedDataRegistry shared
                     ? shared.GetAsync(context, key)
@@ -184,11 +204,22 @@ namespace SharpPress.Services.Themes
                 Settings = settings,
                 Menus = _menus.ForView(themeId, path),
                 CssVariables = _settings.CssVariables(themeId, overrides),
-                CoreStylesheet = $"/assets/app.css?v={version}",
-                CoreScript = $"/assets/app.js?v={version}",
+                CoreStylesheet = CoreAssetUrl(environment, "assets/app.css", version),
+                CoreScript = CoreAssetUrl(environment, "assets/app.js", version),
                 Head = _filters.Apply(FilterKeys.PageHead, string.Empty) ?? string.Empty,
                 Footer = _filters.Apply(FilterKeys.PageFooter, string.Empty) ?? string.Empty
             };
+            if (general?.DiscourageSearchEngines == true)
+                view.Robots = "noindex,nofollow";
+            if (view.User.IsAdmin && !view.IsPreview)
+            {
+                view.AdminBarActive = true;
+                view.Head += $"<link rel=\"stylesheet\" href=\"{view.PathBase}{CoreAssetUrl(environment, "assets/admin-bar.css", version)}\" />";
+            }
+            var translator = context.RequestServices?.GetService<SharpPress.Localization.ITranslator>();
+            if (translator != null)
+                view.AdminBarHtml = AdminBar.Html(view, translator);
+            return view;
         }
 
         public static IReadOnlyList<ThemeLink> PostBreadcrumbs(string home, ThemePost post)
@@ -217,7 +248,7 @@ namespace SharpPress.Services.Themes
                 Tags = (tags ?? Enumerable.Empty<Tag>()).Select(tag => new ThemeLink(tag.Name, TagLink(tag.Slug))).ToList(),
                 Title = _filters.Apply(FilterKeys.PostTitle, post.Title) ?? string.Empty,
                 Url = HomeRoute.LinkFor(post),
-                Excerpt = _filters.Apply(FilterKeys.PostExcerpt, post.Excerpt ?? string.Empty) ?? string.Empty,
+                Excerpt = withContent || !SharpPress.Services.General.PostPasswords.IsProtected(post) ? _filters.Apply(FilterKeys.PostExcerpt, post.Excerpt ?? string.Empty) ?? string.Empty : string.Empty,
                 Content = withContent ? _filters.Apply(FilterKeys.PostContentRender, post.Content ?? string.Empty) ?? string.Empty : string.Empty,
                 Author = post.AuthorUsername ?? string.Empty,
                 Image = post.FeaturedImage ?? string.Empty,

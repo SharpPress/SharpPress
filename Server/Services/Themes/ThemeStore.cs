@@ -147,5 +147,36 @@ namespace SharpPress.Services.Themes
 
             return new(true, null, result.ThemeId);
         }
+
+        public async Task<IReadOnlyDictionary<string, StoreTheme>> UpdatesAsync(CancellationToken cancellationToken = default)
+        {
+            var updates = new Dictionary<string, StoreTheme>(StringComparer.OrdinalIgnoreCase);
+            IReadOnlyList<StoreTheme> themes;
+            try
+            {
+                themes = await ListAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+            {
+                return updates;
+            }
+
+            foreach (var theme in themes)
+            {
+                if (StateOf(theme) == StoreThemeState.UpdateAvailable)
+                    updates[theme.Id] = theme;
+            }
+
+            return updates;
+        }
+
+        public async Task<StoreInstallResult> UpdateAsync(string id, CancellationToken cancellationToken = default)
+        {
+            var updates = await UpdatesAsync(cancellationToken);
+            if (!updates.ContainsKey(id))
+                return new(false, new("core.admin.themes.noUpdate", new { name = id }), null);
+
+            return await InstallAsync(id, cancellationToken);
+        }
     }
 }

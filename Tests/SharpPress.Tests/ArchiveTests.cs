@@ -42,11 +42,11 @@ namespace SharpPress.Tests
             return new PostIndex(posts, categories, tags, postCategories, postTags);
         }
 
-        private static ThemePages Pages()
+        private static ThemePages Pages(bool discourage = false)
         {
             var themes = new ThemeManager();
             return new ThemePages(themes, new ThemeSettingsStore(themes), new ThemeRenderer(themes, Log), new FilterPipeline(Log),
-                new ServerConfig { SetupStep = 4, PanelDomain = "site.test", SiteSettings = new SiteSettings { General = new GeneralSettings { SiteName = "Site", DefaultLanguage = "en", EnabledLanguages = new List<string> { "en" } } } },
+                new ServerConfig { SetupStep = 4, PanelDomain = "site.test", SiteSettings = new SiteSettings { General = new GeneralSettings { SiteName = "Site", DefaultLanguage = "en", EnabledLanguages = new List<string> { "en" }, DiscourageSearchEngines = discourage } } },
                 new ThemePreviewStore(), new MenuStore(themes), new WidgetStore(themes, new WidgetRegistry()), Log,
                 new TranslationRegistry(Path.Combine(LocalizationTests.RepositoryRoot(), "Server", "lang")));
         }
@@ -239,8 +239,58 @@ namespace SharpPress.Tests
             Assert.Equal(HomeModel.DefaultPerPage, HomePerPage("x"));
         }
 
-        private static int HomePerPage(string? value)
-            => HomeModel.PerPage(new ThemeView { Settings = value == null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["postsPerPage"] = value } });
+        private static int HomePerPage(string? value, int sitePerPage = 0)
+            => HomeModel.PerPage(new ThemeView { Settings = value == null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["postsPerPage"] = value } }, sitePerPage);
+
+        [Fact]
+        public void PerPageUsesSiteSettingFirst()
+        {
+            Assert.Equal(7, HomePerPage("4", 7));
+            Assert.Equal(50, HomePerPage("4", 80));
+            Assert.Equal(4, HomePerPage("4", 0));
+            Assert.Equal(HomeModel.DefaultPerPage, HomePerPage(null, 0));
+        }
+
+        [Fact]
+        public void RobotsTextDisallowsWhenDiscouraged()
+        {
+            Assert.Equal("User-agent: *\nDisallow: /\n", SitemapBuilder.Robots("https://site.test/", true));
+            Assert.Contains("Allow: /", SitemapBuilder.Robots("https://site.test/", false));
+        }
+
+        [Fact]
+        public void ThemeViewIsNoindexWhenDiscouraged()
+        {
+            var context = new DefaultHttpContext();
+            Assert.Equal("index,follow", Pages(false).Create(context, "Home").Robots);
+            Assert.Equal("noindex,nofollow", Pages(true).Create(context, "Home").Robots);
+        }
+
+        [Fact]
+        public async Task PostsPageRoutesToTheListing()
+        {
+            var about = new Post { Id = 7, Title = "About", Slug = "about", Type = PostType.Page, Status = PostStatus.Published };
+            var news = new Post { Id = 8, Title = "News list", Slug = "news-list", Type = PostType.Page, Status = PostStatus.Published };
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetPostBySlugAsync"] = args => Task.FromResult(args[0] as string == "news-list" ? news : about)
+            });
+            var config = new ConfigManager(Path.Combine(Path.GetTempPath(), "sharppress-posts-page-" + Guid.NewGuid().ToString("N") + ".json"), Log, _ => null);
+            config.Config.SiteSettings = new SiteSettings { General = new GeneralSettings { HomePage = "about", PostsPage = "news-list" } };
+            var services = new ServiceCollection().AddLogging().AddSingleton(config).BuildServiceProvider();
+
+            var listing = new DefaultHttpContext { RequestServices = services };
+            listing.Request.Path = "/page/news-list";
+            await new SlugRoutingMiddleware(_ => Task.CompletedTask).InvokeAsync(listing, posts, new PluginEndpointDataSource(new ServiceCollection().BuildServiceProvider(), Log));
+            Assert.Equal(HomeRoute.PagePath, listing.Request.Path.Value);
+            Assert.Equal("News list", listing.Items[SlugRoutingMiddleware.PostsPageTitleKey]);
+
+            var single = new DefaultHttpContext { RequestServices = services };
+            single.Request.Path = "/page/about";
+            await new SlugRoutingMiddleware(_ => Task.CompletedTask).InvokeAsync(single, posts, new PluginEndpointDataSource(new ServiceCollection().BuildServiceProvider(), Log));
+            Assert.Equal("/PostView", single.Request.Path.Value);
+            Assert.False(single.Items.ContainsKey(SlugRoutingMiddleware.PostsPageTitleKey));
+        }
 
         [Fact]
         public void SitemapUsesRealLinksAndArchives()

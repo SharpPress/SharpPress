@@ -1,7 +1,5 @@
 @page "/admin/plugins"
 @model SharpPress.Pages.PluginsModel
-@inject SharpPress.Services.PluginManager pluginManager
-@inject SharpPress.Services.Localization.TranslationRegistry translations
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = T["core.admin.nav.groupPlugins"];
@@ -48,76 +46,7 @@ else
                 }
                 @foreach (var info in Model.Rows)
                 {
-                    var enabled = pluginManager.IsPluginEnabled(info.Name);
-                    var failed = !string.IsNullOrEmpty(info.Error);
-
-                    var alsoStops = info.Dependents.Count > 0 ? " " + T.Get("core.admin.plugins.alsoStops", new { names = string.Join(", ", info.Dependents) }) : "";
-                    var isOn = info.Enabled;
-                    var nameQuery = Uri.EscapeDataString(info.Name);
-                    <tr>
-                        <td class="sp-list-check"><input type="checkbox" name="ids" value="@info.Name" aria-label="@T.Get("core.admin.list.select", new { name = info.Name })" /></td>
-                        <td data-column="plugin">
-                            <div class="plugin-cell">
-                            @if (Model.IconUrl(info.Name, info.FilePath) is { } iconUrl)
-                            {
-                                <img class="store-icon plugin-icon" src="@iconUrl" alt="" width="40" height="40" loading="lazy" decoding="async" />
-                            }
-                            else
-                            {
-                                <span class="store-icon store-icon-letter plugin-icon" aria-hidden="true">@(string.IsNullOrEmpty(info.Name) ? "?" : info.Name[..1].ToUpperInvariant())</span>
-                            }
-                            <div>
-                                <p class="cell-title">@info.Name</p>
-                                <p class="field-help" dir="auto">@(string.IsNullOrEmpty(info.Description) ? T["core.admin.plugins.noDescription"] : translations.ForPlugin(info.Name)[info.Description])</p>
-                                @if (failed)
-                                {
-                                    <p class="error-text" dir="ltr">@info.Error</p>
-                                }
-                                @if (info.Requirements.Count > 0)
-                                {
-                                    <p class="plugin-deps">
-                                        <span class="field-help">@T["core.admin.plugins.needs"]</span>
-                                        @foreach (var requirement in info.Requirements)
-                                        {
-                                            var met = SharpPress.Services.PluginDependencies.Satisfies(pluginManager.RunningVersion(requirement.Name), requirement.MinVersion);
-                                            <span class="badge @(met ? "badge-success" : requirement.Optional ? "" : "badge-danger")" dir="ltr">@requirement.Describe()@(requirement.Optional ? " (" + T["core.admin.plugins.optional"] + ")" : "")</span>
-                                        }
-                                    </p>
-                                }
-                                @if (info.Dependents.Count > 0)
-                                {
-                                    <p class="field-help">@T.Get("core.admin.plugins.usedBy", new { names = string.Join(", ", info.Dependents) })</p>
-                                }
-                                <div class="sp-row-actions">
-                                    @if (Model.Updates.TryGetValue(info.Name, out var update))
-                                    {
-                                        <button type="submit" formaction="?handler=Update&amp;name=@nameQuery" data-busy-text="@T["core.admin.plugins.updating"]" aria-label="@T.Get("core.admin.plugins.updateNamed", new { name = info.Name, version = update.Version })">@T["core.admin.plugins.update"]</button>
-                                    }
-                                    <button type="submit" formaction="?handler=@(isOn ? "Disable" : "Enable")&amp;name=@nameQuery" data-confirm="@(isOn && alsoStops.Length > 0 ? T.Get("core.admin.plugins.confirmDisable", new { name = info.Name }) + alsoStops : null)">@(isOn ? T["core.admin.plugins.turnOff"] : T["core.admin.plugins.turnOn"])</button>
-                                    <button type="submit" class="is-danger" formaction="?handler=Remove&amp;name=@nameQuery" data-confirm="@(T.Get("core.admin.plugins.confirmRemove", new { name = info.Name }) + alsoStops)">@T["core.admin.plugins.remove"]</button>
-                                </div>
-                            </div>
-                            </div>
-                        </td>
-                        <td data-column="version" data-label="@T["core.admin.common.version"]" class="cell-muted" dir="ltr" hidden="@list.IsHidden("version")">
-                            @info.Version
-                            @if (Model.Updates.TryGetValue(info.Name, out var offer))
-                            {
-                                <span class="badge badge-warning" dir="auto">@T.Get("core.admin.plugins.updateAvailable", new { version = offer.Version })</span>
-                            }
-                        </td>
-                        <td data-column="author" data-label="@T["core.admin.posts.author"]" class="cell-muted" hidden="@list.IsHidden("author")">@(info.Author ?? T["core.admin.common.unknown"])</td>
-                        <td data-column="status" data-label="@T["core.admin.posts.status"]" hidden="@list.IsHidden("status")">
-                            @if (info.Enabled && !info.Running && info.WaitingFor.Count > 0)
-                            {
-                                <span class="badge badge-warning">@T.Get("core.admin.plugins.waiting", new { names = string.Join(", ", info.WaitingFor) })</span>
-                            }
-                            else
-                            {
-                                <span class="badge @(failed ? "badge-danger" : enabled ? "badge-success" : "")">@(failed ? T["core.admin.plugins.failed"] : enabled ? T["core.admin.plugins.on"] : T["core.admin.plugins.off"])</span>
-                            }
-                        </td>
-                    </tr>
+                    <partial name="_PluginRow" model="@Model.RowView(info, list)" />
                 }
             </tbody>
         </table>

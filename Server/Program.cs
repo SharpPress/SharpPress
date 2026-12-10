@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 2, Minor = 17, Patch = 8 };
+        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 17, Patch = 8 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -182,6 +182,7 @@ namespace SharpPress
             builder.Services.AddSingleton<ThemePreviewStore>();
             builder.Services.AddSingleton<ThemeInstaller>();
             builder.Services.AddSingleton<ThemeStore>();
+            builder.Services.AddSingleton(provider => new SharpPress.Services.General.AutoUpdates(new SharpPress.Services.General.DatabaseSiteOptionStore(provider.GetRequiredService<FeatherDatabase>())));
             builder.Services.AddSingleton<MenuStore>();
             builder.Services.AddSingleton<SharpPress.Services.Localization.TranslationRegistry>();
             builder.Services.AddSingleton<SharpPress.Localization.ITranslator>(provider => provider.GetRequiredService<SharpPress.Services.Localization.TranslationRegistry>().For());
@@ -195,6 +196,8 @@ namespace SharpPress
             builder.Services.AddOverridable<IDashboardService, DashboardService>();
             builder.Services.AddOverridable<IPostService, PostService>();
             builder.Services.AddScoped<PostTrash>();
+            builder.Services.AddScoped<IPostRevisionStore, DatabasePostRevisionStore>();
+            builder.Services.AddScoped<PostRevisions>();
             builder.Services.AddOverridable<ITaxonomyService, TaxonomyService>();
             builder.Services.AddOverridable<IMediaService, MediaService>();
 
@@ -251,6 +254,7 @@ namespace SharpPress
             await PrepareDatabase(database, logger);
             await configManager.AttachDatabaseAsync(database);
             SharpPress.Localization.SiteTime.Use(configManager.Config.SiteSettings?.General?.Timezone);
+            SharpPress.Helpers.Permalinks.Use(configManager.Config.SiteSettings?.General?.Permalink);
 
             app.UseCors("DynamicPolicy");
 
@@ -327,6 +331,23 @@ namespace SharpPress
                 }
             }, runImmediately: true);
 
+            serviceProvider.GetRequiredService<IScheduler>().Every("core:auto-updates", TimeSpan.FromHours(12), async _ =>
+            {
+                if (!database.IsConfigured)
+                    return;
+
+                using var scope = serviceProvider.CreateScope();
+                var services = scope.ServiceProvider;
+                var plugins = services.GetRequiredService<PluginStore>();
+                var themes = services.GetRequiredService<ThemeStore>();
+                await services.GetRequiredService<SharpPress.Services.General.AutoUpdates>().RunAsync(
+                    async () => (await plugins.UpdatesAsync()).Keys.ToList(),
+                    async name => (await plugins.UpdateAsync(name, "auto-update")).Succeeded,
+                    async () => (await themes.UpdatesAsync()).Keys.ToList(),
+                    async id => (await themes.UpdateAsync(id)).Succeeded,
+                    message => logger.Log(message));
+            });
+
             await app.RunAsync();
         }
 
@@ -345,6 +366,8 @@ namespace SharpPress
                 await database.CreateIndex<Tag>("Slug");
                 await database.CreateTable<PostMeta>();
                 await database.CreateIndex<PostMeta>("PostId");
+                await database.CreateTable<PostRevision>();
+                await database.CreateIndex<PostRevision>("PostId");
                 await database.CreateTable<PostCategory>();
                 await database.CreateIndex<PostCategory>("PostId");
                 await database.CreateIndex<PostCategory>("CategoryId");

@@ -32,6 +32,18 @@ namespace SharpPress.Models
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? PublishedAt { get; set; }
         public DateTime? ScheduledAt { get; set; }
+        [StringLength(200)] public string Password { get; set; } = "";
+    }
+
+    public class PostRevision : FeatherData
+    {
+        public int PostId { get; set; }
+        [StringLength(255)] public string Title { get; set; } = "";
+        [StringLength(255)] public string Slug { get; set; } = "";
+        public string Excerpt { get; set; } = "";
+        public string Content { get; set; } = "";
+        [StringLength(50)] public string AuthorUsername { get; set; } = "";
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 
     public class Category : FeatherData

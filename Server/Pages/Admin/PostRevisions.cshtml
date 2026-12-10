@@ -1,0 +1,77 @@
+@page "/admin/posts/{id:int}/revisions"
+@model SharpPress.Pages.PostRevisionsModel
+@using SharpPress.Services.General
+
+@{
+    Layout = "_AdminLayout";
+    var name = string.IsNullOrWhiteSpace(Model.Post?.Title) ? T["core.admin.posts.untitled"] : Model.Post!.Title;
+    ViewData["Title"] = T.Get("core.admin.revisions.title", new { name });
+}
+
+<div class="form-page">
+    <header class="page-header">
+        <h1>@ViewData["Title"]</h1>
+        <p><a href="/admin/posts/@Model.Post!.Id/edit">@T["core.admin.revisions.back"]</a></p>
+    </header>
+
+    @if (Model.Revisions.Count == 0)
+    {
+        <p class="cell-muted">@T["core.admin.revisions.empty"]</p>
+    }
+    else
+    {
+        <ol class="sp-revision-list">
+            @for (var index = 0; index < Model.Revisions.Count; index++)
+            {
+                var revision = Model.Revisions[index];
+                var newer = index == 0 ? 0 : Model.Revisions[index - 1].Id;
+                <li class="sp-revision">
+                    <span>@T.Date(revision.CreatedAt, "g")</span>
+                    <span class="cell-muted">@T.Get("core.admin.revisions.by", new { name = revision.AuthorUsername })</span>
+                    <a href="?left=@revision.Id&amp;right=@newer">@T["core.admin.revisions.compare"]</a>
+                    <form method="post" action="?handler=Restore&amp;revision=@revision.Id">@Html.AntiForgeryToken()<button type="submit" class="btn">@T["core.admin.revisions.restore"]</button></form>
+                </li>
+            }
+        </ol>
+
+        @if (Model.Left != null && Model.Right != null)
+        {
+            var leftLabel = Model.Left.Id == 0 ? T["core.admin.revisions.current"] : T.Date(Model.Left.When, "g");
+            var rightLabel = Model.Right.Id == 0 ? T["core.admin.revisions.current"] : T.Date(Model.Right.When, "g");
+            <section class="card" aria-labelledby="sp-compare-title">
+                <h2 id="sp-compare-title">@T["core.admin.revisions.compare"]</h2>
+                <p><strong>@T["core.admin.revisions.from"]:</strong> @leftLabel <strong>@T["core.admin.revisions.to"]:</strong> @rightLabel</p>
+
+                @if (Model.TitleChanged)
+                {
+                    <p><strong>@T["core.admin.revisions.titleChanged"]:</strong> <span class="sp-diff-del" dir="auto">@Model.Left.Title</span> <span class="sp-diff-add" dir="auto">@Model.Right.Title</span></p>
+                }
+
+                @if (Model.Identical)
+                {
+                    <p class="cell-muted">@T["core.admin.revisions.noChanges"]</p>
+                }
+                else
+                {
+                    <ul class="sp-diff">
+                        @foreach (var line in Model.Lines)
+                        {
+                            if (line.Kind == DiffKind.Added)
+                            {
+                                <li class="sp-diff-add" dir="auto"><span aria-hidden="true">+ </span>@line.Text</li>
+                            }
+                            else if (line.Kind == DiffKind.Removed)
+                            {
+                                <li class="sp-diff-del" dir="auto"><span aria-hidden="true">− </span>@line.Text</li>
+                            }
+                            else
+                            {
+                                <li dir="auto">@line.Text</li>
+                            }
+                        }
+                    </ul>
+                }
+            </section>
+        }
+    }
+</div>

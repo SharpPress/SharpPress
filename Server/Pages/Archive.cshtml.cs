@@ -58,7 +58,7 @@ namespace SharpPress.Pages
             var index = await _queries.IndexAsync();
             var match = Find(index, kind, slug, Request.Query["q"]);
             var view = _themePages.Create(HttpContext, string.Empty);
-            var perPage = HomeModel.PerPage(view);
+            var perPage = HomeModel.PerPage(view, HomeModel.SitePerPage(HttpContext.RequestServices));
             var requested = ThemePager.Parse(Request.Query["page"]);
 
             if (match == null || ThemePager.IsOutOfRange(requested, perPage, match.Posts.Count))

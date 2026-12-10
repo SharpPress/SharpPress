@@ -54,15 +54,41 @@ namespace SharpPress.Tests
             themes.Activate("child");
             var pages = Pages(themes);
 
-            Assert.Equal(new[] { "/theme-assets/child/assets/child.css?v=1.2.0" }, pages.Stylesheets("child"));
+            var url = $"/theme-assets/child/assets/child.css?v={AssetFingerprint.OfFile(Path.Combine(root, "child", "assets", "child.css"))}";
+            Assert.Equal(new[] { url }, pages.Stylesheets("child"));
             Assert.Empty(pages.Stylesheets("default"));
 
             var renderer = new ThemeRenderer(themes, Log);
             foreach (var layout in new[] { "default", "full-width" })
             {
                 var html = await renderer.RenderPageAsync(new ThemeView { Layout = layout, Stylesheets = pages.Stylesheets("child") }, "child");
-                Assert.Contains("href=\"/theme-assets/child/assets/child.css?v=1.2.0\"", html);
+                Assert.Contains($"href=\"{url}\"", html);
             }
+
+            Directory.Delete(root, true);
+        }
+
+        [Fact]
+        public void StylesheetUrlChangesWhenTheFileChanges()
+        {
+            var root = Directory.CreateTempSubdirectory().FullName;
+            Directory.CreateDirectory(Path.Combine(root, "default"));
+            File.WriteAllText(Path.Combine(root, "default", "theme.json"), """{ "id": "default", "name": "d", "version": "1.0.0" }""");
+            Directory.CreateDirectory(Path.Combine(root, "child", "assets"));
+            File.WriteAllText(Path.Combine(root, "child", "theme.json"), """{ "id": "child", "name": "Child", "version": "1.2.0", "parent": "default", "styles": [ "assets/child.css" ] }""");
+            var style = Path.Combine(root, "child", "assets", "child.css");
+            File.WriteAllText(style, "body{}");
+            var themes = new ThemeManager(root, new System.Version(9, 0, 0));
+            themes.Activate("child");
+            var pages = Pages(themes);
+
+            var before = pages.Stylesheets("child").Single();
+            File.WriteAllText(style, "body{color:red}");
+            var after = pages.Stylesheets("child").Single();
+            Assert.NotEqual(before, after);
+
+            File.WriteAllText(style, "body{}");
+            Assert.Equal(before, pages.Stylesheets("child").Single());
 
             Directory.Delete(root, true);
         }

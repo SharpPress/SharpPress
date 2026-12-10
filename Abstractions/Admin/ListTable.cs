@@ -5,7 +5,7 @@ namespace SharpPress.Pages
 {
     public sealed record ListQuery(string Status, string Search, string OrderBy, string Order, int Page, IReadOnlyDictionary<string, string> Filters)
     {
-        public static readonly string[] Reserved = { "status", "s", "orderby", "order", "paged", "handler" };
+        public static readonly string[] Reserved = { "status", "s", "orderby", "order", "paged", "handler", "bulk-edit" };
 
         public static ListQuery From(IQueryCollection query)
         {

@@ -89,7 +89,7 @@
 
     void Content()
     {
-        <div id="admin-notices" class="sp-notices" data-dismiss-label="@T["core.admin.notices.dismiss"]">@Html.Raw(SharpPress.Pages.AdminNotice.Html(SharpPress.Pages.AdminNotices.Take(TempData).Reverse(), SharpPress.Pages.AdminNotice.TokenFor(Context)))</div>
+        <div id="admin-notices" class="sp-notices" data-dismiss-label="@T["core.admin.notices.dismiss"]" data-nothing-selected="@T["core.admin.notices.nothingSelected"]" data-choose-action="@T["core.admin.notices.chooseAction"]">@Html.Raw(SharpPress.Pages.AdminNotice.Html(SharpPress.Pages.AdminNotices.Take(TempData).Reverse(), SharpPress.Pages.AdminNotice.TokenFor(Context)))</div>
         @RenderBody()
     }
 }
@@ -122,6 +122,7 @@
     <script src="~/assets/boost.js" asp-append-version="true" defer></script>
     <script src="~/assets/media.js" asp-append-version="true" defer></script>
     <script src="~/assets/quick-edit.js" asp-append-version="true" defer></script>
+    <script src="~/assets/menus.js" asp-append-version="true" defer></script>
     <script src="~/assets/vendor/alpine.min.js" asp-append-version="true" defer></script>
 </head>
 <body hx-boost="true" hx-target="#admin-content" hx-swap="innerHTML show:window:top" hx-headers='{"X-Shell":"admin"}'>

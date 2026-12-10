@@ -13,8 +13,12 @@
     <h1>@T["core.admin.nav.categories"]</h1>
 </header>
 
-<form method="post" asp-page-handler="Create" class="card">
-    <h2 class="card-title">@T["core.admin.categories.new"]</h2>
+<form method="post" asp-page-handler="@(Model.Editing ? "Update" : "Create")" class="card">
+    <h2 class="card-title">@(Model.Editing ? T["core.admin.categories.editTitle"] : T["core.admin.categories.new"])</h2>
+    @if (Model.Editing)
+    {
+        <input asp-for="NewCategory.Id" type="hidden" />
+    }
     <div class="field-row">
         <div class="field">
             <label for="category-name">@T["core.admin.common.name"]</label>
@@ -28,9 +32,9 @@
             <label for="category-parent">@T["core.admin.categories.inside"]</label>
             <select name="NewCategory.ParentId" id="category-parent">
                 <option value="0">@T["core.admin.categories.topLevel"]</option>
-                @foreach (var category in Model.Categories.Where(c => c.ParentId == 0))
+                @foreach (var category in Model.Categories.Where(c => c.ParentId == 0 && c.Id != Model.NewCategory.Id))
                 {
-                    <option value="@category.Id">@category.Name</option>
+                    <option value="@category.Id" selected="@(Model.NewCategory.ParentId == category.Id)">@category.Name</option>
                 }
             </select>
         </div>
@@ -39,7 +43,13 @@
         <label for="category-description">@T["core.admin.common.descriptionOptional"]</label>
         <textarea asp-for="NewCategory.Description" id="category-description" rows="2" dir="auto"></textarea>
     </div>
-    <button type="submit" class="btn btn-primary">@T["core.admin.categories.add"]</button>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">@T[Model.Editing ? "core.admin.categories.save" : "core.admin.categories.add"]</button>
+        @if (Model.Editing)
+        {
+            <a href="/admin/categories" class="btn">@T["core.admin.common.cancel"]</a>
+        }
+    </div>
 </form>
 
 @if (!list.AnyItems)
@@ -71,6 +81,7 @@ else
                             <td class="cell-title" data-column="name">
                                 <strong dir="auto">@(new string('—', depth)) @category.Name</strong>
                                 <div class="sp-row-actions">
+                                    <a href="?edit=@category.Id">@T["core.admin.categories.edit"]</a>
                                     <a href="@SharpPress.Services.Themes.ThemePages.CategoryLink(category.Slug)" hx-boost="false" target="_blank" rel="noopener">@T["core.admin.list.view"]</a>
                                     <button type="submit" class="is-danger" formaction="?handler=Delete&amp;id=@category.Id" data-confirm="@T.Get("core.admin.categories.confirmDelete", new { name = category.Name })">@T["core.admin.common.delete"]</button>
                                 </div>

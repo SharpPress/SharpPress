@@ -196,7 +196,7 @@ namespace SharpPress.Services
         {
             var user = await _featherDatabase.GetByColumn<User>("Email", request.Email);
 
-            if (user == null || !user.PasswordResetToken.Equals(request.Token, StringComparison.OrdinalIgnoreCase))
+            if (user == null || user.PasswordResetToken == null || !user.PasswordResetToken.Equals(request.Token, StringComparison.OrdinalIgnoreCase))
             {
                 return (false, "Invalid email or reset token.");
             }
@@ -215,6 +215,27 @@ namespace SharpPress.Services
             _logger.Log($"✅ Password reset successfully for user: {user.Email}");
             await _eventBus.PublishAsync(new PasswordResetEvent(user));
             return (true, "Your password has been reset successfully. You can now log in.");
+        }
+
+        public async Task<User?> StartPasswordResetAsync(string login)
+        {
+            var value = (login ?? string.Empty).Trim();
+            if (value.Length == 0)
+                return null;
+
+            var user = value.Contains('@')
+                ? await _featherDatabase.GetByColumn<User>("Email", value)
+                : await _featherDatabase.GetByColumn<User>("Username", value);
+            if (user == null || string.IsNullOrWhiteSpace(user.Email))
+                return null;
+
+            user.PasswordResetToken = _authService.GenerateResetToken();
+            user.PasswordResetTokenExpiry = DateTime.UtcNow.AddHours(24);
+            user.UpdatedAt = DateTime.UtcNow;
+            await _featherDatabase.SaveData(user);
+            InvalidateUserCache(user.Username);
+            _logger.Log($"Password reset requested for user '{user.Username}'");
+            return user;
         }
 
         public async Task<(bool success, string message)> UpdateUserProfileAsync(string username, User updatedUser)

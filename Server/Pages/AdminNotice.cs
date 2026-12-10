@@ -92,6 +92,9 @@ namespace SharpPress.Pages
         public static bool IsHtmx(this Microsoft.AspNetCore.Mvc.RazorPages.PageModel page)
             => page.Request.Headers["HX-Request"] == "true";
 
+        public static void SendNotice(this Microsoft.AspNetCore.Mvc.RazorPages.PageModel page, AdminNotice notice)
+            => page.Response.Headers["HX-Notice"] = Uri.EscapeDataString(notice.Html());
+
         public static Microsoft.AspNetCore.Mvc.IActionResult NoticeResult(this Microsoft.AspNetCore.Mvc.RazorPages.PageModel page, AdminNotice notice, bool swap = true)
         {
             if (!swap)

@@ -47,11 +47,73 @@
             <label asp-for="Input.FooterText">@T["core.admin.settings.footerText"]</label>
             <input type="text" asp-for="Input.FooterText" dir="auto" />
         </div>
+    </section>
+
+    <section class="card" id="reading" data-tab-panel="reading" hidden="@(Model.ActiveTab != SettingsTabs.Reading)">
+        <h2 class="card-title">@T["core.admin.settings.reading"]</h2>
+        <fieldset class="field">
+            <legend>@T["core.admin.reading.home"]</legend>
+            <label class="check"><input type="radio" name="Input.HomeMode" value="latest" checked="@(Model.Input.HomeMode == "latest")" /> @T["core.admin.reading.latest"]</label>
+            <label class="check"><input type="radio" name="Input.HomeMode" value="page" checked="@(Model.Input.HomeMode == "page")" /> @T["core.admin.reading.page"]</label>
+            @if (Model.PublishedPages.Count > 0)
+            {
+                <select name="Input.HomePageSlug" id="reading-home-page" aria-label="@T["core.admin.reading.page"]" disabled="@(Model.Input.HomeMode != "page")">
+                    @foreach (var choice in Model.PublishedPages)
+                    {
+                        <option value="@choice.Slug" selected="@(string.Equals(choice.Slug, Model.Input.HomePageSlug, StringComparison.OrdinalIgnoreCase))" dir="auto">@choice.Title</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <p class="field-help">@T["core.admin.reading.noPages"]</p>
+            }
+            <label class="check"><input type="radio" name="Input.HomeMode" value="path" checked="@(Model.Input.HomeMode == "path")" /> @T["core.admin.reading.path"]</label>
+            <input type="text" name="Input.HomePath" id="reading-home-path" aria-label="@T["core.admin.reading.path"]" value="@Model.Input.HomePath" maxlength="200" placeholder="/shop" dir="ltr" disabled="@(Model.Input.HomeMode != "path")" />
+        </fieldset>
+
         <div class="field">
-            <label asp-for="Input.HomePage">@T["core.admin.settings.homePage"]</label>
-            <input type="text" asp-for="Input.HomePage" maxlength="200" placeholder="about, /shop" dir="ltr" />
-            <p class="field-help">@T["core.admin.settings.homePageHelp"]</p>
+            <label for="reading-posts-page">@T["core.admin.reading.postsPage"]</label>
+            <select name="Input.PostsPage" id="reading-posts-page">
+                <option value="">@T["core.admin.reading.none"]</option>
+                @foreach (var choice in Model.PublishedPages)
+                {
+                    <option value="@choice.Slug" selected="@(string.Equals(choice.Slug, Model.Input.PostsPage, StringComparison.OrdinalIgnoreCase))" dir="auto">@choice.Title</option>
+                }
+            </select>
+            <p class="field-help">@T["core.admin.reading.postsPageHelp"]</p>
         </div>
+
+        <div class="field">
+            <label for="reading-per-page">@T["core.admin.reading.perPage"]</label>
+            <input type="number" name="Input.PostsPerPage" id="reading-per-page" min="0" max="50" value="@Model.Input.PostsPerPage" />
+            <p class="field-help">@T["core.admin.reading.perPageHelp"]</p>
+        </div>
+
+        <div class="field">
+            <label class="check"><input type="checkbox" name="Input.DiscourageSearchEngines" value="true" checked="@Model.Input.DiscourageSearchEngines" /> @T["core.admin.reading.discourage"]</label>
+            <p class="field-help">@T["core.admin.reading.discourageHelp"]</p>
+        </div>
+    </section>
+
+    <section class="card" id="permalinks" data-tab-panel="permalinks" hidden="@(Model.ActiveTab != SettingsTabs.Permalinks)">
+        <h2 class="card-title">@T["core.admin.settings.permalinks"]</h2>
+        <p class="field-help">@T["core.admin.permalinks.intro"]</p>
+        <fieldset class="field">
+            @foreach (var option in Model.PermalinkOptions)
+            {
+                <label class="check"><input type="radio" name="Input.PermalinkChoice" value="@option.Value" checked="@(Model.Input.PermalinkChoice == option.Value)" /> @T[option.LabelKey]</label>
+                <code dir="ltr" class="sp-permalink-example">@option.Example</code>
+            }
+            <label class="check"><input type="radio" name="Input.PermalinkChoice" value="custom" checked="@(Model.Input.PermalinkChoice == "custom")" /> @T["core.admin.permalinks.custom"]</label>
+            <input type="text" name="Input.PermalinkCustom" id="permalink-custom" aria-label="@T["core.admin.permalinks.custom"]" value="@Model.Input.PermalinkCustom" maxlength="100" dir="ltr" placeholder="/{year}/{slug}" />
+            @if (Model.CustomExample.Length > 0)
+            {
+                <code dir="ltr" class="sp-permalink-example">@Model.CustomExample</code>
+            }
+        </fieldset>
+        <p class="field-help">@T["core.admin.permalinks.tokens"]</p>
+        <p class="field-help">@T["core.admin.permalinks.pagesNote"]</p>
     </section>
 
     <section class="card" id="languages" data-tab-panel="languages" hidden="@(Model.ActiveTab != SettingsTabs.Languages)">

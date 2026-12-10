@@ -114,16 +114,19 @@ namespace SharpPress.Services
 
         public async Task<IReadOnlyDictionary<string, StorePlugin>> UpdatesAsync(CancellationToken cancellationToken = default)
         {
-            IReadOnlyList<StorePlugin> all;
             try
             {
-                all = await CachedListAsync(cancellationToken);
+                return await CheckUpdatesAsync(cancellationToken);
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
             {
                 return new Dictionary<string, StorePlugin>();
             }
+        }
 
+        public async Task<IReadOnlyDictionary<string, StorePlugin>> CheckUpdatesAsync(CancellationToken cancellationToken = default)
+        {
+            var all = await CachedListAsync(cancellationToken);
             return PickUpdates(all.Select(plugin => (plugin, InstalledName(plugin), InstalledVersion(plugin), IsIncompatible(plugin))));
         }
 

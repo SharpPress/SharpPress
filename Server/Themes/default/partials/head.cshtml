@@ -14,14 +14,14 @@ else
 {
     <link rel="preload" href="@Model.Asset("assets/fonts/inter-latin.woff2")" as="font" type="font/woff2" crossorigin />
 }
-<link rel="stylesheet" href="@Model.Asset("assets/theme.css")?v=@Model.ThemeVersion" />
+<link rel="stylesheet" href="@(Model.ThemeStylesheet ?? Model.Asset("assets/theme.css"))" />
 @foreach (var stylesheet in Model.Stylesheets)
 {
     <link rel="stylesheet" href="@stylesheet" />
 }
 <style>@Raw(Model.CssVariables)</style>
 <meta name="htmx-config" content='{"includeIndicatorStyles":false,"historyCacheSize":0,"refreshOnHistoryMiss":true}' />
-<script src="@Model.Asset("assets/theme.js")?v=@Model.ThemeVersion" defer></script>
+<script src="@(Model.ThemeScript ?? Model.Asset("assets/theme.js"))" defer></script>
 <script src="/assets/vendor/htmx.min.js" defer></script>
 <script src="/assets/boost.js" defer></script>
 <link rel="icon" href="@(string.IsNullOrEmpty(Model.Setting("icon")) ? "/assets/logo.svg" : Model.Setting("icon"))" />

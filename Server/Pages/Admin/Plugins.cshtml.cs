@@ -1,10 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using SharpPress.Models;
 using SharpPress.Services;
+using SharpPress.Services.General;
 
 namespace SharpPress.Pages
 {
+    public sealed record PluginRowView(PluginInfo Info, ListView List, string? IconUrl, StorePlugin? Offer, AutoUpdateToggle Toggle);
+
     public class PluginsModel : PageModel
     {
         private readonly IUserService userService;
@@ -30,17 +35,68 @@ namespace SharpPress.Pages
 
         public IReadOnlyDictionary<string, StorePlugin> Updates { get; private set; } = new Dictionary<string, StorePlugin>();
 
-        public async Task<IActionResult> OnGet()
-        {
-            if (await RequireAdminAsync() == null)
-                return RedirectToPage("/Login");
+        public IReadOnlyCollection<string> AutoPlugins { get; private set; } = Array.Empty<string>();
 
+        private async Task LoadStateAsync()
+        {
             if (HttpContext.RequestServices.GetService<PluginStore>() is { } store)
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted);
                 timeout.CancelAfter(TimeSpan.FromSeconds(5));
                 Updates = await store.UpdatesAsync(timeout.Token);
             }
+
+            AutoPlugins = await HttpContext.RequestServices.GetRequiredService<AutoUpdates>().ListAsync(AutoUpdates.Plugins);
+        }
+
+        public PluginRowView RowView(PluginInfo info, ListView list)
+            => new(info, list, IconUrl(info.Name, info.FilePath), Updates.TryGetValue(info.Name, out var offer) ? offer : null,
+                AutoUpdates.ToggleFor("name", info.Name, AutoPlugins.Contains(info.Name, StringComparer.OrdinalIgnoreCase)));
+
+        private async Task<IActionResult> RowResultAsync(string name, AdminNotice notice, string username)
+        {
+            this.SendNotice(notice);
+            if (!pluginManager.GetLoadedPlugins().TryGetValue(name, out var info))
+                return RemovedRow();
+
+            await LoadStateAsync();
+            var list = ListTable.Apply(Array.Empty<PluginInfo>(), ListQuery.From(Request.Query), Definition(T, Updates), Request.PathBase + "/admin/plugins",
+                HttpContext.RequestServices.GetRequiredService<SharpPress.Pages.ScreenOptionsStore>().Get(username, Screen)).View;
+            return Fragment("_PluginRow", RowView(info, list));
+        }
+
+        private IActionResult RemovedRow() => Content(string.Empty, "text/html; charset=utf-8");
+
+        private PartialViewResult Fragment<TView>(string view, TView model)
+            => new()
+            {
+                ViewName = view,
+                ViewData = new ViewDataDictionary<TView>(new EmptyModelMetadataProvider(), ModelState) { Model = model }
+            };
+
+        private static AdminNotice Notice(bool ok, string message) => ok ? AdminNotice.Success(message) : AdminNotice.Error(message);
+
+        public async Task<IActionResult> OnPostAutoUpdateAsync(string name, bool on)
+        {
+            if (await RequireAdminAsync() == null)
+                return RedirectToPage("/Login");
+
+            if (!pluginManager.GetLoadedPlugins().ContainsKey(name))
+                return NotFound();
+
+            await HttpContext.RequestServices.GetRequiredService<AutoUpdates>().SetAsync(AutoUpdates.Plugins, name, on);
+            if (!this.IsHtmx())
+                return RedirectToPage();
+
+            return Fragment("_AutoUpdateToggle", AutoUpdates.ToggleFor("name", name, on));
+        }
+
+        public async Task<IActionResult> OnGet()
+        {
+            if (await RequireAdminAsync() == null)
+                return RedirectToPage("/Login");
+
+            await LoadStateAsync();
 
             var admin = await RequireAdminAsync();
             var options = HttpContext.RequestServices.GetRequiredService<SharpPress.Pages.ScreenOptionsStore>().Get(admin?.Username, Screen);
@@ -128,11 +184,17 @@ namespace SharpPress.Pages
             var store = HttpContext.RequestServices.GetRequiredService<PluginStore>();
             var result = await store.UpdateAsync(name, admin.Username, HttpContext.RequestAborted);
             var version = pluginManager.GetLoadedPlugins().TryGetValue(name, out var info) ? info.Version : string.Empty;
-            StatusMessage = result.Succeeded ? T.Get("core.admin.plugins.updated", new { name, version }) : result.Error!.In(T);
+            var message = result.Succeeded ? T.Get("core.admin.plugins.updated", new { name, version }) : result.Error!.In(T);
             if (result.Succeeded && result.Dependencies.Count > 0)
-                StatusMessage += " " + T.Get("core.admin.plugins.dependencyInstalled", new { names = string.Join(", ", result.Dependencies), name });
-            StatusIsError = !result.Succeeded;
-            return RedirectToPage();
+                message += " " + T.Get("core.admin.plugins.dependencyInstalled", new { names = string.Join(", ", result.Dependencies), name });
+            if (!this.IsHtmx())
+            {
+                StatusMessage = message;
+                StatusIsError = !result.Succeeded;
+                return RedirectToPage();
+            }
+
+            return await RowResultAsync(name, Notice(result.Succeeded, message), admin.Username);
         }
 
         public static readonly IReadOnlyDictionary<string, string> IconTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -203,35 +265,68 @@ namespace SharpPress.Pages
 
         public async Task<IActionResult> OnPostEnableAsync(string name)
         {
-            if (await RequireAdminAsync() == null)
+            var admin = await RequireAdminAsync();
+            if (admin == null)
                 return RedirectToPage("/Login");
 
             var ok = await pluginManager.EnablePluginAsync(name);
-            StatusMessage = T.Get(ok ? "core.admin.plugins.enabled" : "core.admin.plugins.enableFailed", new { name });
-            StatusIsError = !ok;
-            return ok ? AfterStart(name) : RedirectToPage();
+            var message = T.Get(ok ? "core.admin.plugins.enabled" : "core.admin.plugins.enableFailed", new { name });
+            if (!this.IsHtmx())
+            {
+                StatusMessage = message;
+                StatusIsError = !ok;
+                return ok ? AfterStart(name) : RedirectToPage();
+            }
+
+            if (ok && HttpContext.RequestServices.GetService<SetupQueue>()?.AddPlugin(name) == true)
+            {
+                Response.Headers["HX-Redirect"] = Request.PathBase + "/admin/setup";
+                return new OkResult();
+            }
+
+            return await RowResultAsync(name, Notice(ok, message), admin.Username);
         }
 
         public async Task<IActionResult> OnPostDisableAsync(string name)
         {
-            if (await RequireAdminAsync() == null)
+            var admin = await RequireAdminAsync();
+            if (admin == null)
                 return RedirectToPage("/Login");
 
             var ok = await pluginManager.DisablePluginAsync(name);
-            StatusMessage = T.Get(ok ? "core.admin.plugins.disabled" : "core.admin.plugins.disableFailed", new { name });
-            StatusIsError = !ok;
-            return RedirectToPage();
+            var message = T.Get(ok ? "core.admin.plugins.disabled" : "core.admin.plugins.disableFailed", new { name });
+            if (!this.IsHtmx())
+            {
+                StatusMessage = message;
+                StatusIsError = !ok;
+                return RedirectToPage();
+            }
+
+            return await RowResultAsync(name, Notice(ok, message), admin.Username);
         }
 
         public async Task<IActionResult> OnPostRemoveAsync(string name)
         {
-            if (await RequireAdminAsync() == null)
+            var admin = await RequireAdminAsync();
+            if (admin == null)
                 return RedirectToPage("/Login");
 
             var ok = await pluginManager.RemovePluginAsync(name);
-            StatusMessage = T.Get(ok ? "core.admin.plugins.removed" : "core.admin.plugins.removeFailed", new { name });
-            StatusIsError = !ok;
-            return RedirectToPage();
+            var message = T.Get(ok ? "core.admin.plugins.removed" : "core.admin.plugins.removeFailed", new { name });
+            if (!this.IsHtmx())
+            {
+                StatusMessage = message;
+                StatusIsError = !ok;
+                return RedirectToPage();
+            }
+
+            if (ok)
+            {
+                this.SendNotice(Notice(true, message));
+                return RemovedRow();
+            }
+
+            return await RowResultAsync(name, Notice(false, message), admin.Username);
         }
 
         private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();

@@ -106,6 +106,7 @@ namespace SharpPress.Services.General
                 await _db.Delete<PostTag>(pt.Id);
 
             await _db.DeleteByLinq<PostMeta>(m => m.PostId == id);
+            await _db.DeleteByLinq<PostRevision>(r => r.PostId == id);
 
             await _db.Delete<Post>(id);
             _logger.Log($"Post deleted: {post.Title}");

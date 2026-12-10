@@ -29,6 +29,15 @@ namespace SharpPress.Services
         Task<List<Tag>> GetPostTagsAsync(int postId);
     }
 
+    public interface IPostRevisionStore
+    {
+        Task<List<PostRevision>> ForPostAsync(int postId);
+        Task<PostRevision?> GetAsync(int id);
+        Task AddAsync(PostRevision revision);
+        Task DeleteAsync(int id);
+        Task DeleteForPostAsync(int postId);
+    }
+
     public interface ITaxonomyService
     {
         Task<List<Category>> GetAllCategoriesAsync();
@@ -109,6 +118,7 @@ namespace SharpPress.Services
         Task<(User user, string message)> RefreshTokenAsync(RefreshTokenRequest request);
         Task<(bool success, string message)> ChangePasswordAsync(string username, string currentPassword, string newPassword);
         Task<(bool success, string message)> ConfirmPasswordResetAsync(ChangePasswordRequest request);
+        Task<User?> StartPasswordResetAsync(string login);
         Task<(bool success, string message)> UpdateUserProfileAsync(string username, User updatedUser);
         Task<(bool success, string message)> DeleteUserAsync(string username);
         Task<User> GetUserByUsername(string username);

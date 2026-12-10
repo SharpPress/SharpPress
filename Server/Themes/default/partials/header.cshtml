@@ -61,7 +61,18 @@
                                         <ul class="sub-menu">
                                             @foreach (var child in item.Children)
                                             {
-                                                <li><a href="@child.Url" aria-current="@(child.IsCurrent ? "page" : null)">@child.Label</a></li>
+                                                <li class="@(child.Children.Count > 0 ? "has-children" : null)">
+                                                    <a href="@child.Url" aria-current="@(child.IsCurrent ? "page" : null)">@child.Label</a>
+                                                    @if (child.Children.Count > 0)
+                                                    {
+                                                        <ul class="sub-menu sub-menu-nested">
+                                                            @foreach (var grandchild in child.Children)
+                                                            {
+                                                                <li><a href="@grandchild.Url" aria-current="@(grandchild.IsCurrent ? "page" : null)">@grandchild.Label</a></li>
+                                                            }
+                                                        </ul>
+                                                    }
+                                                </li>
                                             }
                                         </ul>
                                     }

@@ -1,0 +1,95 @@
+:root {
+    --sp-admin-bar-height: 2.25rem;
+}
+
+body.sp-has-admin-bar {
+    margin-top: var(--sp-admin-bar-height);
+}
+
+.sp-admin-bar {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: var(--sp-admin-bar-height);
+    z-index: 10000;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-inline: 0.75rem;
+    background: #1d2327;
+    color: #f0f0f1;
+    font: 13px/1.4 system-ui, sans-serif;
+}
+
+.sp-admin-bar ul {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sp-admin-bar a,
+.sp-admin-bar summary {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    color: #f0f0f1;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.sp-admin-bar a:hover,
+.sp-admin-bar summary:hover {
+    background: #2c3338;
+}
+
+.sp-admin-bar a:focus-visible,
+.sp-admin-bar summary:focus-visible {
+    outline: 2px solid #72aee6;
+    outline-offset: 1px;
+}
+
+.sp-admin-bar-menu {
+    position: relative;
+}
+
+.sp-admin-bar-menu > summary {
+    list-style: none;
+}
+
+.sp-admin-bar-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.sp-admin-bar-menu > ul {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    z-index: 1;
+    display: grid;
+    min-inline-size: 10rem;
+    padding: 0.25rem 0;
+    background: #1d2327;
+    border: 1px solid #3c434a;
+}
+
+.sp-admin-bar-menu > ul a {
+    display: block;
+}
+
+@media (max-width: 600px) {
+    .sp-admin-bar-customize {
+        display: none;
+    }
+}
+
+@media print {
+    .sp-admin-bar {
+        display: none;
+    }
+
+    body.sp-has-admin-bar {
+        margin-top: 0;
+    }
+}

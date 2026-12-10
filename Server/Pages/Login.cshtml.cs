@@ -20,6 +20,9 @@ namespace SharpPress.Pages
         public string? ErrorMessage { get; set; }
         public bool ShowTwoFactor { get; set; }
 
+        [BindProperty(SupportsGet = true)]
+        public string? ReturnUrl { get; set; }
+
         private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
 
         public LoginModel(FeatherDatabase database, IAuthenticationService authService, Logger logger)
@@ -38,7 +41,7 @@ namespace SharpPress.Pages
             return Page();
         }
 
-        public async Task<IActionResult> OnPostAsync(string return_url = "")
+        public async Task<IActionResult> OnPostAsync()
         {
             if (!ModelState.IsValid)
                 return Page();
@@ -98,8 +101,8 @@ namespace SharpPress.Pages
                 string token = _authService.GenerateJwtToken(user);
                 Response.Cookies.Append("X-Access-Token", token, _authService.CreateAuthCookieOptions());
 
-                if (!string.IsNullOrWhiteSpace(return_url) && Url.IsLocalUrl(return_url))
-                    return LocalRedirect(return_url);
+                if (ScreenOptionsModel.IsLocal(ReturnUrl) && Url.IsLocalUrl(ReturnUrl))
+                    return LocalRedirect(ReturnUrl!);
 
                 return Redirect(user.HasRole(UserRole.Admin) ? "/admin" : "/");
             }

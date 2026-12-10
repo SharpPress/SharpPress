@@ -17,7 +17,7 @@
         _ => T["core.admin.list.modified"]
     };
 }
-<tr data-post-row="@post.Id">
+<tr data-quick-item="@post.Id">
     <td class="sp-list-check"><input type="checkbox" name="ids" value="@post.Id" aria-label="@T.Get("core.admin.list.select", new { name })" /></td>
     <td class="cell-title" data-column="title">
         @if (post.Status == PostStatus.Trash)
@@ -32,6 +32,10 @@
         {
             <span class="cell-muted">— @T["core.admin.postStatus." + post.Status]</span>
         }
+        @if (!string.IsNullOrEmpty(post.Password) && post.Status != PostStatus.Trash)
+        {
+            <span class="cell-muted">— @T["core.admin.editor.protectedNote"]</span>
+        }
         <div class="sp-row-actions">
             @if (post.Status == PostStatus.Trash)
             {
@@ -45,7 +49,7 @@
                 <button type="submit" class="is-danger" formaction="?handler=Trash&amp;id=@post.Id">@T["core.admin.posts.trash"]</button>
                 @if (post.Status == PostStatus.Published && !string.IsNullOrEmpty(post.Slug))
                 {
-                    <a href="/@post.Slug" hx-boost="false" target="_blank" rel="noopener">@T["core.admin.list.view"]</a>
+                    <a href="@SharpPress.Helpers.HomeRoute.LinkFor(post)" hx-boost="false" target="_blank" rel="noopener">@T["core.admin.list.view"]</a>
                 }
             }
         </div>

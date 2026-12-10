@@ -23,6 +23,8 @@ namespace SharpPress.Pages
         public IReadOnlyDictionary<int, int> Counts { get; private set; } = new Dictionary<int, int>();
         public ListView List { get; private set; } = null!;
 
+        public bool Editing { get; private set; }
+
         public const string Screen = "categories";
 
         [BindProperty]
@@ -61,6 +63,11 @@ namespace SharpPress.Pages
                 return RedirectToPage("/Login");
 
             Categories = await _taxonomyService.GetAllCategoriesAsync();
+            if (int.TryParse(Request.Query["edit"], out var editId) && Categories.FirstOrDefault(category => category.Id == editId) is { } editing)
+            {
+                NewCategory = editing;
+                Editing = true;
+            }
             CategoryTree = _taxonomyService.BuildCategoryTree(Categories);
             var rows = new List<(Category Category, int Depth)>();
             void Add(IEnumerable<CategoryNode> nodes, int depth)
@@ -116,6 +123,55 @@ namespace SharpPress.Pages
                 await _taxonomyService.CreateCategoryAsync(NewCategory);
                 TempData["Flash"] = HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()["core.admin.categories.added"];
             }
+            return RedirectToPage();
+        }
+
+        public async Task<IActionResult> OnPostUpdateAsync()
+        {
+            var user = await _userService.GetUserAsync(User);
+            if (user == null || !user.HasRole(UserRole.Admin))
+                return RedirectToPage("/Login");
+
+            var category = await _taxonomyService.GetCategoryByIdAsync(NewCategory.Id);
+            if (category == null)
+                return RedirectToPage();
+
+            var translator = T;
+            var name = (NewCategory.Name ?? string.Empty).Trim();
+            if (name.Length == 0)
+            {
+                TempData.Notify(AdminNotice.Error(translator["core.admin.categories.nameRequired"]));
+                return RedirectToPage(new { edit = category.Id });
+            }
+
+            var slug = PostService.GenerateSlug(string.IsNullOrWhiteSpace(NewCategory.Slug) ? name : NewCategory.Slug);
+            var clash = await _taxonomyService.GetCategoryBySlugAsync(slug);
+            if (clash != null && clash.Id != category.Id)
+            {
+                TempData.Notify(AdminNotice.Error(translator["core.admin.categories.slugTaken"]));
+                return RedirectToPage(new { edit = category.Id });
+            }
+
+            var parentId = NewCategory.ParentId;
+            if (parentId == category.Id)
+            {
+                TempData.Notify(AdminNotice.Error(translator["core.admin.categories.cannotParentSelf"]));
+                return RedirectToPage(new { edit = category.Id });
+            }
+            if (parentId != 0 && (await _taxonomyService.GetChildCategoriesAsync(category.Id)).Count > 0)
+            {
+                TempData.Notify(AdminNotice.Error(translator["core.admin.categories.hasChildren"]));
+                return RedirectToPage(new { edit = category.Id });
+            }
+            if (parentId != 0 && await _taxonomyService.GetCategoryByIdAsync(parentId) == null)
+                parentId = 0;
+
+            category.Name = name;
+            category.Slug = slug;
+            category.Description = (NewCategory.Description ?? string.Empty).Trim();
+            category.ParentId = parentId;
+            await _taxonomyService.UpdateCategoryAsync(category);
+            TempData.Notify(AdminNotice.Success(translator["core.admin.categories.updated"]));
             return RedirectToPage();
         }
 

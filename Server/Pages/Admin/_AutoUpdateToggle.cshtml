@@ -1,0 +1,8 @@
+@model SharpPress.Services.General.AutoUpdateToggle
+<span class="sp-auto-toggle">
+    <button type="button" class="btn" aria-pressed="@(Model.On ? "true" : "false")" hx-post="@Model.Url" hx-target="closest .sp-auto-toggle" hx-swap="outerHTML">@T[Model.On ? "core.admin.auto.off" : "core.admin.auto.on"]</button>
+    @if (Model.On)
+    {
+        <span class="badge badge-success">@T["core.admin.auto.isOn"]</span>
+    }
+</span>

@@ -65,6 +65,35 @@ namespace SharpPress.Tests
         private void Publish(string json) => _responses["https://store.test/themes.json"] = Encoding.UTF8.GetBytes(json);
 
         [Fact]
+        public async Task ThemeUpdatesCompareVersions()
+        {
+            Assert.True((await _installer.InstallAsync(new MemoryStream(Package("blue", "1.0.0")))).Succeeded);
+            Assert.True((await _installer.InstallAsync(new MemoryStream(Package("red", "2.0.0")))).Succeeded);
+            Publish("""{ "themes": [ { "Id": "blue", "Name": "Blue", "Version": "1.1.0" }, { "Id": "red", "Name": "Red", "Version": "2.0.0" }, { "Id": "green", "Name": "Green", "Version": "1.0.0" } ] }""");
+
+            var updates = await Store().UpdatesAsync();
+
+            Assert.Equal(new[] { "blue" }, updates.Keys);
+            Assert.False((await Store().UpdateAsync("red")).Succeeded);
+        }
+
+        [Fact]
+        public async Task ThemeUpdateOverwritesAndKeepsSettings()
+        {
+            Assert.True((await _installer.InstallAsync(new MemoryStream(Package("blue", "1.0.0")))).Succeeded);
+            Directory.CreateDirectory(Path.Combine(_root, ".data"));
+            File.WriteAllText(Path.Combine(_root, ".data", "settings-blue.json"), """{ "accent": "#123456" }""");
+            _responses["https://store.test/blue.zip"] = Package("blue", "1.1.0");
+            Publish("""{ "themes": [ { "Id": "blue", "Name": "Blue", "Version": "1.1.0", "DownloadUrl": "https://store.test/blue.zip" } ] }""");
+
+            var result = await Store().UpdateAsync("blue");
+
+            Assert.True(result.Succeeded);
+            Assert.Equal("1.1.0", _themes.Find("blue")?.Manifest?.Version);
+            Assert.Equal("#123456", new ThemeSettingsStore(_themes).StoredValues("blue")["accent"]);
+        }
+
+        [Fact]
         public async Task ListsValidThemesOnly()
         {
             Publish("""{ "themes": [ { "Id": "blue", "Name": "Blue" }, { "Id": "Bad Id", "Name": "x" }, { "Id": "noname", "Name": "" } ] }""");

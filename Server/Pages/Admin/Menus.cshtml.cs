@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SharpPress.Helpers;
@@ -7,8 +8,12 @@ using SharpPress.Services.Themes;
 
 namespace SharpPress.Pages.Admin
 {
+    public sealed record MenuSource(string Label, string Url);
+
     public class MenusModel : PageModel
     {
+        public const int MaxPostSources = 50;
+
         private readonly IUserService _userService;
         private readonly MenuStore _menus;
         private readonly IPostService _posts;
@@ -25,7 +30,10 @@ namespace SharpPress.Pages.Admin
         public IReadOnlyList<string> Locations { get; private set; } = Array.Empty<string>();
         public string Location { get; private set; } = "primary";
         public List<MenuRow> Rows { get; private set; } = new();
-        public List<(string Group, string Label, string Url)> Suggestions { get; private set; } = new();
+        public IReadOnlyList<MenuSource> PageSources { get; private set; } = Array.Empty<MenuSource>();
+        public IReadOnlyList<MenuSource> PostSources { get; private set; } = Array.Empty<MenuSource>();
+        public IReadOnlyList<MenuSource> CategorySources { get; private set; } = Array.Empty<MenuSource>();
+        public IReadOnlyDictionary<string, int> ItemCounts { get; private set; } = new Dictionary<string, int>();
 
         public static string LocationLabel(SharpPress.Localization.ITranslator t, string location)
             => t.Has("core.admin.menus.location." + location) ? t["core.admin.menus.location." + location] : ThemeManager.LayoutLabel(location);
@@ -40,7 +48,8 @@ namespace SharpPress.Pages.Admin
             Locations = _menus.Locations();
             Location = Locations.FirstOrDefault(item => string.Equals(item, location, StringComparison.OrdinalIgnoreCase)) ?? Locations[0];
             Rows = Flatten(_menus.Get(Location));
-            await LoadSuggestionsAsync();
+            ItemCounts = Locations.ToDictionary(item => item, item => MenuStore.CountItems(_menus.Get(item)), StringComparer.OrdinalIgnoreCase);
+            await LoadSourcesAsync();
             return Page();
         }
 
@@ -54,10 +63,13 @@ namespace SharpPress.Pages.Admin
 
             var labels = Request.Form["label"];
             var urls = Request.Form["url"];
-            var levels = Request.Form["level"];
+            var depths = Request.Form["depth"];
             var rows = new List<MenuRow>();
             for (var i = 0; i < labels.Count; i++)
-                rows.Add(new MenuRow(labels[i] ?? string.Empty, i < urls.Count ? urls[i] ?? string.Empty : string.Empty, i < levels.Count && levels[i] == "child"));
+            {
+                var depth = i < depths.Count && int.TryParse(depths[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+                rows.Add(new MenuRow(labels[i] ?? string.Empty, i < urls.Count ? urls[i] ?? string.Empty : string.Empty, depth));
+            }
 
             var errors = _menus.Save(location, rows);
             if (errors.Count > 0)
@@ -68,17 +80,26 @@ namespace SharpPress.Pages.Admin
             return RedirectToPage(new { location });
         }
 
-        public static List<MenuRow> Flatten(IEnumerable<MenuItem> items)
-            => items.SelectMany(item => new[] { new MenuRow(item.Label, item.Url, false) }
-                .Concat(item.Children.Select(child => new MenuRow(child.Label, child.Url, true)))).ToList();
+        public static List<MenuRow> Flatten(IEnumerable<MenuItem> items, int depth = 0)
+            => items.SelectMany(item => new[] { new MenuRow(item.Label, item.Url, depth) }
+                .Concat(Flatten(item.Children, depth + 1))).ToList();
 
-        private async Task LoadSuggestionsAsync()
+        private async Task LoadSourcesAsync()
         {
-            Suggestions.Add(("core.admin.menus.groupSite", "core.admin.menus.home", "/"));
-            foreach (var post in (await _posts.GetPublishedPostsAsync()).OrderBy(post => post.Title).Take(200))
-                Suggestions.Add((post.Type == PostType.Page ? "core.admin.menus.groupPages" : "core.admin.nav.posts", post.Title, HomeRoute.LinkFor(post)));
-            foreach (var category in (await _taxonomy.GetAllCategoriesAsync()).OrderBy(category => category.Name))
-                Suggestions.Add(("core.admin.nav.categories", category.Name, $"/category/{category.Slug}"));
+            var published = await _posts.GetPublishedPostsAsync();
+            PageSources = published.Where(post => post.Type == PostType.Page)
+                .OrderBy(post => post.Title)
+                .Select(post => new MenuSource(post.Title, HomeRoute.LinkFor(post)))
+                .ToList();
+            PostSources = published.Where(post => post.Type != PostType.Page)
+                .OrderByDescending(post => post.PublishedAt ?? post.CreatedAt)
+                .Take(MaxPostSources)
+                .Select(post => new MenuSource(post.Title, HomeRoute.LinkFor(post)))
+                .ToList();
+            CategorySources = (await _taxonomy.GetAllCategoriesAsync())
+                .OrderBy(category => category.Name)
+                .Select(category => new MenuSource(category.Name, SharpPress.Services.Themes.ThemePages.CategoryLink(category.Slug)))
+                .ToList();
         }
 
         private async Task<bool> IsAdminAsync()

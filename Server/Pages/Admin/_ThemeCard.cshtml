@@ -1,0 +1,130 @@
+@using SharpPress.Pages
+@model SharpPress.Pages.Admin.ThemeCardView
+@{
+    var theme = Model.Theme;
+    var isActive = string.Equals(theme.Id, Model.ActiveId, StringComparison.OrdinalIgnoreCase);
+    var name = Model.Strings[theme.Name];
+}
+<li class="card theme-card @(isActive ? "is-active" : "")" id="theme-card-@theme.Id">
+    <div class="theme-info">
+        <h2>
+            @if (Model.IconUrl is { } icon)
+            {
+                <img class="theme-icon" src="@icon" alt="" width="40" height="40" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                <span class="theme-icon store-icon-letter" aria-hidden="true">@name[..1].ToUpperInvariant()</span>
+            }
+            @name
+            @if (isActive)
+            {
+                <span class="badge badge-success">@T["core.admin.themes.active"]</span>
+            }
+            @if (Model.Offer != null)
+            {
+                <span class="badge badge-warning">@T.Get("core.admin.themes.updateAvailable", new { version = Model.Offer.Version })</span>
+            }
+            @if (theme.IsBuiltIn)
+            {
+                <span class="badge">@T["core.admin.themes.builtIn"]</span>
+            }
+        </h2>
+        <p class="field-help">
+            <span dir="ltr">@theme.Id @(theme.Manifest?.Version != null ? "· " + theme.Manifest.Version : "")</span>
+            @if (!string.IsNullOrEmpty(theme.Manifest?.Author))
+            {
+                <span>· @theme.Manifest.Author</span>
+            }
+            @if (!string.IsNullOrEmpty(theme.Manifest?.Parent))
+            {
+                <span>· @T.Get("core.admin.themes.basedOn", new { parent = theme.Manifest.Parent })</span>
+            }
+        </p>
+        @if (!string.IsNullOrEmpty(theme.Manifest?.Description))
+        {
+            <p dir="auto">@Model.Strings[theme.Manifest.Description]</p>
+        }
+        @if (Model.Problems.Count > 0)
+        {
+            <ul class="alert alert-danger theme-problems" role="alert" dir="ltr">
+                @foreach (var problem in Model.Problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        }
+        <div class="theme-actions">
+            <button type="button" class="btn sp-theme-details" data-theme="@theme.Id" aria-haspopup="dialog" aria-label="@T.Get("core.admin.themes.details", new { name })">@T["core.admin.themes.detailsButton"]</button>
+        </div>
+    </div>
+
+    <dialog class="sp-theme-dialog" id="sp-theme-dialog-@theme.Id" aria-labelledby="sp-theme-title-@theme.Id">
+        <div class="sp-theme-dialog-body">
+            <h2 id="sp-theme-title-@theme.Id">@name</h2>
+            @if (Model.ScreenshotUrl is { } shot)
+            {
+                <img class="sp-theme-shot" src="@shot" alt="" width="640" height="400" loading="lazy" decoding="async" />
+            }
+            <p class="field-help" dir="ltr">@T.Get("core.admin.themes.version", new { version = theme.Manifest?.Version ?? "?" })</p>
+            @if (!string.IsNullOrEmpty(theme.Manifest?.Author))
+            {
+                <p class="field-help">@T.Get("core.admin.themes.by", new { author = theme.Manifest.Author })</p>
+            }
+            @if (!string.IsNullOrEmpty(theme.Manifest?.Parent))
+            {
+                <p class="field-help">@T.Get("core.admin.themes.parent", new { name = theme.Manifest.Parent })</p>
+            }
+            @if (Model.Requires.Count > 0)
+            {
+                <p class="field-help" dir="ltr">@T.Get("core.admin.themes.requires", new { names = string.Join(", ", Model.Requires) })</p>
+            }
+            @if (!string.IsNullOrEmpty(theme.Manifest?.Description))
+            {
+                <p dir="auto">@Model.Strings[theme.Manifest.Description]</p>
+            }
+
+            <div class="theme-actions">
+                @if (isActive)
+                {
+                    <a href="/admin/appearance/customize" class="btn btn-primary">@T["core.admin.nav.customize"]</a>
+                }
+                else if (Model.Problems.Count == 0)
+                {
+                    <form method="post" asp-page-handler="Activate" asp-route-id="@theme.Id">
+                        <button type="submit" class="btn btn-primary">@T["core.admin.themes.activate"]</button>
+                    </form>
+                    <form method="post" asp-page-handler="Preview" asp-route-id="@theme.Id" target="_blank" hx-boost="false">
+                        <button type="submit" class="btn">@T["core.admin.themes.livePreview"]</button>
+                    </form>
+                }
+                @if (Model.Offer != null)
+                {
+                    <form method="post" asp-page-handler="Update" asp-route-id="@theme.Id"
+                          hx-post="@Url.Page("/Admin/Themes", "Update", new { id = theme.Id })"
+                          hx-target="#theme-card-@theme.Id"
+                          hx-swap="outerHTML">
+                        <button type="submit" class="btn btn-primary" data-busy-text="@T["core.admin.themes.updating"]">@T["core.admin.themes.update"]</button>
+                    </form>
+                }
+                <form method="post" asp-page-handler="AutoUpdate" asp-route-id="@theme.Id">
+                    <partial name="_AutoUpdateToggle" model="@Model.Toggle" />
+                </form>
+                @if (Model.CanDelete)
+                {
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@theme.Id"
+                          hx-post="@Url.Page("/Admin/Themes", "Delete", new { id = theme.Id })"
+                          hx-target="closest .theme-card"
+                          hx-swap="outerHTML"
+                          data-confirm="@T.Get("core.admin.themes.confirmDelete", new { name })">
+                        <button type="submit" class="btn btn-danger" data-busy-text="@T["core.admin.themes.deleting"]">@T["core.admin.common.delete"]</button>
+                    </form>
+                }
+            </div>
+            <div class="theme-actions">
+                <button type="button" class="btn" data-theme-close>@T["core.admin.themes.close"]</button>
+            </div>
+        </div>
+    </dialog>
+
+</li>

@@ -1,0 +1,102 @@
+@model SharpPress.Pages.PostsModel
+@{
+    var editing = Model.BulkEditing;
+    var list = Model.List;
+}
+<section class="card sp-bulk-edit" aria-labelledby="sp-bulk-edit-title" tabindex="-1" data-sp-autofocus>
+    <h2 id="sp-bulk-edit-title">@T.Plural("core.admin.bulkEdit.title", editing.Count)</h2>
+    <form method="post" action="?handler=BulkEdit">
+        @Html.AntiForgeryToken()
+        <ul class="sp-bulk-edit-list">
+            @foreach (var post in editing)
+            {
+                <li>
+                    <input type="hidden" name="ids" value="@post.Id" />
+                    <span dir="auto">@(string.IsNullOrWhiteSpace(post.Title) ? T["core.admin.posts.untitled"] : post.Title)</span>
+                    <button type="button" class="link-button" data-sp-bulk-remove aria-label="@T.Get("core.admin.bulkEdit.remove", new { name = string.IsNullOrWhiteSpace(post.Title) ? T["core.admin.posts.untitled"] : post.Title })">@T["core.admin.common.remove"]</button>
+                </li>
+            }
+        </ul>
+
+        <div class="field-row">
+            <div class="field">
+                <label for="sp-bulk-status">@T["core.admin.posts.status"]</label>
+                <select id="sp-bulk-status" name="status">
+                    <option value="-1">@T["core.admin.bulkEdit.noChange"]</option>
+                    <option value="0">@T["core.admin.postStatus.Draft"]</option>
+                    <option value="1">@T["core.admin.postStatus.Published"]</option>
+                    <option value="3">@T["core.admin.postStatus.Archived"]</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="sp-bulk-type">@T["core.admin.posts.type"]</label>
+                <select id="sp-bulk-type" name="type">
+                    <option value="-1">@T["core.admin.bulkEdit.noChange"]</option>
+                    @foreach (SharpPress.Models.PostType type in Enum.GetValues<SharpPress.Models.PostType>())
+                    {
+                        <option value="@((int)type)">@T["core.admin.postType." + type]</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="field-row">
+            <fieldset class="field">
+                <legend>@T["core.admin.bulkEdit.addCategories"]</legend>
+                <div class="checks">
+                    @foreach (var category in Model.Categories)
+                    {
+                        <label class="check">
+                            <input type="checkbox" name="addCategories" value="@category.Id" />
+                            <span dir="auto">@category.Name</span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+            <fieldset class="field">
+                <legend>@T["core.admin.bulkEdit.removeCategories"]</legend>
+                <div class="checks">
+                    @foreach (var category in Model.Categories)
+                    {
+                        <label class="check">
+                            <input type="checkbox" name="removeCategories" value="@category.Id" />
+                            <span dir="auto">@category.Name</span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+        </div>
+
+        <div class="field-row">
+            <fieldset class="field">
+                <legend>@T["core.admin.bulkEdit.addTags"]</legend>
+                <div class="checks">
+                    @foreach (var tag in Model.AllTags)
+                    {
+                        <label class="check">
+                            <input type="checkbox" name="addTags" value="@tag.Id" />
+                            <span dir="auto">@tag.Name</span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+            <fieldset class="field">
+                <legend>@T["core.admin.bulkEdit.removeTags"]</legend>
+                <div class="checks">
+                    @foreach (var tag in Model.AllTags)
+                    {
+                        <label class="check">
+                            <input type="checkbox" name="removeTags" value="@tag.Id" />
+                            <span dir="auto">@tag.Name</span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn btn-primary" disabled="@(editing.Count == 0)">@T["core.admin.bulkEdit.update"]</button>
+            <a href="@list.Query.Url(list.Path, new Dictionary<string, string?>())" class="btn">@T["core.admin.confirm.cancel"]</a>
+        </div>
+    </form>
+</section>
