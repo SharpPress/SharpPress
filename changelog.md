@@ -5,7 +5,7 @@ All notable changes to SharpPress will be documented in this file.
 ## [2.16.8] - 2026-12-10
 
 ### Added
-- Trash for posts and pages, as in WordPress. Deleting moves an item to the Trash, where it can be restored to its old status and address or deleted permanently. The notice after trashing has an Undo link, the Trash view has an Empty Trash button, and items in the Trash for more than 30 days are deleted automatically.
+- Trash for posts and pages. Deleting moves an item to the Trash, where it can be restored to its old status and address or deleted permanently. The notice after trashing has an Undo link, the Trash view has an Empty Trash button, and items in the Trash for more than 30 days are deleted automatically.
 - The editor has a Move to Trash button. A post in the Trash can't be edited until it is restored.
 - The dashboard's disk line shows space used, free and total, for example "350 MB used, 5.2 GB free of 20 GB".
 
@@ -15,17 +15,17 @@ All notable changes to SharpPress will be documented in this file.
 ## [2.15.8] - 2026-12-10
 
 ### Added
-- Every admin list (Posts, Categories, Tags, Users, Plugins, Media, and DigiShop's Products and Orders) works like WordPress's list tables. Each has status links with counts, a search box, sortable columns, a bulk action menu with Apply (confirmation is asked before anything is deleted or disabled), and row actions. Pages show 20 items by default, with a page box and Previous and Next links.
+- Every admin list (Posts, Categories, Tags, Users, Plugins, Media, and DigiShop's Products and Orders) uses one list table. Each has status links with counts, a search box, sortable columns, a bulk action menu with Apply (confirmation is asked before anything is deleted or disabled), and row actions. Pages show 20 items by default, with a page box and Previous and Next links.
 - Screen Options lets each admin choose how many items a page shows and which columns appear. It is saved per user and per list.
 - Plugins can use the same list table: `ListTable` and its types live in `SharpPress.Abstractions` (see the README).
 
 
-- A media picker like WordPress's. Image fields (theme logo and icon, the post's featured image, the Image widget) now show a preview with Select, Change and Remove buttons instead of asking for a typed address. They open one media window with Upload files and Media Library tabs. The library shows only the right kind of file and has search, Load more, and a details panel with editable alt text. A file you upload there is selected right away. The window remembers the tab you used last, starts on Upload when the library has nothing of that kind, and works with the keyboard and in right-to-left languages. "Use an address instead" still accepts an image hosted elsewhere.
+- A media picker. Image fields (theme logo and icon, the post's featured image, the Image widget) now show a preview with Select, Change and Remove buttons instead of asking for a typed address. They open one media window with Upload files and Media Library tabs. The library shows only the right kind of file and has search, Load more, and a details panel with editable alt text. A file you upload there is selected right away. The window remembers the tab you used last, starts on Upload when the library has nothing of that kind, and works with the keyboard and in right-to-left languages. "Use an address instead" still accepts an image hosted elsewhere.
 - The post editor's Image button opens the same window, so images can be uploaded and searched while writing.
 - Plugins get the same field by adding `data-media-picker="image"` to an input (see the README).
 
 ### Changed
-- Admin messages now work like WordPress notices: every screen shows them in the same place under the page heading, each one has a × to dismiss it, and they also appear after in-place actions such as deleting a theme. Errors are announced to screen readers. The same message is not shown twice, and at most five are kept.
+- Admin messages: every screen shows them in the same place under the page heading, each one has a × to dismiss it, and they also appear after in-place actions such as deleting a theme. Errors are announced to screen readers. The same message is not shown twice, and at most five are kept.
 - Plugin admin pages can show the same notices with `AdminNotice` (see the README). `TempData["Flash"]` and `TempData["FlashError"]` still work.
 
 ### Fixed
@@ -41,7 +41,7 @@ All notable changes to SharpPress will be documented in this file.
 - A plugin update could install correctly but still report the old version and keep offering the update. SharpPress now reads a plugin's version from its DLL (set by `<Version>` in the plugin's `.csproj`). If the plugin's code declares a different version, SharpPress uses the DLL's and logs a warning. After an update, it is only reported as successful when the version that actually loaded matches the store's offer; otherwise it says "Update failed" with both versions.
 
 ### Changed
-- Deleting a theme now happens in place, like WordPress: the button reads "Deleting…", the theme's card disappears and a notice appears, with no page reload. If the theme can't be deleted, the card stays and the reason is shown.
+- Deleting a theme now happens in place: the button reads "Deleting…", the theme's card disappears and a notice appears, with no page reload. If the theme can't be deleted, the card stays and the reason is shown.
 - The Delete button is no longer shown on themes that can't be deleted: the active theme, the built-in theme, and a theme another installed theme is based on.
 - The plugin Update button reads "Updating…" while it works.
 
