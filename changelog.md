@@ -2,6 +2,12 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [2.17.8] - 2026-12-10
+
+### Added
+- Quick Edit on the Posts list. A post's title, address, status, date, categories and tags can be changed in place without opening the editor. Changes save on their own as you go, Update saves and closes, and Escape or Cancel closes the form.
+- Auto save in the post editor. Drafts and scheduled posts are saved every minute and when you switch away from the tab. Edits to a published post are kept aside instead of going live, and the editor offers to restore or dismiss them next time. Leaving the editor with unsaved changes asks first.
+
 ## [2.16.8] - 2026-12-10
 
 ### Added

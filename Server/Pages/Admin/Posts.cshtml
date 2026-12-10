@@ -69,7 +69,7 @@ else
     <form method="post" id="posts-list" action="?handler=Bulk">
         @Html.AntiForgeryToken()
         <div class="table-container">
-            <table class="table-stack">
+            <table class="table-stack" data-quick-url="@(ViewContext.HttpContext.Request.PathBase)/admin/posts" data-quick-list-status="@list.Query.Status" data-quick-failed="@T["core.admin.quickEdit.failed"]" data-quick-saving="@T["core.admin.quickEdit.saving"]" data-quick-saved="@T["core.admin.quickEdit.saved"]" data-quick-changes-saved="@T["core.admin.quickEdit.changesSaved"]">
                 <thead><partial name="_ListHead" model="list" /></thead>
                 <tbody>
                     @if (Model.Posts.Count == 0)
@@ -78,66 +78,7 @@ else
                     }
                     @foreach (var post in Model.Posts)
                     {
-                        var statusClass = post.Status switch
-                        {
-                            PostStatus.Draft => "badge-warning",
-                            PostStatus.Published => "badge-success",
-                            PostStatus.Scheduled => "badge-primary",
-                            _ => ""
-                        };
-                        var name = string.IsNullOrWhiteSpace(post.Title) ? T["core.admin.posts.untitled"] : post.Title;
-                        var dateLabel = post.Status switch
-                        {
-                            PostStatus.Published => T["core.admin.postStatus.Published"],
-                            PostStatus.Scheduled => T["core.admin.postStatus.Scheduled"],
-                            _ => T["core.admin.list.modified"]
-                        };
-
-                        <tr>
-                            <td class="sp-list-check"><input type="checkbox" name="ids" value="@post.Id" aria-label="@T.Get("core.admin.list.select", new { name })" /></td>
-                            <td class="cell-title" data-column="title">
-                                @if (post.Status == PostStatus.Trash)
-                                {
-                                    <strong dir="auto">@name</strong>
-                                }
-                                else
-                                {
-                                    <a href="/admin/posts/@post.Id/edit" dir="auto"><strong>@name</strong></a>
-                                }
-                                @if (post.Status != PostStatus.Published && post.Status != PostStatus.Trash && list.Query.Status != post.Status.ToString().ToLowerInvariant())
-                                {
-                                    <span class="cell-muted">— @T["core.admin.postStatus." + post.Status]</span>
-                                }
-                                <div class="sp-row-actions">
-                                    @if (post.Status == PostStatus.Trash)
-                                    {
-                                        <button type="submit" formaction="?handler=Restore&amp;ids=@post.Id">@T["core.admin.posts.restore"]</button>
-                                        <button type="submit" class="is-danger" formaction="?handler=Delete&amp;id=@post.Id" data-confirm="@T.Get("core.admin.posts.confirmDelete", new { name })">@T["core.admin.posts.deletePermanently"]</button>
-                                    }
-                                    else
-                                    {
-                                        <a href="/admin/posts/@post.Id/edit">@T["core.admin.common.edit"]</a>
-                                        <button type="submit" class="is-danger" formaction="?handler=Trash&amp;id=@post.Id">@T["core.admin.posts.trash"]</button>
-                                        @if (post.Status == PostStatus.Published && !string.IsNullOrEmpty(post.Slug))
-                                        {
-                                            <a href="/@post.Slug" hx-boost="false" target="_blank" rel="noopener">@T["core.admin.list.view"]</a>
-                                        }
-                                    }
-                                </div>
-                            </td>
-                            <td data-column="type" data-label="@T["core.admin.posts.type"]" hidden="@list.IsHidden("type")">@T["core.admin.postType." + post.Type]</td>
-                            <td data-column="status" data-label="@T["core.admin.posts.status"]" hidden="@list.IsHidden("status")"><span class="badge @statusClass">@T["core.admin.postStatus." + post.Status]</span></td>
-                            <td data-column="author" data-label="@T["core.admin.posts.author"]" class="cell-muted" hidden="@list.IsHidden("author")">@post.AuthorUsername</td>
-                            <td data-column="categories" data-label="@T["core.admin.nav.categories"]" hidden="@list.IsHidden("categories")">
-                                @{ var cats = Model.CategoriesOf.TryGetValue(post.Id, out var found) ? found : new List<Category>(); }
-                                @if (cats.Count == 0) { <span class="cell-muted">—</span> }
-                                @for (var c = 0; c < cats.Count; c++)
-                                {
-                                    <a href="@list.Query.Url(list.Path, new Dictionary<string, string?> { ["category"] = cats[c].Id.ToString(), ["paged"] = null })">@cats[c].Name</a>@(c < cats.Count - 1 ? ", " : "")
-                                }
-                            </td>
-                            <td data-column="date" data-label="@T["core.admin.list.date"]" class="cell-muted" hidden="@list.IsHidden("date")">@dateLabel<br />@T.Date(SharpPress.Pages.PostsModel.DateOf(post), "g")</td>
-                        </tr>
+                        <partial name="_PostRow" model="@(new SharpPress.Pages.PostRowView(post, list, Model.CategoriesOf.TryGetValue(post.Id, out var found) ? found : new List<Category>()))" />
                     }
                 </tbody>
             </table>

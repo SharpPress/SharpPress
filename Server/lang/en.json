@@ -261,6 +261,27 @@
         "Scheduled": "Scheduled",
         "Archived": "Archived"
       },
+      "quickEdit": {
+        "label": "Quick Edit",
+        "open": "Quick edit “{name}”",
+        "update": "Update",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "changesSaved": "Changes saved.",
+        "failed": "Error while saving the changes.",
+        "badStatus": "Choose a valid status.",
+        "badDate": "Enter a valid date and time.",
+        "scheduleFuture": "A scheduled post needs a date in the future."
+      },
+      "autosave": {
+        "saving": "Saving…",
+        "savedAt": "Draft saved at {time}",
+        "failed": "Auto save failed",
+        "newer": "There is an autosave of this post that is more recent than the version below.",
+        "restore": "Restore the autosave",
+        "dismiss": "Dismiss",
+        "leave": "You have unsaved changes. Leave this page?"
+      },
       "posts": {
         "trash": "Trash",
         "moveToTrash": "Move to Trash",

@@ -6,6 +6,10 @@ using SharpPress.Services.General;
 
 namespace SharpPress.Pages
 {
+    public sealed record PostRowView(Post Post, ListView List, IReadOnlyList<Category> Categories);
+
+    public sealed record QuickEditView(Post Post, ListView List, IReadOnlyList<Category> AllCategories, IReadOnlyList<Tag> AllTags, ISet<int> CategoryIds, ISet<int> TagIds, string? Error, string DateInput);
+
     public class PostsModel : PageModel
     {
         private readonly IPostService _postService;
@@ -178,6 +182,118 @@ namespace SharpPress.Pages
         }
 
         private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
+
+        private ListView RowList(string username)
+            => ListTable.Apply(Array.Empty<Post>(), ListQuery.From(Request.Query), Definition(T, username), Request.PathBase + "/admin/posts",
+                HttpContext.RequestServices.GetRequiredService<ScreenOptionsStore>().Get(username, Screen)).View;
+
+        private PartialViewResult Fragment<TView>(string view, TView model, int status = StatusCodes.Status200OK)
+        {
+            Response.StatusCode = status;
+            return new PartialViewResult
+            {
+                ViewName = view,
+                StatusCode = status,
+                ViewData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary<TView>(new Microsoft.AspNetCore.Mvc.ModelBinding.EmptyModelMetadataProvider(), ModelState) { Model = model }
+            };
+        }
+
+        private async Task<QuickEditView> QuickEditViewAsync(Post post, string username, string? error, IEnumerable<int>? categoryIds = null, IEnumerable<int>? tagIds = null, string? date = null)
+        {
+            var taxonomy = HttpContext.RequestServices.GetRequiredService<ITaxonomyService>();
+            return new QuickEditView(post, RowList(username),
+                (await taxonomy.GetAllCategoriesAsync()).OrderBy(category => category.Name).ToList(),
+                (await taxonomy.GetAllTagsAsync()).OrderBy(tag => tag.Name).ToList(),
+                (categoryIds ?? (await _postService.GetPostCategoriesAsync(post.Id)).Select(category => category.Id)).ToHashSet(),
+                (tagIds ?? (await _postService.GetPostTagsAsync(post.Id)).Select(tag => tag.Id)).ToHashSet(),
+                error,
+                date ?? QuickDate(post));
+        }
+
+        public static string QuickDate(Post post)
+            => SharpPress.Localization.SiteTime.Input(post.Status == PostStatus.Scheduled ? post.ScheduledAt : post.Status == PostStatus.Published ? post.PublishedAt : null);
+
+        public async Task<IActionResult> OnGetQuickEditAsync(int id)
+        {
+            var user = await _userService.GetUserAsync(User);
+            if (user == null || !user.HasRole(UserRole.Admin))
+                return Forbid();
+
+            var post = await _postService.GetPostByIdAsync(id);
+            if (post == null)
+                return NotFound();
+            if (post.Status == PostStatus.Trash)
+                return StatusCode(StatusCodes.Status409Conflict, T["core.admin.posts.inTrash"]);
+
+            return Fragment("_PostQuickEdit", await QuickEditViewAsync(post, user.Username, null));
+        }
+
+        public async Task<IActionResult> OnPostQuickSaveAsync(int id, string? title, string? slug, int status, string? date, int[]? categoryIds, int[]? tagIds)
+        {
+            var user = await _userService.GetUserAsync(User);
+            if (user == null || !user.HasRole(UserRole.Admin))
+                return Forbid();
+
+            var post = await _postService.GetPostByIdAsync(id);
+            if (post == null)
+                return NotFound();
+            if (post.Status == PostStatus.Trash)
+                return StatusCode(StatusCodes.Status409Conflict, T["core.admin.posts.inTrash"]);
+
+            var categories = (categoryIds ?? Array.Empty<int>()).Distinct().ToList();
+            var tags = (tagIds ?? Array.Empty<int>()).Distinct().ToList();
+            var (error, when) = ValidateQuick(title, status, date, DateTime.UtcNow);
+            if (error != null)
+            {
+                var typed = new Post { Id = post.Id, Title = title ?? "", Slug = slug ?? "", Status = Enum.IsDefined(typeof(PostStatus), status) ? (PostStatus)status : post.Status };
+                return Fragment("_PostQuickEdit", await QuickEditViewAsync(typed, user.Username, T[error], categories, tags, date ?? ""), StatusCodes.Status422UnprocessableEntity);
+            }
+
+            post.Title = title!.Trim();
+            var wanted = SharpPress.Services.General.PostService.GenerateSlug(string.IsNullOrWhiteSpace(slug) ? post.Title : slug.Trim());
+            var unique = wanted;
+            for (var counter = 1; await _postService.GetPostBySlugAsync(unique) is { } other && other.Id != post.Id; counter++)
+                unique = $"{wanted}-{counter}";
+            post.Slug = unique;
+            post.Status = (PostStatus)status;
+            if (post.Status == PostStatus.Scheduled)
+                post.ScheduledAt = when;
+            else if (post.Status == PostStatus.Published && when != null)
+                post.PublishedAt = when;
+
+            try
+            {
+                await _postService.UpdatePostAsync(post);
+            }
+            catch (EventCancelledException ex)
+            {
+                return Fragment("_PostQuickEdit", await QuickEditViewAsync(post, user.Username, ex.Message, categories, tags, date ?? ""), StatusCodes.Status422UnprocessableEntity);
+            }
+            await _postService.SetPostCategoriesAsync(post.Id, categories);
+            await _postService.SetPostTagsAsync(post.Id, tags);
+
+            return Fragment("_PostRow", new PostRowView(post, RowList(user.Username), await _postService.GetPostCategoriesAsync(post.Id)));
+        }
+
+        public static (string? Error, DateTime? When) ValidateQuick(string? title, int status, string? date, DateTime nowUtc)
+        {
+            if (string.IsNullOrWhiteSpace(title))
+                return ("core.admin.posts.titleRequired", null);
+            if (!Enum.IsDefined(typeof(PostStatus), status) || status == (int)PostStatus.Trash)
+                return ("core.admin.quickEdit.badStatus", null);
+
+            DateTime? when = null;
+            if (!string.IsNullOrWhiteSpace(date))
+            {
+                if (!DateTime.TryParseExact(date, "yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var local))
+                    return ("core.admin.quickEdit.badDate", null);
+                when = SharpPress.Localization.SiteTime.FromSite(local);
+            }
+
+            if (status == (int)PostStatus.Scheduled && (when == null || when <= nowUtc))
+                return ("core.admin.quickEdit.scheduleFuture", null);
+            return (null, when);
+        }
 
         private void NotifyTrashed(IEnumerable<int> ids, int count)
             => TempData.Notify(AdminNotice.Success(T.Plural("core.admin.posts.bulk.trash", count))

@@ -1342,5 +1342,158 @@ namespace SharpPress.Tests
 
             Assert.Equal(1, (await CategoriesModel.CountsAsync(posts, false))[7]);
         }
+
+        [Fact]
+        public void QuickEditChecksTitleStatusAndDate()
+        {
+            var now = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+            Assert.Equal("core.admin.posts.titleRequired", PostsModel.ValidateQuick(" ", 0, null, now).Error);
+            Assert.Equal("core.admin.quickEdit.badStatus", PostsModel.ValidateQuick("A", 4, null, now).Error);
+            Assert.Equal("core.admin.quickEdit.badStatus", PostsModel.ValidateQuick("A", 9, null, now).Error);
+            Assert.Equal("core.admin.quickEdit.badDate", PostsModel.ValidateQuick("A", 1, "tomorrow", now).Error);
+            Assert.Equal("core.admin.quickEdit.scheduleFuture", PostsModel.ValidateQuick("A", 2, null, now).Error);
+            Assert.Equal("core.admin.quickEdit.scheduleFuture", PostsModel.ValidateQuick("A", 2, "2026-12-01T10:00", now).Error);
+            var (error, when) = PostsModel.ValidateQuick("A", 2, "2027-01-02T03:04", now);
+            Assert.Null(error);
+            Assert.Equal(SharpPress.Localization.SiteTime.FromSite(new DateTime(2027, 1, 2, 3, 4, 0)), when);
+            Assert.Equal((null, null), PostsModel.ValidateQuick("A", 0, "", now));
+
+            var scheduledAt = new DateTime(2027, 1, 2, 3, 4, 0, DateTimeKind.Utc);
+            Assert.Equal(SharpPress.Localization.SiteTime.Input(scheduledAt), PostsModel.QuickDate(new Post { Status = PostStatus.Scheduled, ScheduledAt = scheduledAt }));
+            Assert.Equal(SharpPress.Localization.SiteTime.Input(scheduledAt), PostsModel.QuickDate(new Post { Status = PostStatus.Published, PublishedAt = scheduledAt }));
+            Assert.Equal("", PostsModel.QuickDate(new Post { Status = PostStatus.Draft, PublishedAt = scheduledAt }));
+        }
+
+        [Fact]
+        public async Task QuickEditOpensSavesAndRefuses()
+        {
+            var stored = new Dictionary<int, Post>
+            {
+                [1] = new() { Id = 1, Title = "One", Slug = "one", Status = PostStatus.Draft },
+                [2] = new() { Id = 2, Title = "About", Slug = "about", Status = PostStatus.Published },
+                [3] = new() { Id = 3, Title = "Gone", Slug = "gone__trashed", Status = PostStatus.Trash }
+            };
+            var categories = new Dictionary<int, List<int>>();
+            var tags = new Dictionary<int, List<int>>();
+            var (posts, control) = Fake<IPostService>.Create(new()
+            {
+                ["GetPostByIdAsync"] = args => Task.FromResult(stored.TryGetValue((int)args[0]!, out var post) ? post : null),
+                ["GetPostBySlugAsync"] = args => Task.FromResult(stored.Values.FirstOrDefault(post => post.Slug == (string)args[0]!)),
+                ["UpdatePostAsync"] = args => Task.FromResult((Post)args[0]!),
+                ["SetPostCategoriesAsync"] = args => { categories[(int)args[0]!] = (List<int>)args[1]!; return Task.CompletedTask; },
+                ["SetPostTagsAsync"] = args => { tags[(int)args[0]!] = (List<int>)args[1]!; return Task.CompletedTask; },
+                ["GetPostCategoriesAsync"] = args => Task.FromResult(categories.TryGetValue((int)args[0]!, out var ids) ? ids.Select(id => new Category { Id = id, Name = "C" + id }).ToList() : new List<Category>()),
+                ["GetPostTagsAsync"] = _ => Task.FromResult(new List<Tag>())
+            });
+            PostsModel Page(bool admin = true) => Prepare(new PostsModel(posts, Users(admin)), _services);
+
+            var form = Assert.IsType<PartialViewResult>(await Page().OnGetQuickEditAsync(1));
+            Assert.Equal("_PostQuickEdit", form.ViewName);
+            var view = Assert.IsType<QuickEditView>(form.ViewData.Model);
+            Assert.Equal("One", view.Post.Title);
+            Assert.Null(view.Error);
+            Assert.IsType<NotFoundResult>(await Page().OnGetQuickEditAsync(9));
+            Assert.Equal(409, Assert.IsType<ObjectResult>(await Page().OnGetQuickEditAsync(3)).StatusCode);
+            Assert.IsType<ForbidResult>(await Page(false).OnGetQuickEditAsync(1));
+
+            var saved = Assert.IsType<PartialViewResult>(await Page().OnPostQuickSaveAsync(1, " New title ", "About", (int)PostStatus.Published, "2026-11-01T09:30", new[] { 5, 5 }, new[] { 7 }));
+            Assert.Equal("_PostRow", saved.ViewName);
+            var row = Assert.IsType<PostRowView>(saved.ViewData.Model);
+            Assert.Equal("New title", stored[1].Title);
+            Assert.Equal("about-1", stored[1].Slug);
+            Assert.Equal(PostStatus.Published, stored[1].Status);
+            Assert.Equal(SharpPress.Localization.SiteTime.FromSite(new DateTime(2026, 11, 1, 9, 30, 0)), stored[1].PublishedAt);
+            Assert.Equal(new List<int> { 5 }, categories[1]);
+            Assert.Equal(new List<int> { 7 }, tags[1]);
+            Assert.Single(row.Categories);
+
+            await Page().OnPostQuickSaveAsync(2, "About", "", (int)PostStatus.Scheduled, "2099-01-01T00:00", null, null);
+            Assert.Equal("about", stored[2].Slug);
+            Assert.Equal(PostStatus.Scheduled, stored[2].Status);
+            Assert.Equal(SharpPress.Localization.SiteTime.FromSite(new DateTime(2099, 1, 1)), stored[2].ScheduledAt);
+            Assert.Empty(categories[2]);
+
+            var page = Page();
+            var refused = Assert.IsType<PartialViewResult>(await page.OnPostQuickSaveAsync(2, "", "x", 0, null, new[] { 5 }, null));
+            Assert.Equal(422, refused.StatusCode);
+            var again = Assert.IsType<QuickEditView>(refused.ViewData.Model);
+            Assert.Equal("Title is required.", again.Error);
+            Assert.Contains(5, again.CategoryIds);
+            Assert.Equal("About", stored[2].Title);
+
+            Assert.IsType<NotFoundResult>(await Page().OnPostQuickSaveAsync(9, "A", "", 0, null, null, null));
+            Assert.Equal(409, Assert.IsType<ObjectResult>(await Page().OnPostQuickSaveAsync(3, "A", "", 0, null, null, null)).StatusCode);
+            Assert.IsType<ForbidResult>(await Page(false).OnPostQuickSaveAsync(1, "A", "", 0, null, null, null));
+            Assert.Equal(2, control.Calls.Count(call => call.Method == "UpdatePostAsync"));
+        }
+
+        [Fact]
+        public async Task EditorAutosaveSavesDraftsAndKeepsLivePostsAside()
+        {
+            var stored = new Dictionary<int, Post>
+            {
+                [1] = new() { Id = 1, Title = "Draft", Slug = "draft", Status = PostStatus.Draft, UpdatedAt = new DateTime(2026, 1, 1) },
+                [2] = new() { Id = 2, Title = "Live", Slug = "live", Content = "old", Status = PostStatus.Published, UpdatedAt = new DateTime(2026, 1, 1) },
+                [3] = new() { Id = 3, Title = "Gone", Status = PostStatus.Trash },
+                [4] = new() { Id = 4, Title = "Taken", Slug = "taken", Status = PostStatus.Draft }
+            };
+            var meta = new Dictionary<(int, string), string>();
+            var (posts, _) = Fake<IPostService>.Create(new()
+            {
+                ["GetPostByIdAsync"] = args => Task.FromResult(stored.TryGetValue((int)args[0]!, out var post) ? post : null),
+                ["GetPostBySlugAsync"] = args => Task.FromResult(stored.Values.FirstOrDefault(post => post.Slug == (string)args[0]!)),
+                ["UpdatePostAsync"] = args => Task.FromResult((Post)args[0]!)
+            });
+            var (metaService, _) = Fake<IPostMetaService>.Create(new()
+            {
+                ["get_Fields"] = _ => new List<MetaField>(),
+                ["GetAllAsync"] = args => Task.FromResult(meta.Where(pair => pair.Key.Item1 == (int)args[0]!).ToDictionary(pair => pair.Key.Item2, pair => pair.Value)),
+                ["SetAsync"] = args =>
+                {
+                    var key = ((int)args[0]!, (string)args[1]!);
+                    if (args[2] is string value) meta[key] = value; else meta.Remove(key);
+                    return Task.CompletedTask;
+                }
+            });
+            var (taxonomy, _) = Fake<ITaxonomyService>.Create();
+            var (media, _) = Fake<IMediaService>.Create();
+            PostEditorModel Editor(bool admin = true) => Prepare(new PostEditorModel(posts, taxonomy, media, Users(admin), metaService, _themes), _services);
+
+            Assert.True(PostEditorModel.SavesInPlace(PostStatus.Draft));
+            Assert.True(PostEditorModel.SavesInPlace(PostStatus.Scheduled));
+            Assert.False(PostEditorModel.SavesInPlace(PostStatus.Published));
+            Assert.Null(PostEditorModel.Autosaved.Read(null));
+            Assert.Null(PostEditorModel.Autosaved.Read("{broken"));
+
+            var result = Assert.IsType<JsonResult>(await Editor().OnPostAutosaveAsync(1, "Draft two", "Taken", "short", "<p>body</p>"));
+            Assert.Contains("Draft saved at", System.Text.Json.JsonSerializer.Serialize(result.Value));
+            Assert.Equal("Draft two", stored[1].Title);
+            Assert.Equal("taken-1", stored[1].Slug);
+            Assert.Equal("<p>body</p>", stored[1].Content);
+            Assert.Equal(PostStatus.Draft, stored[1].Status);
+
+            await Editor().OnPostAutosaveAsync(2, "Live edit", "live", "", "new");
+            Assert.Equal("old", stored[2].Content);
+            Assert.Equal("Live", stored[2].Title);
+            var copy = PostEditorModel.Autosaved.Read(meta[(2, PostEditorModel.AutosaveKey)])!;
+            Assert.Equal("Live edit", copy.Title);
+            Assert.Equal("new", copy.Content);
+
+            var editor = Editor();
+            await editor.OnGetAsync(2);
+            Assert.Equal("Live edit", editor.Autosave!.Title);
+            stored[2].UpdatedAt = DateTime.UtcNow.AddMinutes(5);
+            editor = Editor();
+            await editor.OnGetAsync(2);
+            Assert.Null(editor.Autosave);
+
+            Assert.IsType<NoContentResult>(await Editor().OnPostDiscardAutosaveAsync(2));
+            Assert.False(meta.ContainsKey((2, PostEditorModel.AutosaveKey)));
+
+            Assert.IsType<NotFoundResult>(await Editor().OnPostAutosaveAsync(9, "", "", "", ""));
+            Assert.Equal(409, Assert.IsType<ObjectResult>(await Editor().OnPostAutosaveAsync(3, "", "", "", "")).StatusCode);
+            Assert.IsType<ForbidResult>(await Editor(false).OnPostAutosaveAsync(1, "", "", "", ""));
+            Assert.IsType<ForbidResult>(await Editor(false).OnPostDiscardAutosaveAsync(1));
+        }
     }
 }

@@ -1,0 +1,70 @@
+@model SharpPress.Pages.QuickEditView
+@{
+    var post = Model.Post;
+    var id = "qe-" + post.Id;
+}
+<tr class="sp-quick-edit-row" data-quick-row="@post.Id">
+    <td colspan="@Model.List.VisibleColumns">
+        <fieldset class="sp-quick-edit-form" data-quick-form="@post.Id">
+            <legend>@T["core.admin.quickEdit.label"]</legend>
+            @Html.AntiForgeryToken()
+            <div class="sp-quick-edit-error sp-notice sp-notice-error inline" role="alert" tabindex="-1" data-quick-error hidden="@string.IsNullOrEmpty(Model.Error)"><p dir="auto">@Model.Error</p></div>
+            <div class="sp-quick-edit-columns">
+                <div class="sp-quick-edit-main">
+                    <div class="field">
+                        <label for="@id-title">@T["core.admin.posts.title"]</label>
+                        <input id="@id-title" name="title" value="@post.Title" required dir="auto" data-quick-title />
+                    </div>
+                    <div class="field">
+                        <label for="@id-slug">@T["core.admin.posts.slug"]</label>
+                        <input id="@id-slug" name="slug" value="@post.Slug" dir="auto" />
+                    </div>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="@id-status">@T["core.admin.posts.status"]</label>
+                            <select id="@id-status" name="status">
+                                @foreach (var status in Enum.GetValues<PostStatus>().Where(status => status != PostStatus.Trash))
+                                {
+                                    <option value="@((int)status)" selected="@(post.Status == status)">@T["core.admin.postStatus." + status]</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="@id-date">@T["core.admin.list.date"]</label>
+                            <input id="@id-date" name="date" type="datetime-local" value="@Model.DateInput" />
+                        </div>
+                    </div>
+                </div>
+                @if (Model.AllCategories.Count > 0)
+                {
+                    <div class="field">
+                        <span class="field-label" id="@id-cats">@T["core.admin.nav.categories"]</span>
+                        <div class="checks sp-quick-edit-checks" role="group" aria-labelledby="@id-cats">
+                            @foreach (var category in Model.AllCategories)
+                            {
+                                <label class="check"><input type="checkbox" name="categoryIds" value="@category.Id" checked="@Model.CategoryIds.Contains(category.Id)" /> <span dir="auto">@category.Name</span></label>
+                            }
+                        </div>
+                    </div>
+                }
+                @if (Model.AllTags.Count > 0)
+                {
+                    <div class="field">
+                        <span class="field-label" id="@id-tags">@T["core.admin.nav.tags"]</span>
+                        <div class="checks sp-quick-edit-checks" role="group" aria-labelledby="@id-tags">
+                            @foreach (var tag in Model.AllTags)
+                            {
+                                <label class="check"><input type="checkbox" name="tagIds" value="@tag.Id" checked="@Model.TagIds.Contains(tag.Id)" /> <span dir="auto">@tag.Name</span></label>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="actions">
+                <button type="button" class="btn btn-primary" data-quick-update>@T["core.admin.quickEdit.update"]</button>
+                <button type="button" class="btn" data-quick-cancel>@T["core.admin.confirm.cancel"]</button>
+                <span class="cell-muted" role="status" aria-live="polite" data-quick-status></span>
+            </div>
+        </fieldset>
+    </td>
+</tr>

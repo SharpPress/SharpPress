@@ -74,9 +74,91 @@ namespace SharpPress.Pages
                 SelectedTagIds = postTags.Select(t => t.Id).ToList();
 
                 Meta = await _metaService.GetAllAsync(id);
+                Autosave = Autosaved.Read(Meta.TryGetValue(AutosaveKey, out var stored) ? stored : null) is { } copy && copy.SavedAt > post.UpdatedAt ? copy : null;
             }
 
             return Page();
+        }
+
+        public const string AutosaveKey = "_sp_autosave";
+
+        public sealed record Autosaved(string Title, string Slug, string Excerpt, string Content, DateTime SavedAt)
+        {
+            public static Autosaved? Read(string? json)
+            {
+                if (string.IsNullOrEmpty(json))
+                    return null;
+                try
+                {
+                    return System.Text.Json.JsonSerializer.Deserialize<Autosaved>(json);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    return null;
+                }
+            }
+
+            public string Write() => System.Text.Json.JsonSerializer.Serialize(this);
+        }
+
+        public Autosaved? Autosave { get; private set; }
+
+        public static bool SavesInPlace(PostStatus status) => status is PostStatus.Draft or PostStatus.Scheduled;
+
+        public async Task<IActionResult> OnPostAutosaveAsync(int id, string? title, string? slug, string? excerpt, string? content)
+        {
+            var user = await _userService.GetUserAsync(User);
+            if (user == null || !user.HasRole(UserRole.Admin))
+                return Forbid();
+
+            var post = await _postService.GetPostByIdAsync(id);
+            if (post == null)
+                return NotFound();
+            if (post.Status == PostStatus.Trash)
+                return StatusCode(StatusCodes.Status409Conflict, T["core.admin.posts.inTrash"]);
+
+            var now = DateTime.UtcNow;
+            if (SavesInPlace(post.Status))
+            {
+                if (!string.IsNullOrWhiteSpace(title))
+                    post.Title = title.Trim();
+                if (!string.IsNullOrWhiteSpace(slug))
+                {
+                    var wanted = PostService.GenerateSlug(slug.Trim());
+                    var unique = wanted;
+                    for (var counter = 1; await _postService.GetPostBySlugAsync(unique) is { } other && other.Id != post.Id; counter++)
+                        unique = $"{wanted}-{counter}";
+                    post.Slug = unique;
+                }
+                post.Excerpt = excerpt ?? "";
+                post.Content = content ?? "";
+                try
+                {
+                    await _postService.UpdatePostAsync(post);
+                }
+                catch (EventCancelledException ex)
+                {
+                    return StatusCode(StatusCodes.Status422UnprocessableEntity, ex.Message);
+                }
+                await _metaService.SetAsync(id, AutosaveKey, null);
+            }
+            else
+            {
+                await _metaService.SetAsync(id, AutosaveKey, new Autosaved(title ?? "", slug ?? "", excerpt ?? "", content ?? "", now).Write());
+            }
+
+            var time = SharpPress.Localization.SiteTime.ToSite(now).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            return new JsonResult(new { saved = true, message = T.Get("core.admin.autosave.savedAt", new { time }) });
+        }
+
+        public async Task<IActionResult> OnPostDiscardAutosaveAsync(int id)
+        {
+            var user = await _userService.GetUserAsync(User);
+            if (user == null || !user.HasRole(UserRole.Admin))
+                return Forbid();
+
+            await _metaService.SetAsync(id, AutosaveKey, null);
+            return new NoContentResult();
         }
 
         public async Task<IActionResult> OnPostAsync()
@@ -129,6 +211,8 @@ namespace SharpPress.Pages
                 else
                     await _metaService.SetAsync(Post.Id, field.Key, string.IsNullOrEmpty(submitted) ? null : submitted);
             }
+
+            await _metaService.SetAsync(Post.Id, AutosaveKey, null);
 
             Meta.TryGetValue(SharpPress.Services.Themes.ThemePages.LayoutMetaKey, out var layout);
             await _metaService.SetAsync(Post.Id, SharpPress.Services.Themes.ThemePages.LayoutMetaKey, Layouts.Contains(layout ?? string.Empty) ? layout : null);

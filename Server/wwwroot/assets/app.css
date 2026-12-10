@@ -2024,6 +2024,46 @@ tr:focus-within .sp-row-actions {
     color: var(--bad);
 }
 
+.sp-quick-edit-form {
+    border: 0;
+    margin: 0;
+    padding: var(--space-2) 0;
+    min-width: 0;
+}
+
+.sp-quick-edit-form legend {
+    font-weight: 600;
+    padding: 0;
+    margin-bottom: var(--space-2);
+}
+
+.sp-quick-edit-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-4);
+}
+
+.sp-quick-edit-checks {
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.sp-quick-edit-form .actions {
+    align-items: center;
+}
+
+.field-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: var(--space-1);
+}
+
+@media (max-width: 720px) {
+    .sp-quick-edit-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .sp-list-filters {
     display: flex;
     flex-wrap: wrap;

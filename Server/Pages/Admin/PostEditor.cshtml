@@ -24,7 +24,19 @@
         </div>
     }
 
-    <form method="post" id="post-form">
+    @if (Model.Autosave is { } autosave)
+    {
+        <div class="sp-notice sp-notice-warning" role="status" data-autosave-notice>
+            <p>@T["core.admin.autosave.newer"]</p>
+            <p>
+                <button type="button" class="btn" data-autosave-restore>@T["core.admin.autosave.restore"]</button>
+                <button type="button" class="btn" data-autosave-dismiss>@T["core.admin.autosave.dismiss"]</button>
+            </p>
+            <script type="application/json" data-autosave-copy>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { autosave.Title, autosave.Slug, autosave.Excerpt, autosave.Content }, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default }))</script>
+        </div>
+    }
+
+    <form method="post" id="post-form" data-autosave="@(Model.IsNew ? "" : "on")" data-autosave-saving="@T["core.admin.autosave.saving"]" data-autosave-failed="@T["core.admin.autosave.failed"]" data-autosave-leave="@T["core.admin.autosave.leave"]">
         <input type="hidden" asp-for="Post.Id" />
 
         <div class="field">
@@ -178,6 +190,7 @@
             {
                 <button type="submit" class="btn is-danger" form="post-trash">@T["core.admin.posts.moveToTrash"]</button>
             }
+            <span class="cell-muted" role="status" aria-live="polite" data-autosave-status></span>
         </div>
     </form>
     @if (!Model.IsNew)
@@ -235,8 +248,97 @@
             }
         }));
 
+        const excerpt = document.getElementById("post-excerpt");
+        const autosaveStatus = form.querySelector("[data-autosave-status]");
+        const token = () => form.querySelector("input[name=__RequestVerificationToken]")?.value ?? "";
+        const handlerUrl = handler => `${location.pathname}?handler=${handler}`;
+        let dirty = false;
+        let saving = false;
+        let leaving = false;
+
+        const markDirty = () => { dirty = true; };
+        form.addEventListener("input", markDirty);
+        form.addEventListener("change", markDirty);
+        editor.addEventListener("input", markDirty);
+
+        const autosave = async keepalive => {
+            if (form.dataset.autosave !== "on" || !dirty || saving) return;
+            saving = true;
+            dirty = false;
+            autosaveStatus.textContent = form.dataset.autosaveSaving;
+            const body = new URLSearchParams({
+                __RequestVerificationToken: token(),
+                title: title.value,
+                slug: slug.value,
+                excerpt: excerpt.value,
+                content: editor.innerHTML
+            });
+            try {
+                const response = await fetch(handlerUrl("Autosave"), { method: "POST", body, keepalive, credentials: "same-origin" });
+                if (!response.ok) throw new Error(String(response.status));
+                const result = await response.json();
+                autosaveStatus.textContent = result.message;
+            } catch {
+                dirty = true;
+                autosaveStatus.textContent = form.dataset.autosaveFailed;
+            } finally {
+                saving = false;
+            }
+        };
+
+        const timer = setInterval(() => {
+            if (!document.body.contains(form)) {
+                clearInterval(timer);
+                return;
+            }
+            autosave(false);
+        }, 60000);
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden" && document.body.contains(form)) autosave(true);
+        });
+
+        window.addEventListener("beforeunload", event => {
+            if (!document.body.contains(form) || leaving || !dirty) return;
+            event.preventDefault();
+            event.returnValue = "";
+        });
+
+        document.addEventListener("click", event => {
+            const link = event.target.closest("a[href]");
+            if (!link || !document.body.contains(form) || leaving || !dirty || link.target === "_blank") return;
+            if (confirm(form.dataset.autosaveLeave)) {
+                leaving = true;
+                return;
+            }
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, true);
+
+        const notice = document.querySelector("[data-autosave-notice]");
+        if (notice) {
+            notice.querySelector("[data-autosave-restore]").addEventListener("click", () => {
+                const copy = JSON.parse(notice.querySelector("[data-autosave-copy]").textContent);
+                title.value = copy.Title;
+                slug.value = copy.Slug;
+                excerpt.value = copy.Excerpt;
+                editor.innerHTML = copy.Content;
+                slugFollowsTitle = false;
+                dirty = true;
+                notice.remove();
+                title.focus();
+            });
+            notice.querySelector("[data-autosave-dismiss]").addEventListener("click", () => {
+                fetch(handlerUrl("DiscardAutosave"), { method: "POST", body: new URLSearchParams({ __RequestVerificationToken: token() }), credentials: "same-origin" });
+                notice.remove();
+                title.focus();
+            });
+        }
+
         form.addEventListener("submit", () => {
             document.getElementById("post-content-hidden").value = editor.innerHTML;
+            leaving = true;
+            dirty = false;
         });
 
         slug.addEventListener("input", () => slugFollowsTitle = !slug.value);
