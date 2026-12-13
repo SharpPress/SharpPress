@@ -217,7 +217,7 @@ td .actions {
 .field {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
     margin-bottom: var(--space-4);
 }
 
@@ -235,6 +235,10 @@ td .actions {
 
 .card {
     margin-bottom: var(--space-4);
+}
+
+.card > * + * {
+    margin-top: var(--space-3);
 }
 
 .card-header {
@@ -317,6 +321,10 @@ tr:last-child td {
     border-radius: var(--radius);
     font-size: 0.8125rem;
     font-weight: 600;
+}
+
+.badge + .badge {
+    margin-inline-start: var(--space-1);
 }
 
 .badge-primary {
@@ -586,6 +594,13 @@ tr:last-child td {
     margin-bottom: var(--space-5);
 }
 
+h1 + p,
+h2 + p,
+td p + p,
+td p + .field-help {
+    margin-top: var(--space-1);
+}
+
 .backdrop {
     display: none;
 }
@@ -678,7 +693,7 @@ legend {
 }
 
 .widget-editor form {
-    padding: 0 var(--space-3) var(--space-3);
+    padding: var(--space-1) var(--space-3) var(--space-3);
 }
 
 .widget-add {
@@ -799,6 +814,10 @@ legend {
 
 .theme-info {
     flex: 1;
+}
+
+.theme-info > * + * {
+    margin-top: var(--space-2);
 }
 
 .theme-info h2 {
@@ -1044,7 +1063,7 @@ legend {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
     margin-top: var(--space-1);
 }
 
@@ -1137,6 +1156,10 @@ summary.card-title {
     font-family: ui-monospace, Consolas, monospace;
     font-size: 0.8125rem;
     overflow-wrap: anywhere;
+}
+
+.log > * + * {
+    margin-top: var(--space-1);
 }
 
 .warning-text {
@@ -1980,7 +2003,7 @@ html.is-loading button {
 
 .sp-screen-options-panel fieldset {
     display: grid;
-    gap: var(--space-1);
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     border: 0;
@@ -2179,7 +2202,7 @@ tr:focus-within .sp-row-actions {
 .sp-menu-item[data-depth="1"] { margin-inline-start: var(--space-6); }
 .sp-menu-item[data-depth="2"] { margin-inline-start: calc(var(--space-6) * 2); }
 .sp-menu-handle { align-self: center; color: var(--muted); cursor: grab; user-select: none; }
-.sp-menu-field { display: grid; gap: var(--space-1); min-width: 0; }
+.sp-menu-field { display: grid; gap: var(--space-2); min-width: 0; }
 .sp-menu-field input { min-width: 0; }
 .sp-menu-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 @media (max-width: 960px) { .sp-menus-layout { grid-template-columns: minmax(0, 1fr); } .sp-menu-item { grid-template-columns: minmax(0, 1fr); } .sp-menu-handle { display: none; } }
