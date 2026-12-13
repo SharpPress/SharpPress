@@ -2,6 +2,12 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.17.10] - 2026-12-14
+
+### Fixed
+- In a container, the dashboard's disk line shows only the size of the site folder, never the host's disk.
+- Spacing between form fields, cards, tables, notices and badges in the admin panel is more even.
+
 ## [3.17.9] - 2026-12-10
 
 ### Fixed
