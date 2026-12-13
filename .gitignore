@@ -30,6 +30,8 @@ Server/Themes/.data/
 Server/Themes/.staging-*/
 Server/Themes/.backup-*/
 
+.database/
+
 CLAUDE.md
 CLAUDE.local.md
 AGENTS.md
