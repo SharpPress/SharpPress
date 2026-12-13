@@ -57,25 +57,10 @@ namespace SharpPress.Tests
         }
 
         [Fact]
-        public void SiteMountIsTheDeepestMountHoldingTheSiteFolder()
-        {
-            Write("proc/self/mountinfo",
-                "1 0 0:1 / / rw - overlay overlay rw,lowerdir=/a\n" +
-                "2 1 8:1 / /app/data rw - ext4 /dev/sda1 rw\n" +
-                "3 1 8:2 / /my\\040site rw - xfs /dev/sdb1 rw\n" +
-                "bad line\n");
-
-            Assert.Equal(("/", "overlay"), new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = "/app/" }.SiteMount());
-            Assert.Equal(("/app/data", "ext4"), new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = "/app/data/site" }.SiteMount());
-            Assert.Equal(("/my site", "xfs"), new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = "/my site" }.SiteMount());
-            Assert.Null(new SystemStats(Path.Combine(_root, "none"), () => DateTime.UtcNow).SiteMount());
-        }
-
-        [Fact]
-        public void ContainerOnOverlayShowsOnlyTheSiteSize()
+        public void ContainerShowsOnlyTheSiteSizeNeverTheHostDisk()
         {
             Write(".dockerenv", "");
-            Write("proc/self/mountinfo", "1 0 0:1 / / rw - overlay overlay rw\n");
+            Write("proc/self/mountinfo", "2 1 8:1 / /app rw - ext4 /dev/sda1 rw\n");
             var stats = new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = _root };
 
             var snapshot = stats.Snapshot();
@@ -83,20 +68,6 @@ namespace SharpPress.Tests
             Assert.True(snapshot.DiskIsSiteFolder);
             Assert.Equal(0, snapshot.DiskTotalGB);
             Assert.Equal(0, snapshot.DiskFreeGB);
-        }
-
-        [Fact]
-        public void ContainerOnAVolumeShowsThatVolume()
-        {
-            Write(".dockerenv", "");
-            var root = Path.GetPathRoot(_root)!.Replace('\\', '/');
-            Write("proc/self/mountinfo", $"1 0 0:1 / {root} rw - ext4 /dev/sda1 rw\n");
-            var stats = new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = _root };
-
-            var snapshot = stats.Snapshot();
-
-            Assert.True(snapshot.DiskTotalGB > 0);
-            Assert.InRange(snapshot.DiskFreeGB, 0, snapshot.DiskTotalGB);
         }
 
         [Fact]
