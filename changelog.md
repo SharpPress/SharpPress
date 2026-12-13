@@ -2,6 +2,22 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.17.11] - 2026-12-14
+
+### Added
+- Plugins can group their admin menu items under one parent in the sidebar, and plugin settings appear together under the Settings item.
+- Sidebar submenus open to the side on hover and stay open while the pointer moves toward them. They close when the pointer moves past them.
+
+### Changed
+- The sidebar keeps its brand and "View site" link in place while the menu scrolls, and submenu items show their icons.
+- Buttons, fields, tabs and notices have short transitions, dialogs and the mobile menu animate in, and switching between light and dark fades. Motion is turned off when the system asks for reduced motion.
+- Scrollbars are thinner and rounded.
+- Tapping or clicking buttons and links no longer shows the browser's blue highlight. Checkboxes and radio buttons use the theme colour.
+- The default theme's navigation submenus fade in and out, and its mobile menu slides in.
+
+### Fixed
+- The left edge of each sidebar submenu row could not be clicked.
+
 ## [3.17.10] - 2026-12-14
 
 ### Fixed
