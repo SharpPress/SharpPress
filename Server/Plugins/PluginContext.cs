@@ -58,7 +58,7 @@ namespace SharpPress.Services
                 serviceProvider.GetRequiredService<PluginSettingsStore>(),
                 scope,
                 pluginName,
-                (name, url) => RegisterMenu(new AdminMenuItem { ResponsiblePlugin = pluginName, Name = name, IconSvg = SettingsIcon, Url = url, Order = 90, LabelKey = "core.admin.plugins.settingsMenu" }));
+                (name, url) => RegisterMenu(new AdminMenuItem { ResponsiblePlugin = pluginName, Name = name, IconSvg = SettingsIcon, Url = url, Order = 90, LabelKey = "core.admin.plugins.settingsMenu", Group = AdminMenuGroups.Settings }));
             _scope.OnDispose(() => registry.RemoveOwner(pluginName));
 
             var translations = serviceProvider.GetRequiredService<SharpPress.Services.Localization.TranslationRegistry>();
@@ -76,6 +76,18 @@ namespace SharpPress.Services
         public void RegisterAdminMenuItem(string name, string iconSvg, string url, int order = 0)
         {
             RegisterMenu(new AdminMenuItem { ResponsiblePlugin = _pluginName, Name = name, IconSvg = iconSvg, Url = url, Order = order });
+        }
+
+        public void RegisterAdminMenuItem(string name, string iconSvg, string url, int order, string group)
+        {
+            RegisterMenu(new AdminMenuItem { ResponsiblePlugin = _pluginName, Name = name, IconSvg = iconSvg, Url = url, Order = order, Group = group });
+        }
+
+        public void RegisterAdminMenuGroup(string key, string name, string iconSvg, int order = 0)
+        {
+            var group = new AdminMenuGroup { ResponsiblePlugin = _pluginName, Key = key, Name = name, IconSvg = iconSvg, Order = order };
+            _adminMenuService.RegisterGroup(group);
+            _scope.OnDispose(() => _adminMenuService.UnRegisterGroup(group));
         }
 
         private void RegisterMenu(AdminMenuItem item)

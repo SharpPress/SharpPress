@@ -941,8 +941,13 @@ namespace SharpPress.Tests
             var context = new PluginContext(Log, services.GetRequiredService<IServiceScopeFactory>(), services, menu, scope, "SamplePlugin", Path.GetTempPath(), typeof(SamplePlugin.SampleDemoPlugin).Assembly);
 
             context.RegisterAdminMenuItem("sample.menu", "", "/admin/sample");
+            context.RegisterAdminMenuGroup("tools", "sample.tools", "<svg/>", 3);
+            context.RegisterAdminMenuItem("sample.grouped", "", "/admin/sample/grouped", 1, "tools");
+            Assert.Equal("tools", Assert.Single(menu.GetItems(), item => item.Url == "/admin/sample/grouped").Group);
+            Assert.Equal("tools", Assert.Single(menu.GetGroups()).Key);
             Assert.Throws<InvalidOperationException>(() => context.Settings.Setup("Greeting"));
             context.Settings.Expose<SamplePlugin.SampleSettings>("Sample");
+            Assert.Contains(menu.GetItems(), item => item.Group == AdminMenuGroups.Settings && item.Url.StartsWith("/admin/plugin-settings/", StringComparison.Ordinal));
             context.Settings.Setup("Greeting", "Nope");
             var settingsStore = services.GetRequiredService<PluginSettingsStore>();
             Assert.Equal(new[] { "Greeting" }, settingsStore.FindSection("SamplePlugin")!.SetupProperties.Select(property => property.Name));
@@ -966,7 +971,7 @@ namespace SharpPress.Tests
             System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("fa");
             try
             {
-                Assert.Equal(new[] { "بررسی امکانات نمونه", "تنظیمات نمونه" }, menu.GetItems().OrderBy(item => item.Order).Select(item => item.Label(registry)));
+                Assert.Equal(new[] { "بررسی امکانات نمونه", "تنظیمات نمونه" }, menu.GetItems().Where(item => item.Url != "/admin/sample/grouped").OrderBy(item => item.Order).Select(item => item.Label(registry)));
                 Assert.Equal("بررسی امکانات نمونه", context.Translations["sample.menu"]);
             }
             finally

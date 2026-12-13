@@ -1,3 +1,21 @@
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #f6f7f8; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --surface-alt { syntax: "<color>"; inherits: true; initial-value: #eef0f2; }
+@property --border { syntax: "<color>"; inherits: true; initial-value: #d9dde2; }
+@property --text { syntax: "<color>"; inherits: true; initial-value: #1f2328; }
+@property --text-strong { syntax: "<color>"; inherits: true; initial-value: #101418; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #57606a; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #2f5f98; }
+@property --accent-strong { syntax: "<color>"; inherits: true; initial-value: #254c7b; }
+@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: #e5edf6; }
+@property --accent-text { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --ok { syntax: "<color>"; inherits: true; initial-value: #2c6e49; }
+@property --ok-soft { syntax: "<color>"; inherits: true; initial-value: #e4f0e9; }
+@property --warn { syntax: "<color>"; inherits: true; initial-value: #7a5a0e; }
+@property --warn-soft { syntax: "<color>"; inherits: true; initial-value: #f6eedb; }
+@property --bad { syntax: "<color>"; inherits: true; initial-value: #a63a3a; }
+@property --bad-soft { syntax: "<color>"; inherits: true; initial-value: #f6e5e5; }
+
 :root {
     color-scheme: light;
     --bg: #f6f7f8;
@@ -44,6 +62,25 @@
     --radius-sm: var(--radius);
     --shadow-soft: none;
     --shadow-glow: none;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --dur-instant: 80ms;
+    --dur-fast: 150ms;
+    --dur-base: 200ms;
+    --dur-slow: 300ms;
+    --lift-shadow: 0 2px 6px rgb(0 0 0 / 0.1);
+    --scroll-thumb: color-mix(in srgb, var(--muted) 42%, transparent);
+    --scroll-thumb-hover: color-mix(in srgb, var(--muted) 66%, transparent);
+    transition: --bg var(--dur-slow) var(--ease-standard), --surface var(--dur-slow) var(--ease-standard), --surface-alt var(--dur-slow) var(--ease-standard), --border var(--dur-slow) var(--ease-standard), --text var(--dur-slow) var(--ease-standard), --text-strong var(--dur-slow) var(--ease-standard), --muted var(--dur-slow) var(--ease-standard), --accent var(--dur-slow) var(--ease-standard), --accent-strong var(--dur-slow) var(--ease-standard), --accent-soft var(--dur-slow) var(--ease-standard), --accent-text var(--dur-slow) var(--ease-standard), --ok var(--dur-slow) var(--ease-standard), --ok-soft var(--dur-slow) var(--ease-standard), --warn var(--dur-slow) var(--ease-standard), --warn-soft var(--dur-slow) var(--ease-standard), --bad var(--dur-slow) var(--ease-standard), --bad-soft var(--dur-slow) var(--ease-standard);
+}
+
+@media (pointer: coarse) {
+    :root {
+        --dur-fast: 120ms;
+        --dur-base: 160ms;
+        --dur-slow: 220ms;
+    }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -96,6 +133,74 @@
     padding: 0;
 }
 
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scroll-thumb) transparent;
+    }
+}
+
+@supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb);
+        border: 3px solid transparent;
+        border-radius: 999px;
+        background-clip: padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--scroll-thumb-hover);
+        background-clip: padding-box;
+    }
+
+    ::-webkit-scrollbar-button {
+        display: none;
+    }
+}
+
+a,
+area,
+button,
+input,
+label,
+select,
+summary,
+textarea,
+[role="button"],
+[role="menuitem"],
+[role="tab"],
+[tabindex] {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button,
+summary,
+[role="button"],
+[role="menuitem"],
+[role="tab"],
+.btn,
+.menu-item,
+.tab,
+.icon-button {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--accent);
+}
+
 body {
     background: var(--bg);
     color: var(--text);
@@ -134,6 +239,11 @@ body {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     font: inherit;
+    transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea):focus {
+    border-color: var(--accent);
 }
 
 :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea)[aria-invalid="true"],
@@ -166,10 +276,23 @@ body {
     font-weight: 500;
     text-decoration: none;
     cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
 }
 
 .btn:hover {
     background: var(--surface-alt);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .btn:not(:disabled, [aria-disabled="true"]):hover {
+        transform: translateY(-1px);
+        box-shadow: var(--lift-shadow);
+    }
+}
+
+.btn:not(:disabled, [aria-disabled="true"]):active {
+    transform: scale(0.97);
+    box-shadow: none;
 }
 
 .btn-primary {
@@ -435,7 +558,7 @@ tr:last-child td {
     position: sticky;
     top: 0;
     height: 100vh;
-    overflow-y: auto;
+    overflow: visible;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -495,8 +618,11 @@ tr:last-child td {
 
 .sidebar nav {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: var(--space-4);
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .nav-group {
@@ -521,6 +647,7 @@ tr:last-child td {
     color: var(--text);
     border-radius: var(--radius);
     text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
 }
 
 .menu-item:hover {
@@ -536,6 +663,131 @@ tr:last-child td {
 .menu-icon {
     display: flex;
     flex-shrink: 0;
+}
+
+.menu-parent {
+    display: grid;
+    gap: 2px;
+}
+
+.menu-chevron {
+    margin-inline-start: auto;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-inline-end: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s ease;
+}
+
+.menu-sub {
+    display: grid;
+    position: fixed;
+    top: 0;
+    z-index: 60;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(var(--fly-from, -8px));
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 12rem;
+    max-width: 18rem;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    list-style: none;
+    gap: 2px;
+    margin: 0;
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+.menu-sub .menu-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+[dir="rtl"] .menu-sub {
+    --fly-from: 8px;
+}
+
+.menu-parent:hover > .menu-sub,
+.menu-parent:focus-within > .menu-sub,
+.menu-parent.is-open > .menu-sub {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition-delay: 0s;
+}
+
+.menu-parent.is-open > .menu-item {
+    background: var(--surface-alt);
+}
+
+.menu-parent.is-open > .menu-item .menu-chevron {
+    transform: translateX(3px) rotate(-45deg);
+}
+
+[dir="rtl"] .menu-chevron {
+    transform: rotate(45deg);
+}
+
+[dir="rtl"] .menu-parent.is-open > .menu-item .menu-chevron {
+    transform: translateX(-3px) rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .menu-sub,
+    .menu-chevron {
+        transition: none;
+    }
+}
+
+.menu-sub .menu-item {
+    min-height: 32px;
+    font-size: 0.875rem;
+}
+
+.menu-parent:has(.menu-sub [aria-current="page"]) > .menu-item {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+@media (hover: none) {
+    .menu-sub {
+        display: grid;
+        position: static;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        max-height: none;
+        overflow: visible;
+        margin: 0 0 var(--space-2);
+        padding: 0;
+        padding-inline-start: var(--space-4);
+        background: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: none;
+        transition: none;
+    }
+
+    .menu-chevron {
+        transform: rotate(45deg);
+    }
+
+    [dir="rtl"] .menu-chevron {
+        transform: rotate(-45deg);
+    }
 }
 
 .menu-icon svg, .icon {
@@ -721,6 +973,7 @@ legend {
     text-decoration: none;
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
+    transition: color var(--dur-fast) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
 }
 
 .tab[aria-current="page"] {
@@ -1303,7 +1556,7 @@ h2.card-title {
         width: min(280px, 85vw);
         visibility: hidden;
         transform: translateX(-100%);
-        transition: transform 0.2s, visibility 0.2s;
+        transition: transform var(--dur-base) var(--ease-standard), visibility var(--dur-base) var(--ease-standard);
     }
 
     [dir="rtl"] .sidebar {
@@ -1321,6 +1574,7 @@ h2.card-title {
         z-index: 10;
         inset: 0;
         background: rgba(0, 0, 0, 0.5);
+        animation: sp-fade var(--dur-base) var(--ease-out) backwards;
     }
 
     .menu-toggle {
@@ -1465,10 +1719,57 @@ html.is-loading button {
     to { transform: scaleX(0.9); }
 }
 
+@keyframes sp-fade {
+    from { opacity: 0; }
+}
+
+@keyframes sp-notice-in {
+    from { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes sp-dialog-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@keyframes sp-reveal {
+    from { opacity: 0; transform: translateY(-4px); }
+}
+
+dialog[open] {
+    animation: sp-dialog-in var(--dur-base) var(--ease-out) backwards;
+}
+
+dialog::backdrop {
+    animation: sp-fade var(--dur-base) var(--ease-out) backwards;
+}
+
+details[open] > :not(summary) {
+    animation: sp-reveal var(--dur-base) var(--ease-out) backwards;
+}
+
+progress::-webkit-progress-value {
+    transition: width var(--dur-slow) var(--ease-out);
+}
+
+progress::-moz-progress-bar {
+    transition: width var(--dur-slow) var(--ease-out);
+}
+
+:where(a) {
+    transition: color var(--dur-fast) var(--ease-standard);
+}
+
 @media (prefers-reduced-motion: reduce) {
     html.is-loading body::before { animation: none; transform: scaleX(1); opacity: 0.6; }
     [data-loading]::after { animation-duration: 2s; }
     :where(.btn, .menu-item, .tab, button, .shop-button):active { transform: none; }
+    .btn:not(:disabled, [aria-disabled="true"]):active { transform: none; }
+    :root {
+        --dur-instant: 0ms;
+        --dur-fast: 0ms;
+        --dur-base: 0ms;
+        --dur-slow: 0ms;
+    }
 }
 .sp-notices:empty {
     display: none;
@@ -1485,6 +1786,7 @@ html.is-loading button {
     border-radius: var(--radius);
     overflow: hidden;
     transition: opacity .1s ease, height .1s ease .1s, margin .1s ease .1s, padding .1s ease .1s;
+    animation: sp-notice-in var(--dur-base) var(--ease-out) backwards;
 }
 
 .sp-notice.is-dismissible {

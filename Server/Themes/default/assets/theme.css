@@ -34,6 +34,22 @@
     line-gap-override: 0%;
 }
 
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #f7f6f3; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --surface-2 { syntax: "<color>"; inherits: true; initial-value: #efede8; }
+@property --text { syntax: "<color>"; inherits: true; initial-value: #1d2125; }
+@property --text-strong { syntax: "<color>"; inherits: true; initial-value: #0f1215; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #5a6168; }
+@property --border { syntax: "<color>"; inherits: true; initial-value: #e1ded7; }
+@property --border-strong { syntax: "<color>"; inherits: true; initial-value: #cbc7be; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #2f5f98; }
+@property --accent-strong { syntax: "<color>"; inherits: true; initial-value: #24497a; }
+@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: #2f5f981a; }
+@property --on-accent { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --focus { syntax: "<color>"; inherits: true; initial-value: #7fa3cf; }
+@property --danger { syntax: "<color>"; inherits: true; initial-value: #a3322a; }
+@property --success { syntax: "<color>"; inherits: true; initial-value: #2f7a4f; }
+
 :root {
     --theme-font: "Inter Variable", "Vazirmatn Variable", "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, Arial, sans-serif;
     --font: var(--site-font, var(--theme-font));
@@ -70,7 +86,26 @@
     --success: #2f7a4f;
     --shadow: 0 1px 2px rgb(20 24 28 / 0.06), 0 8px 24px rgb(20 24 28 / 0.08);
 
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --dur-instant: 80ms;
+    --dur-fast: 150ms;
+    --dur-base: 200ms;
+    --dur-slow: 300ms;
+    --scroll-thumb: color-mix(in srgb, var(--muted) 42%, transparent);
+    --scroll-thumb-hover: color-mix(in srgb, var(--muted) 66%, transparent);
+    transition: --bg var(--dur-slow) var(--ease-standard), --surface var(--dur-slow) var(--ease-standard), --surface-2 var(--dur-slow) var(--ease-standard), --text var(--dur-slow) var(--ease-standard), --text-strong var(--dur-slow) var(--ease-standard), --muted var(--dur-slow) var(--ease-standard), --border var(--dur-slow) var(--ease-standard), --border-strong var(--dur-slow) var(--ease-standard), --accent var(--dur-slow) var(--ease-standard), --accent-strong var(--dur-slow) var(--ease-standard), --accent-soft var(--dur-slow) var(--ease-standard), --on-accent var(--dur-slow) var(--ease-standard), --focus var(--dur-slow) var(--ease-standard), --danger var(--dur-slow) var(--ease-standard), --success var(--dur-slow) var(--ease-standard);
+
     color-scheme: light;
+}
+
+@media (pointer: coarse) {
+    :root {
+        --dur-fast: 120ms;
+        --dur-base: 160ms;
+        --dur-slow: 220ms;
+    }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -119,6 +154,69 @@
 *::before,
 *::after {
     box-sizing: border-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scroll-thumb) transparent;
+    }
+}
+
+@supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb);
+        border: 3px solid transparent;
+        border-radius: 999px;
+        background-clip: padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--scroll-thumb-hover);
+        background-clip: padding-box;
+    }
+
+    ::-webkit-scrollbar-button {
+        display: none;
+    }
+}
+
+a,
+area,
+button,
+input,
+label,
+select,
+summary,
+textarea,
+[role="button"],
+[role="menuitem"],
+[role="tab"],
+[tabindex] {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button,
+summary,
+[role="button"],
+[role="menuitem"],
+[role="tab"],
+.btn,
+.button,
+.menu-item,
+.tab {
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 html {
@@ -190,6 +288,7 @@ a {
     color: var(--accent);
     text-underline-offset: 0.18em;
     text-decoration-thickness: 1px;
+    transition: color var(--dur-fast) var(--ease-standard);
 }
 
 a:hover {
@@ -316,11 +415,16 @@ a:hover {
     border: 1px solid transparent;
     border-radius: var(--radius-small);
     cursor: pointer;
+    transition: color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
 }
 
 .icon-button:hover {
     color: var(--text-strong);
     background: var(--surface-2);
+}
+
+.icon-button:active {
+    transform: scale(0.94);
 }
 
 .site-menu {
@@ -355,6 +459,7 @@ a:hover {
     font-weight: 500;
     text-decoration: none;
     border-radius: var(--radius-small);
+    transition: color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
 }
 
 .site-nav a:hover {
@@ -381,11 +486,26 @@ a:hover {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete;
 }
 
 .site-nav .has-children:hover > .sub-menu,
 .site-nav .has-children:focus-within > .sub-menu {
     display: flex;
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--dur-base);
+    transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+    .site-nav .has-children:hover > .sub-menu,
+    .site-nav .has-children:focus-within > .sub-menu {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
 }
 
 .site-nav .sub-menu li {
@@ -406,6 +526,12 @@ a:hover {
     border-inline-end: 1.5px solid currentColor;
     border-block-end: 1.5px solid currentColor;
     transform: translateY(-0.2em) rotate(45deg);
+    transition: transform var(--dur-base) var(--ease-standard);
+}
+
+.site-nav .has-children:hover > a::after,
+.site-nav .has-children:focus-within > a::after {
+    transform: translateY(0.1em) rotate(225deg);
 }
 
 .language-switch {
@@ -503,11 +629,25 @@ a:hover {
         padding: var(--space-4) var(--space-5) var(--space-7);
         background: var(--surface);
         overflow-y: auto;
+        opacity: 0;
+        transform: translateY(-8px);
+        transition: opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete;
     }
 
     .site-menu.is-open,
     html:not(.js) .site-menu:target {
         display: flex;
+        opacity: 1;
+        transform: none;
+        transition-duration: var(--dur-base);
+        transition-timing-function: var(--ease-out);
+    }
+
+    @starting-style {
+        .site-menu.is-open {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
     }
 
     .menu-close {
@@ -536,6 +676,9 @@ a:hover {
         background: none;
         border: 0;
         box-shadow: none;
+        opacity: 1;
+        transform: none;
+        transition: none;
     }
 
     .site-nav .sub-menu a {
@@ -688,6 +831,7 @@ button[type="submit"] {
     line-height: 1.2;
     text-decoration: none;
     cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
 }
 
 .button:hover,
@@ -712,6 +856,21 @@ button[type="submit"]:hover {
     border-color: var(--border-strong);
 }
 
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .button:not(:disabled):hover,
+    .btn:not(:disabled):hover,
+    button[type="submit"]:not(:disabled):hover {
+        transform: translateY(-1px);
+        box-shadow: var(--shadow);
+    }
+}
+
+.button:not(:disabled):active,
+.btn:not(:disabled):active,
+button[type="submit"]:not(:disabled):active {
+    transform: scale(0.97);
+}
+
 .link-button {
     padding: 0;
     color: var(--accent);
@@ -734,6 +893,7 @@ textarea {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-small);
     font: inherit;
+    transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
 }
 
 input[type="checkbox"],
@@ -762,6 +922,7 @@ label {
     border: 1px solid var(--border);
     border-inline-start: 3px solid var(--accent);
     border-radius: var(--radius-small);
+    animation: sp-notice-in var(--dur-base) var(--ease-out) backwards;
 }
 
 .card.narrow {
@@ -893,11 +1054,28 @@ label {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
-    transition: border-color 0.15s ease;
+    transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
 }
 
 .card:hover {
     border-color: var(--border-strong);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow);
+    }
+
+    .card:hover .card-media img {
+        transform: scale(1.03);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .card:active {
+        transform: scale(0.985);
+    }
 }
 
 .card-media {
@@ -912,6 +1090,7 @@ label {
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+    transition: transform var(--dur-slow) var(--ease-out);
 }
 
 .card-body {
@@ -1556,6 +1735,7 @@ label {
 @media (prefers-reduced-motion: reduce) {
     * {
         transition: none !important;
+        animation: none !important;
         scroll-behavior: auto !important;
     }
 }
@@ -1635,6 +1815,10 @@ html.is-loading button {
 @keyframes sp-progress {
     from { transform: scaleX(0); }
     to { transform: scaleX(0.9); }
+}
+
+@keyframes sp-notice-in {
+    from { opacity: 0; transform: translateY(-6px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

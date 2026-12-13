@@ -1159,12 +1159,16 @@ namespace SharpPress.Services
         void Register(AdminMenuItem item);
         void UnRegister(AdminMenuItem item);
         IReadOnlyList<AdminMenuItem> GetItems();
+        void RegisterGroup(AdminMenuGroup group);
+        void UnRegisterGroup(AdminMenuGroup group);
+        IReadOnlyList<AdminMenuGroup> GetGroups();
     }
 
     public class AdminMenuService : IAdminMenuService
     {
         private readonly object _lock = new();
         private readonly List<AdminMenuItem> _items = new();
+        private readonly List<AdminMenuGroup> _groups = new();
 
         public void Register(AdminMenuItem item)
         {
@@ -1188,6 +1192,41 @@ namespace SharpPress.Services
             lock (_lock)
                 return _items.ToList().AsReadOnly();
         }
+
+        public void RegisterGroup(AdminMenuGroup group)
+        {
+            lock (_lock)
+            {
+                if (_groups.Any(x => x.Key == group.Key))
+                    return;
+
+                _groups.Add(group);
+            }
+        }
+
+        public void UnRegisterGroup(AdminMenuGroup group)
+        {
+            lock (_lock)
+                _groups.Remove(group);
+        }
+
+        public IReadOnlyList<AdminMenuGroup> GetGroups()
+        {
+            lock (_lock)
+                return _groups.ToList().AsReadOnly();
+        }
+    }
+
+    public class AdminMenuGroup
+    {
+        public string ResponsiblePlugin { get; set; } = "";
+        public string Key { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string IconSvg { get; set; } = "";
+        public int Order { get; set; }
+
+        public string Label(SharpPress.Services.Localization.TranslationRegistry translations)
+            => translations.ForPlugin(ResponsiblePlugin)[Name];
     }
 
     public class AdminMenuItem
@@ -1198,6 +1237,7 @@ namespace SharpPress.Services
         public string Url { get; set; } = "";
         public int Order { get; set; }
         public string? LabelKey { get; set; }
+        public string? Group { get; set; }
 
         public string Label(SharpPress.Services.Localization.TranslationRegistry translations)
         {

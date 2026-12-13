@@ -24,6 +24,8 @@ namespace SharpPress.Plugins
         string DataDirectory { get; }
         string PluginDirectory { get; }
         void RegisterAdminMenuItem(string name, string iconSvg, string url, int order = 0);
+        void RegisterAdminMenuItem(string name, string iconSvg, string url, int order, string group);
+        void RegisterAdminMenuGroup(string key, string name, string iconSvg, int order = 0);
         void RegisterDashboardWidget(string title, Func<Task<string>> render, int order = 0);
         void MapGet(string pattern, Delegate handler);
         void MapPost(string pattern, Delegate handler);

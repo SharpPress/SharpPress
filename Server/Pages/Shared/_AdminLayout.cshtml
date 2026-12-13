@@ -19,8 +19,10 @@
         (T["core.admin.nav.tags"], @"<svg viewBox=""0 0 24 24""><path d=""M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"" /><path d=""M7 7h.01"" /></svg>", "/admin/tags")
     };
 
-    var plugins = adminMenuService.GetItems().OrderBy(i => i.Order).Select(i => (Name: i.Label(translations), Icon: i.IconSvg, Url: i.Url)).ToList();
-    plugins.Add((T["core.admin.nav.managePlugins"], @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""7"" height=""7"" /><rect x=""14"" y=""3"" width=""7"" height=""7"" /><rect x=""3"" y=""14"" width=""7"" height=""7"" /><path d=""M17.5 14v7M14 17.5h7"" /></svg>", "/admin/plugins"));
+    var settingsIcon = @"<svg viewBox=""0 0 24 24""><path d=""M4 6h16M4 12h16M4 18h16"" /><circle cx=""9"" cy=""6"" r=""2"" /><circle cx=""15"" cy=""12"" r=""2"" /><circle cx=""8"" cy=""18"" r=""2"" /></svg>";
+
+    var plugins = SharpPress.Helpers.AdminNav.PluginEntries(adminMenuService.GetItems(), adminMenuService.GetGroups(), item => item.Label(translations), group => group.Label(translations)).ToList();
+    plugins.Add(SharpPress.Helpers.AdminNav.Link(T["core.admin.nav.managePlugins"], @"<svg viewBox=""0 0 24 24""><rect x=""3"" y=""3"" width=""7"" height=""7"" /><rect x=""14"" y=""3"" width=""7"" height=""7"" /><rect x=""3"" y=""14"" width=""7"" height=""7"" /><path d=""M17.5 14v7M14 17.5h7"" /></svg>", "/admin/plugins"));
 
     var appearance = new List<(string Name, string Icon, string Url)>
     {
@@ -31,19 +33,21 @@
         (T["core.admin.nav.customize"], @"<svg viewBox=""0 0 24 24""><circle cx=""12"" cy=""12"" r=""9"" /><path d=""M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z"" /><circle cx=""7.5"" cy=""11.5"" r=""1"" /><circle cx=""10.5"" cy=""7.5"" r=""1"" /><circle cx=""15.5"" cy=""7.5"" r=""1"" /></svg>", "/admin/appearance/customize")
     };
 
-    var site = new List<(string Name, string Icon, string Url)>
+    var settingsChildren = SharpPress.Helpers.AdminNav.SettingsChildren(adminMenuService.GetItems(), item => item.Label(translations));
+
+    var site = new List<SharpPress.Helpers.NavEntry>
     {
-        (T["core.admin.nav.users"], @"<svg viewBox=""0 0 24 24""><path d=""M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"" /><circle cx=""9"" cy=""7"" r=""4"" /><path d=""M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"" /></svg>", "/admin/users"),
-        (T["core.admin.nav.settings"], @"<svg viewBox=""0 0 24 24""><path d=""M4 6h16M4 12h16M4 18h16"" /><circle cx=""9"" cy=""6"" r=""2"" /><circle cx=""15"" cy=""12"" r=""2"" /><circle cx=""8"" cy=""18"" r=""2"" /></svg>", "/admin/settings")
+        SharpPress.Helpers.AdminNav.Link(T["core.admin.nav.users"], @"<svg viewBox=""0 0 24 24""><path d=""M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"" /><circle cx=""9"" cy=""7"" r=""4"" /><path d=""M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"" /></svg>", "/admin/users"),
+        new SharpPress.Helpers.NavEntry(T["core.admin.nav.settings"], settingsIcon, "/admin/settings", settingsChildren)
     };
 
-    var groups = new[]
+    var groups = new (string? Label, List<SharpPress.Helpers.NavEntry> Items)[]
     {
-        (Label: (string?)null, Items: new List<(string Name, string Icon, string Url)> { dashboard }),
-        (Label: (string?)T["core.admin.nav.groupContent"], Items: content),
-        (Label: (string?)T["core.admin.nav.groupAppearance"], Items: appearance),
-        (Label: (string?)T["core.admin.nav.groupPlugins"], Items: plugins),
-        (Label: (string?)T["core.admin.nav.groupSite"], Items: site)
+        (null, new List<SharpPress.Helpers.NavEntry> { SharpPress.Helpers.AdminNav.Link(dashboard.Name, dashboard.Icon, dashboard.Url) }),
+        (T["core.admin.nav.groupContent"], SharpPress.Helpers.AdminNav.Links(content).ToList()),
+        (T["core.admin.nav.groupAppearance"], SharpPress.Helpers.AdminNav.Links(appearance).ToList()),
+        (T["core.admin.nav.groupPlugins"], plugins),
+        (T["core.admin.nav.groupSite"], site)
     };
 
     bool IsCurrent(string url)
@@ -70,16 +74,40 @@
                     <ul>
                         @foreach (var item in group.Items)
                         {
-                            <li>
-                                <a href="@item.Url" class="menu-item" aria-current="@(IsCurrent(item.Url) ? "page" : null)">
-                                    <span class="menu-icon" aria-hidden="true">@Html.Raw(item.Icon)</span>
-                                    @item.Name
-                                    @if (item.Url == "/admin" && updateChecker.Known?.Newer == true)
-                                    {
-                                        <span class="update-dot" title="@T["core.admin.update.button"]"><span class="visually-hidden">@T["core.admin.update.button"]</span></span>
-                                    }
-                                </a>
-                            </li>
+                            if (item.Children.Count == 0)
+                            {
+                                <li>
+                                    <a href="@item.Url" class="menu-item" aria-current="@(IsCurrent(item.Url!) ? "page" : null)">
+                                        <span class="menu-icon" aria-hidden="true">@Html.Raw(item.Icon)</span>
+                                        @item.Name
+                                        @if (item.Url == "/admin" && updateChecker.Known?.Newer == true)
+                                        {
+                                            <span class="update-dot" title="@T["core.admin.update.button"]"><span class="visually-hidden">@T["core.admin.update.button"]</span></span>
+                                        }
+                                    </a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="menu-parent">
+                                    <a href="@item.Url" class="menu-item" aria-current="@(IsCurrent(item.Url!) ? "page" : null)">
+                                        <span class="menu-icon" aria-hidden="true">@Html.Raw(item.Icon)</span>
+                                        @item.Name
+                                        <span class="menu-chevron" aria-hidden="true"></span>
+                                    </a>
+                                    <ul class="menu-sub">
+                                        @foreach (var child in item.Children)
+                                        {
+                                            <li>
+                                                <a href="@child.Url" class="menu-item" aria-current="@(IsCurrent(child.Url!) ? "page" : null)">
+                                                    <span class="menu-icon" aria-hidden="true">@Html.Raw(child.Icon)</span>
+                                                    @child.Name
+                                                </a>
+                                            </li>
+                                        }
+                                    </ul>
+                                </li>
+                            }
                         }
                     </ul>
                 </div>
@@ -191,6 +219,7 @@
         </footer>
     </dialog>
 
+    <script src="~/assets/admin-menu.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
