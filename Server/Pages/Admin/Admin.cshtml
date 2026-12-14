@@ -16,6 +16,17 @@
     string Size(double gb) => gb < 1
         ? T.Get("core.admin.dashboard.sizeMB", new { value = Math.Round(gb * 1024) })
         : T.Get("core.admin.dashboard.sizeGB", new { value = Math.Round(gb, gb < 10 ? 2 : 1) });
+    string DiskValue()
+    {
+        var snapshot = Model.Snapshot;
+        if (snapshot.DiskTotalGB > 0)
+            return snapshot.SiteGB is { } site && site >= 0
+                ? T.Get("core.admin.dashboard.diskUsageSite", new { used = Size(snapshot.DiskUsedGB), free = Size(snapshot.DiskFreeGB), total = Size(snapshot.DiskTotalGB), site = Size(site) })
+                : T.Get("core.admin.dashboard.diskUsage", new { used = Size(snapshot.DiskUsedGB), free = Size(snapshot.DiskFreeGB), total = Size(snapshot.DiskTotalGB) });
+        if (snapshot.SiteGB is { } siteOnly)
+            return siteOnly < 0 ? T["core.admin.dashboard.measuring"] : T.Get("core.admin.dashboard.diskApp", new { used = Math.Round(siteOnly, 2) });
+        return T["core.admin.dashboard.notAvailable"];
+    }
     var logLevel = new Regex(@"\[(?<level>INFO|ERROR|WARNING|SECURITY)\]");
     var prefix = ViewContext.HttpContext.Request.PathBase.Value ?? string.Empty;
     string Title(SharpPress.Models.Post post) => string.IsNullOrWhiteSpace(post.Title) ? T["core.admin.posts.untitled"] : post.Title;
@@ -29,7 +40,7 @@
         (T["core.admin.dashboard.memory"], Model.Snapshot.MemoryLimitMB is { } memoryLimit ? T.Get(Model.Snapshot.IsContainer ? "core.admin.dashboard.memoryOf" : "core.admin.dashboard.memoryOfApp", new { used = Math.Round(Model.Snapshot.MemoryUsedMB), total = Math.Round(memoryLimit) }) : T.Get("core.admin.dashboard.megabytes", new { value = Math.Round(Model.Snapshot.MemoryUsedMB) })),
         (T["core.admin.nav.users"], Model.Users.ToString(System.Globalization.CultureInfo.CurrentUICulture)),
         (T["core.admin.nav.groupPlugins"], Model.ActivePlugins.ToString(System.Globalization.CultureInfo.CurrentUICulture)),
-        (T["core.admin.dashboard.disk"], Model.Snapshot.DiskUsedGB < 0 ? T["core.admin.dashboard.measuring"] : Model.Snapshot.DiskTotalGB > 0 ? T.Get(Model.Snapshot.DiskIsSiteFolder ? "core.admin.dashboard.diskUsageApp" : "core.admin.dashboard.diskUsage", new { used = Size(Model.Snapshot.DiskUsedGB), free = Size(Model.Snapshot.DiskFreeGB), total = Size(Model.Snapshot.DiskTotalGB) }) : Model.Snapshot.DiskIsSiteFolder ? T.Get("core.admin.dashboard.diskApp", new { used = Math.Round(Model.Snapshot.DiskUsedGB, 2) }) : T["core.admin.dashboard.notAvailable"]),
+        (T["core.admin.dashboard.disk"], DiskValue()),
         (T["core.admin.dashboard.received"], T.Get("core.admin.dashboard.megabytes", new { value = Math.Round(Model.Snapshot.NetReceivedMB, 2) })),
         (T["core.admin.dashboard.sent"], T.Get("core.admin.dashboard.megabytes", new { value = Math.Round(Model.Snapshot.NetSentMB, 2) }))
     };

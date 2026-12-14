@@ -279,7 +279,7 @@
       },
       "dashboard": {
         "diskUsage": "{used} استفاده‌شده، {free} آزاد از {total}",
-        "diskUsageApp": "{used} در اختیار سایت، {free} آزاد از {total}",
+        "diskUsageSite": "{used} در حال استفاده، {free} آزاد از {total}؛ سایت {site} را اشغال کرده",
         "sizeMB": "{value} مگابایت",
         "sizeGB": "{value} گیگابایت",
         "server": "سرور",

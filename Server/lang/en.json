@@ -279,7 +279,7 @@
       },
       "dashboard": {
         "diskUsage": "{used} used, {free} free of {total}",
-        "diskUsageApp": "{used} used by the site, {free} free of {total}",
+        "diskUsageSite": "{used} used, {free} free of {total}; the site uses {site}",
         "sizeMB": "{value} MB",
         "sizeGB": "{value} GB",
         "server": "Server",
