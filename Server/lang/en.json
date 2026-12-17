@@ -131,6 +131,22 @@
         "title": "Page not found",
         "text": "The page you are looking for does not exist or has moved.",
         "home": "Go to the home page"
+      },
+      "tooLarge": {
+        "title": "Request too large",
+        "text": "What you sent is larger than this site accepts."
+      },
+      "timeout": {
+        "title": "This took too long",
+        "text": "The page did not finish in time. Please try again in a moment."
+      },
+      "serverError": {
+        "title": "Something went wrong",
+        "text": "The page could not be shown because of an error on the site. Please try again later."
+      },
+      "webSocketOnly": {
+        "title": "Not a page",
+        "text": "This address is only for live connections and has nothing to show in a browser."
       }
     },
     "widgets": {

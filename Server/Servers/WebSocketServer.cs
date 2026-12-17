@@ -31,12 +31,17 @@ namespace SharpPress.Servers
         private readonly ConcurrentDictionary<string, ClientConnection> _clients = new();
         private readonly int _bufferSize = 4 * 1024;
 
-        public WebSocketServer(ServerSettings settings, Logger logger)
+        private readonly SharpPress.Localization.ITranslator _translator;
+
+        public WebSocketServer(ServerSettings settings, Logger logger, SharpPress.Localization.ITranslator translator)
         {
             _logger = logger;
+            _translator = translator;
             _http = new HttpListener();
             _http.Prefixes.Add($"http://*:{settings.httpPort}/ws/");
         }
+
+        public byte[] RejectionPage() => Encoding.UTF8.GetBytes(SharpPress.Helpers.StatusPages.WebSocketOnly(_translator));
 
         public async Task Start()
         {
@@ -104,7 +109,7 @@ namespace SharpPress.Servers
                 else
                 {
                     ctx.Response.StatusCode = 400;
-                    byte[] msg = Encoding.UTF8.GetBytes("<html><head><style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;background:linear-gradient(135deg,#667eea,#764ba2);color:white;}</style></head><body>This endpoint only accepts WebSocket connections.</body></html>");
+                    byte[] msg = RejectionPage();
                     ctx.Response.OutputStream.Write(msg, 0, msg.Length);
                     ctx.Response.Close();
                 }

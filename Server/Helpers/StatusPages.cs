@@ -14,6 +14,18 @@ namespace SharpPress.Helpers
         public static string NotFound(ITranslator t)
             => Render(t, t["core.status.notFound.title"], t["core.status.notFound.text"], $"<a href=\"/\">{WebUtility.HtmlEncode(t["core.status.notFound.home"])}</a>");
 
+        public static string TooLarge(ITranslator t) => Error(t, "tooLarge");
+
+        public static string Timeout(ITranslator t) => Error(t, "timeout");
+
+        public static string ServerError(ITranslator t) => Error(t, "serverError");
+
+        public static string WebSocketOnly(ITranslator t)
+            => Render(t, t["core.status.webSocketOnly.title"], t["core.status.webSocketOnly.text"], $"<a href=\"/\">{WebUtility.HtmlEncode(t["core.status.notFound.home"])}</a>");
+
+        private static string Error(ITranslator t, string kind)
+            => Render(t, t[$"core.status.{kind}.title"], t[$"core.status.{kind}.text"], $"<a href=\"/\">{WebUtility.HtmlEncode(t["core.status.notFound.home"])}</a>");
+
         private static string Contact(ITranslator t, string supportEmail)
             => $"<a href=\"mailto:{WebUtility.HtmlEncode(supportEmail)}\">{WebUtility.HtmlEncode(t["core.status.contact"])}</a>";
 

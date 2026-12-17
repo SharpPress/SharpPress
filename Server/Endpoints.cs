@@ -713,7 +713,7 @@ namespace SharpPress
                 {
                     response.StatusCode = 413;
                     response.ContentType = "text/html; charset=utf-8";
-                    await response.WriteAsync("<html><body><h1>Payload Too Large</h1></body></html>");
+                    await response.WriteAsync(SharpPress.Helpers.StatusPages.TooLarge(context.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()));
                     return true;
                 }
 
@@ -823,7 +823,7 @@ namespace SharpPress
 
                     response.StatusCode = 504;
                     response.ContentType = "text/html; charset=utf-8";
-                    await response.WriteAsync("<html><body><h1>Gateway Timeout</h1><p>Script execution timed out.</p></body></html>");
+                    await response.WriteAsync(SharpPress.Helpers.StatusPages.Timeout(context.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()));
                     return true;
                 }
 
@@ -834,7 +834,7 @@ namespace SharpPress
                 {
                     response.StatusCode = 500;
                     response.ContentType = "text/html; charset=utf-8";
-                    await response.WriteAsync($"<html><body><h1>Internal Server Error</h1><p>Script error.</p></body></html>");
+                    await response.WriteAsync(SharpPress.Helpers.StatusPages.ServerError(context.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()));
                     return true;
                 }
 
@@ -889,7 +889,7 @@ namespace SharpPress
             {
                 context.Response.StatusCode = 500;
                 context.Response.ContentType = "text/html; charset=utf-8";
-                await context.Response.WriteAsync("<html><body><h1>Internal Server Error</h1><p>Failed to execute PHP script.</p></body></html>");
+                await context.Response.WriteAsync(SharpPress.Helpers.StatusPages.ServerError(context.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>()));
                 return true;
             }
         }
