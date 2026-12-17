@@ -295,7 +295,6 @@
       },
       "dashboard": {
         "diskUsage": "{used} used, {free} free of {total}",
-        "diskUsageSite": "{used} used, {free} free of {total}; the site uses {site}",
         "sizeMB": "{value} MB",
         "sizeGB": "{value} GB",
         "server": "Server",
@@ -311,7 +310,7 @@
         "megabytes": "{value} MB",
         "disk": "Disk",
         "diskOf": "{used} of {total} GB",
-        "diskApp": "{used} GB used by the site",
+        "diskApp": "{used} used by the site",
         "measuring": "Measuring…",
         "notAvailable": "Not available",
         "received": "Network received",

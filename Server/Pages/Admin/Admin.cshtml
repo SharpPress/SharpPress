@@ -20,11 +20,9 @@
     {
         var snapshot = Model.Snapshot;
         if (snapshot.DiskTotalGB > 0)
-            return snapshot.SiteGB is { } site && site >= 0
-                ? T.Get("core.admin.dashboard.diskUsageSite", new { used = Size(snapshot.DiskUsedGB), free = Size(snapshot.DiskFreeGB), total = Size(snapshot.DiskTotalGB), site = Size(site) })
-                : T.Get("core.admin.dashboard.diskUsage", new { used = Size(snapshot.DiskUsedGB), free = Size(snapshot.DiskFreeGB), total = Size(snapshot.DiskTotalGB) });
+            return T.Get("core.admin.dashboard.diskUsage", new { used = Size(snapshot.DiskUsedGB), free = Size(snapshot.DiskFreeGB), total = Size(snapshot.DiskTotalGB) });
         if (snapshot.SiteGB is { } siteOnly)
-            return siteOnly < 0 ? T["core.admin.dashboard.measuring"] : T.Get("core.admin.dashboard.diskApp", new { used = Math.Round(siteOnly, 2) });
+            return siteOnly < 0 ? T["core.admin.dashboard.measuring"] : T.Get("core.admin.dashboard.diskApp", new { used = Size(siteOnly) });
         return T["core.admin.dashboard.notAvailable"];
     }
     var logLevel = new Regex(@"\[(?<level>INFO|ERROR|WARNING|SECURITY)\]");

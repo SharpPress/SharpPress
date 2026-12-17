@@ -192,7 +192,7 @@ namespace SharpPress.Services.General
 
             var cpuSeconds = ReadCpu();
             var (received, sent) = Network();
-            var (diskUsed, diskTotal, diskFree) = runtime != null ? ContainerDisk() : Disk(Path.GetPathRoot(AppContext.BaseDirectory));
+            var (diskUsed, diskTotal, diskFree) = runtime != null ? (0, 0, 0) : Disk(Path.GetPathRoot(AppContext.BaseDirectory));
             double? siteGB = runtime != null ? SiteFolderGB() : null;
 
             return new SystemSnapshot
@@ -249,7 +249,7 @@ namespace SharpPress.Services.General
                 if ((_siteFolder == null || _clock() - _siteFolder.Value.At > SiteFolderFreshFor) && _measuring == null)
                     _measuring = Task.Run(() =>
                     {
-                        var gb = FolderBytes(SiteFolder) / 1024.0 / 1024.0 / 1024.0;
+                        var gb = FolderBytes(UsageFolder()) / 1024.0 / 1024.0 / 1024.0;
                         lock (_gate)
                         {
                             _siteFolder = (gb, _clock());
@@ -261,6 +261,33 @@ namespace SharpPress.Services.General
         }
 
         public string SiteFolder { get; init; } = AppContext.BaseDirectory;
+
+        public string UsageFolder()
+        {
+            var mount = SiteMount();
+            return mount is { } found && found != "/" ? found : SiteFolder;
+        }
+
+        public string? SiteMount()
+        {
+            var info = Read("proc/self/mountinfo");
+            if (info == null)
+                return null;
+
+            var folder = SiteFolder.Replace('\\', '/').TrimEnd('/') + "/";
+            string? best = null;
+            foreach (var line in info.Split('\n'))
+            {
+                var fields = line.Split(" - ", 2)[0].Split(' ');
+                if (fields.Length < 5)
+                    continue;
+
+                var mountPoint = fields[4].Replace("\\040", " ");
+                if (folder.StartsWith(mountPoint.TrimEnd('/') + "/", StringComparison.Ordinal) && (best == null || mountPoint.Length >= best.Length))
+                    best = mountPoint;
+            }
+            return best;
+        }
 
         public Task? Measuring
         {
@@ -285,37 +312,6 @@ namespace SharpPress.Services.General
             {
                 return total;
             }
-        }
-
-        public (string MountPoint, string FileSystem)? SiteMount()
-        {
-            var info = Read("proc/self/mountinfo");
-            if (info == null)
-                return null;
-
-            var folder = SiteFolder.Replace('\\', '/').TrimEnd('/') + "/";
-            (string MountPoint, string FileSystem)? best = null;
-            foreach (var line in info.Split('\n'))
-            {
-                var halves = line.Split(" - ", 2);
-                var fields = halves[0].Split(' ');
-                if (halves.Length < 2 || fields.Length < 5)
-                    continue;
-
-                var mountPoint = fields[4].Replace("\\040", " ");
-                var prefix = mountPoint.TrimEnd('/') + "/";
-                if (!folder.StartsWith(prefix, StringComparison.Ordinal))
-                    continue;
-                if (best == null || mountPoint.Length >= best.Value.MountPoint.Length)
-                    best = (mountPoint, halves[1].Split(' ')[0]);
-            }
-            return best;
-        }
-
-        private (double Used, double Total, double Free) ContainerDisk()
-        {
-            var mount = SiteMount();
-            return mount == null ? (0, 0, 0) : Disk(mount.Value.MountPoint);
         }
 
         private static (double Used, double Total, double Free) Disk(string? root)

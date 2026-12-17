@@ -57,7 +57,22 @@ namespace SharpPress.Tests
         }
 
         [Fact]
-        public void ContainerShowsTheDiskHoldingTheSite()
+        public void UsageIsMeasuredOverTheMountedServerFolder()
+        {
+            Write("proc/self/mountinfo",
+                "1 0 0:1 / / rw - overlay overlay rw,lowerdir=/a\n" +
+                "2 1 8:1 /srv/x /home/container rw - ext4 /dev/sda1 rw\n" +
+                "3 1 8:2 / /my\\040site rw - xfs /dev/sdb1 rw\n" +
+                "bad line\n");
+
+            Assert.Equal("/home/container", new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = "/home/container/app/bin/" }.UsageFolder());
+            Assert.Equal("/my site", new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = "/my site/app" }.UsageFolder());
+            Assert.Equal("/app/", new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = "/app/" }.UsageFolder());
+            Assert.Equal("/app/", new SystemStats(Path.Combine(_root, "none"), () => DateTime.UtcNow) { SiteFolder = "/app/" }.UsageFolder());
+        }
+
+        [Fact]
+        public void ContainerShowsOnlyWhatTheSiteUses()
         {
             Write(".dockerenv", "");
             var root = Path.GetPathRoot(_root)!.Replace('\\', '/');
@@ -67,39 +82,10 @@ namespace SharpPress.Tests
             var snapshot = stats.Snapshot();
 
             Assert.True(snapshot.IsContainer);
-            Assert.True(snapshot.DiskTotalGB > 0);
-            Assert.InRange(snapshot.DiskFreeGB, 0, snapshot.DiskTotalGB);
-            Assert.InRange(snapshot.DiskUsedGB, 0, snapshot.DiskTotalGB);
-            Assert.NotNull(snapshot.SiteGB);
-        }
-
-        [Fact]
-        public void ContainerWithoutMountInfoShowsNoDiskTotals()
-        {
-            Write(".dockerenv", "");
-            var stats = new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = _root };
-
-            var snapshot = stats.Snapshot();
-
-            Assert.True(snapshot.IsContainer);
             Assert.Equal(0, snapshot.DiskTotalGB);
             Assert.Equal(0, snapshot.DiskFreeGB);
+            Assert.Equal(0, snapshot.DiskUsedGB);
             Assert.NotNull(snapshot.SiteGB);
-        }
-
-        [Fact]
-        public void SiteMountIsTheDeepestMountHoldingTheSiteFolder()
-        {
-            Write("proc/self/mountinfo",
-                "1 0 0:1 / / rw - overlay overlay rw,lowerdir=/a\n" +
-                "2 1 8:1 / /app/data rw - ext4 /dev/sda1 rw\n" +
-                "3 1 8:2 / /my\\040site rw - xfs /dev/sdb1 rw\n" +
-                "bad line\n");
-
-            Assert.Equal(("/", "overlay"), new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = "/app/" }.SiteMount());
-            Assert.Equal(("/app/data", "ext4"), new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = "/app/data/site" }.SiteMount());
-            Assert.Equal(("/my site", "xfs"), new SystemStats(_root, () => DateTime.UtcNow) { SiteFolder = "/my site" }.SiteMount());
-            Assert.Null(new SystemStats(Path.Combine(_root, "none"), () => DateTime.UtcNow).SiteMount());
         }
 
         [Fact]

@@ -2,6 +2,12 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.18.14] - 2026-12-17
+
+### Fixed
+- In a container, the dashboard's disk line shows only the space the site uses. It no longer shows the used, free and total space of the disk the container runs on.
+- When the site's folder is inside a mounted server folder, as on game server panels, the whole mounted folder is measured, so the number matches what the panel shows.
+
 ## [3.18.13] - 2026-12-17
 
 ### Changed
