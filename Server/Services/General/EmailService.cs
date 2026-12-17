@@ -7,12 +7,9 @@ namespace SharpPress.Services;
 
 public class EmailService : IEmailService
 {
-    private readonly string _host;
-    private readonly int _port;
-    private readonly string _username;
-    private readonly string _password;
-    private readonly bool _useSsl;
+    public static readonly string[] SecurityModes = { "starttls", "ssl", "none" };
 
+    private readonly Func<ServerConfig> _config;
     private readonly object _lock = new object();
     private Func<string, string, string, bool, Task> _emailSendAction;
 
@@ -24,22 +21,16 @@ public class EmailService : IEmailService
         }
     }
 
-    public EmailService(ServerConfig config)
+    public EmailService(ServerConfig config) : this(() => config)
     {
-        _host = config.email_host;
-        _port = config.email_port;
-        _username = config.email_username;
-        _password = config.email_password;
-        _useSsl = config.email_useSsl;
+    }
 
+    public EmailService(Func<ServerConfig> config)
+    {
+        _config = config;
         _emailSendAction = SendAction;
     }
 
-    /// <summary>
-    /// Replace the email sending implementation.
-    /// Signature: Task(string to, string subject, string body, bool isHtml)
-    /// Note: Must complete successfully or throw on error. Reviewed during plugin approval.
-    /// </summary>
     public void ReplaceEmailSendAction(Func<string, string, string, bool, Task> action)
     {
         if (action == null) throw new ArgumentNullException(nameof(action));
@@ -59,10 +50,36 @@ public class EmailService : IEmailService
         await action(to, subject, body, isHtml);
     }
 
-    private async Task SendAction(string to, string subject, string body, bool isHtml = false)
+    public static string Security(ServerConfig config)
     {
-        using var message = new MimeMessage();
-        message.From.Add(MailboxAddress.Parse(_username));
+        var mode = (config.email_security ?? "").Trim().ToLowerInvariant();
+        if (SecurityModes.Contains(mode))
+            return mode;
+        return config.email_useSsl ? "starttls" : "none";
+    }
+
+    public static SecureSocketOptions SocketOptions(string security) => security switch
+    {
+        "ssl" => SecureSocketOptions.SslOnConnect,
+        "starttls" => SecureSocketOptions.StartTls,
+        _ => SecureSocketOptions.None
+    };
+
+    public static bool IsConfigured(ServerConfig config)
+        => !string.IsNullOrWhiteSpace(config.email_host)
+           && !string.IsNullOrWhiteSpace(Sender(config))
+           && !string.Equals(config.email_username, "your-smtp-email-username", StringComparison.Ordinal);
+
+    public static string Sender(ServerConfig config)
+        => string.IsNullOrWhiteSpace(config.email_from) ? (config.email_username ?? "").Trim() : config.email_from.Trim();
+
+    public static MimeMessage BuildMessage(ServerConfig config, string to, string subject, string body, bool isHtml)
+    {
+        var message = new MimeMessage();
+        var from = MailboxAddress.Parse(Sender(config));
+        if (!string.IsNullOrWhiteSpace(config.email_fromName))
+            from.Name = config.email_fromName.Trim();
+        message.From.Add(from);
         message.To.Add(MailboxAddress.Parse(to));
         message.Subject = subject;
 
@@ -73,10 +90,20 @@ public class EmailService : IEmailService
             builder.TextBody = body;
 
         message.Body = builder.ToMessageBody();
+        return message;
+    }
 
-        using var client = new SmtpClient();
-        await client.ConnectAsync(_host, _port, _useSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None);
-        await client.AuthenticateAsync(_username, _password);
+    private async Task SendAction(string to, string subject, string body, bool isHtml = false)
+    {
+        var config = _config();
+        if (!IsConfigured(config))
+            throw new InvalidOperationException("Email is not set up.");
+
+        using var message = BuildMessage(config, to, subject, body, isHtml);
+        using var client = new SmtpClient { Timeout = 20000 };
+        await client.ConnectAsync(config.email_host.Trim(), config.email_port, SocketOptions(Security(config)));
+        if (!string.IsNullOrEmpty(config.email_username))
+            await client.AuthenticateAsync(config.email_username, config.email_password ?? "");
         await client.SendAsync(message);
         await client.DisconnectAsync(true);
     }

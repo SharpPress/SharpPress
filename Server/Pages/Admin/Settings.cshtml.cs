@@ -44,6 +44,48 @@ namespace SharpPress.Pages
 
         public FormStatus? Status { get; set; }
 
+        public bool HasEmailPassword { get; private set; }
+
+        public static string? EmailError(SettingsInput input)
+        {
+            var host = (input.EmailHost ?? "").Trim();
+            if (host.Any(char.IsWhiteSpace) || host.Contains('/'))
+                return "core.admin.email.badHost";
+            if (input.EmailPort < 1 || input.EmailPort > 65535)
+                return "core.admin.email.badPort";
+            var from = (input.EmailFrom ?? "").Trim();
+            if (from.Length > 0 && !MimeKit.MailboxAddress.TryParse(from, out _))
+                return "core.admin.email.badFrom";
+            return null;
+        }
+
+        public async Task<IActionResult> OnPostTestEmail(string? tab = null)
+        {
+            var user = await _userService.GetUserAsync(User);
+            if (user == null || !user.HasRole(UserRole.Admin))
+                return RedirectToPage("/Login");
+
+            ActiveTab = SettingsTabs.Email;
+            ModelState.Clear();
+            await LoadPagesAsync();
+            var to = string.IsNullOrWhiteSpace(user.Email) ? _configManager.Config.SiteSettings?.General?.AdminEmail : user.Email;
+            if (string.IsNullOrWhiteSpace(to))
+                return Finish(false, T["core.admin.email.noAddress"], false);
+            if (!EmailService.IsConfigured(_configManager.Config))
+                return Finish(false, T["core.admin.email.notSetUp"], false);
+
+            try
+            {
+                var email = HttpContext.RequestServices.GetRequiredService<IEmailService>();
+                await email.SendAsync(to.Trim(), T["core.admin.email.testSubject"], T["core.admin.email.testBody"]);
+                return Finish(true, T.Get("core.admin.email.testSent", new { email = to.Trim() }), false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return Finish(false, T.Get("core.admin.email.testFailed", new { reason = ex.Message }), false);
+            }
+        }
+
         public async Task<IActionResult> OnGet(string? tab = null)
         {
             var user = await _userService.GetUserAsync(User);
@@ -94,12 +136,21 @@ namespace SharpPress.Pages
             Input.EnableCache = s?.Advanced?.EnableCache ?? true;
             Input.MaintenanceMode = s?.Advanced?.MaintenanceMode ?? false;
             Input.CustomCss = s?.Advanced?.CustomCss ?? "";
-            var languages = SharpPress.Middlewares.CultureMiddleware.Options(_configManager.Config);
+            var config = _configManager.Config;
+            Input.EmailHost = config.email_host ?? "";
+            Input.EmailPort = config.email_port;
+            Input.EmailUsername = string.Equals(config.email_username, "your-smtp-email-username", StringComparison.Ordinal) ? "" : config.email_username ?? "";
+            Input.EmailPassword = "";
+            HasEmailPassword = !string.IsNullOrEmpty(config.email_password) && config.email_password != "your-smtp-email-password";
+            Input.EmailSecurity = EmailService.Security(config);
+            Input.EmailFrom = config.email_from ?? "";
+            Input.EmailFromName = config.email_fromName ?? "";
+            var languages = SharpPress.Middlewares.CultureMiddleware.Options(config);
             Input.DefaultLanguage = languages.Default;
             Input.EnabledLanguages = languages.Enabled.ToList();
         }
 
-        private IActionResult Finish(bool saved, string message)
+        private IActionResult Finish(bool saved, string message, bool reload = true)
         {
             if (!Request.Headers.ContainsKey("HX-Request"))
             {
@@ -108,7 +159,7 @@ namespace SharpPress.Pages
             }
 
             Status = new FormStatus(saved ? "success" : "danger", message);
-            if (saved) LoadInput();
+            if (saved || !reload) LoadInput();
             return new PartialViewResult
             {
                 ViewName = "_SettingsForm",
@@ -206,6 +257,8 @@ namespace SharpPress.Pages
             var (permalink, permalinkError) = PermalinkChoice(enabledLanguages);
             if (permalinkError != null)
                 return Finish(false, permalinkError);
+            if (EmailError(Input) is { } emailError)
+                return Finish(false, T[emailError]);
 
             var newSettings = new SiteSettings
             {
@@ -251,6 +304,7 @@ namespace SharpPress.Pages
 
             _configManager.Config.SiteSettings = newSettings;
             _configManager.Config.PanelDomain = ConfigManager.NormalizeUrl(Input.SiteUrl);
+            ApplyEmail(_configManager.Config, Input);
 
             await _configManager.SaveConfig();
             Permalinks.Use(permalink);
@@ -258,8 +312,31 @@ namespace SharpPress.Pages
             return Finish(true, T["core.admin.settings.saved"]);
         }
 
+        public static void ApplyEmail(ServerConfig config, SettingsInput input)
+        {
+            config.email_host = (input.EmailHost ?? "").Trim();
+            config.email_port = input.EmailPort;
+            config.email_username = (input.EmailUsername ?? "").Trim();
+            if (!string.IsNullOrEmpty(input.EmailPassword))
+                config.email_password = input.EmailPassword;
+            else if (config.email_username.Length == 0)
+                config.email_password = "";
+            var security = (input.EmailSecurity ?? "").Trim().ToLowerInvariant();
+            config.email_security = EmailService.SecurityModes.Contains(security) ? security : "starttls";
+            config.email_useSsl = config.email_security != "none";
+            config.email_from = (input.EmailFrom ?? "").Trim();
+            config.email_fromName = (input.EmailFromName ?? "").Trim();
+        }
+
         public class SettingsInput
         {
+            public string EmailHost { get; set; } = "";
+            public int EmailPort { get; set; } = 587;
+            public string EmailUsername { get; set; } = "";
+            public string EmailPassword { get; set; } = "";
+            public string EmailSecurity { get; set; } = "starttls";
+            public string EmailFrom { get; set; } = "";
+            public string EmailFromName { get; set; } = "";
             public string SiteName { get; set; }
             public string SiteDescription { get; set; }
             public string SiteUrl { get; set; }
@@ -292,13 +369,14 @@ namespace SharpPress.Pages
         public const string Reading = "reading";
         public const string Permalinks = "permalinks";
         public const string Languages = "languages";
+        public const string Email = "email";
         public const string Security = "security";
         public const string Advanced = "advanced";
 
         public static string Normalize(string? tab)
         {
             var value = (tab ?? "").Trim().ToLowerInvariant();
-            return value is General or Reading or Permalinks or Languages or Security or Advanced ? value : General;
+            return value is General or Reading or Permalinks or Languages or Email or Security or Advanced ? value : General;
         }
     }
 

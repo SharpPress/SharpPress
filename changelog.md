@@ -2,6 +2,30 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.18.12] - 2026-12-17
+
+### Added
+- Settings has an Email tab for the mail server: server, port, encryption (STARTTLS, SSL/TLS or none), username, password, from address and from name. The saved password is never shown, and leaving the field empty keeps it. A "Send a test email" button sends a test to your account's address and shows whether it worked.
+- Email settings take effect as soon as they are saved, without a restart.
+- New plugins in the store:
+  - Bookings: visitors book appointments at /book or through `[bookings]` in a page. Services have their own length and price, the week has opening hours, and free times are worked out for each day from the opening hours, the notice period and existing bookings. Visitors get a confirmation email with a cancel link, and the owner can be emailed about new and cancelled bookings. The Bookings admin page lists upcoming and past bookings and manages services and opening hours.
+  - SpamGuard: checks the contact, newsletter, comment, review, sign-up and booking forms with a hidden trap field, a signed time check, a link limit, a blocked word list and a per-visitor hourly limit. No outside service is used. The dashboard shows how many attempts were blocked in the last 7 days.
+- New themes in the store:
+  - Headline, for news and magazine sites: a lead story with two more beside it, a Latest list, up to four category columns and a list of further stories, with serif headlines and thin rules.
+  - Studio, for portfolios: a large introduction, an image-first project grid from the categories you choose, a numbered list of services, recent journal posts and a contact call to action.
+
+### Fixed
+- The README's Site templates screenshot shows the template pictures.
+
+## [3.17.12] - 2026-12-17
+
+### Changed
+- When the site runs in a container on a volume of its own, the dashboard's disk line shows the volume's used, free and total space and how much of it the site uses.
+- The "too large", "took too long" and "something went wrong" pages, and the page at the live connection address, use the same design as the other status pages, in English and Persian.
+
+### Fixed
+- DigiShop setup forms (categories, coupons, shipping, taxes and emails) save in place. The message appears beside the form, and typed values stay after an error.
+
 ## [3.17.11] - 2026-12-14
 
 ### Added

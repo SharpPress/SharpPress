@@ -143,6 +143,56 @@
         </fieldset>
     </section>
 
+    <section class="card" id="email" data-tab-panel="email" hidden="@(Model.ActiveTab != SettingsTabs.Email)">
+        <h2 class="card-title">@T["core.admin.settings.email"]</h2>
+        <p class="field-help">@T["core.admin.email.intro"]</p>
+        <div class="field-row">
+            <div class="field">
+                <label for="email-host">@T["core.admin.email.host"]</label>
+                <input type="text" id="email-host" name="Input.EmailHost" value="@Model.Input.EmailHost" maxlength="200" placeholder="smtp.example.com" dir="ltr" autocomplete="off" />
+            </div>
+            <div class="field">
+                <label for="email-port">@T["core.admin.email.port"]</label>
+                <input type="number" id="email-port" name="Input.EmailPort" value="@Model.Input.EmailPort" min="1" max="65535" dir="ltr" />
+            </div>
+            <div class="field">
+                <label for="email-security">@T["core.admin.email.security"]</label>
+                <select id="email-security" name="Input.EmailSecurity">
+                    @foreach (var mode in SharpPress.Services.EmailService.SecurityModes)
+                    {
+                        <option value="@mode" selected="@(Model.Input.EmailSecurity == mode)">@T["core.admin.email.modes." + mode]</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="field-row">
+            <div class="field">
+                <label for="email-username">@T["core.admin.email.username"]</label>
+                <input type="text" id="email-username" name="Input.EmailUsername" value="@Model.Input.EmailUsername" maxlength="200" dir="ltr" autocomplete="off" />
+            </div>
+            <div class="field">
+                <label for="email-password">@T["core.admin.email.password"]</label>
+                <input type="password" id="email-password" name="Input.EmailPassword" value="" maxlength="500" dir="ltr" autocomplete="new-password" placeholder="@(Model.HasEmailPassword ? T["core.admin.email.passwordKept"] : "")" />
+                <p class="field-help">@T["core.admin.email.passwordHelp"]</p>
+            </div>
+        </div>
+        <div class="field-row">
+            <div class="field">
+                <label for="email-from">@T["core.admin.email.from"]</label>
+                <input type="email" id="email-from" name="Input.EmailFrom" value="@Model.Input.EmailFrom" maxlength="200" dir="ltr" />
+                <p class="field-help">@T["core.admin.email.fromHelp"]</p>
+            </div>
+            <div class="field">
+                <label for="email-from-name">@T["core.admin.email.fromName"]</label>
+                <input type="text" id="email-from-name" name="Input.EmailFromName" value="@Model.Input.EmailFromName" maxlength="200" dir="auto" />
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn" formaction="@(Url.Page("/Admin/Settings", "TestEmail", new { tab = SettingsTabs.Email }))">@T["core.admin.email.test"]</button>
+        </div>
+        <p class="field-help">@T["core.admin.email.testHelp"]</p>
+    </section>
+
     <section class="card" id="security" data-tab-panel="security" hidden="@(Model.ActiveTab != SettingsTabs.Security)">
         <h2 class="card-title">@T["core.admin.settings.security"]</h2>
         <div class="field">

@@ -48,6 +48,9 @@ namespace SharpPress.Services.General
         public string email_username { get; set; } = string.Empty;
         public string email_password { get; set; } = string.Empty;
         public bool email_useSsl { get; set; }
+        public string email_security { get; set; } = string.Empty;
+        public string email_from { get; set; } = string.Empty;
+        public string email_fromName { get; set; } = string.Empty;
 
         public static StoredServerSettings From(ServerConfig config) => new()
         {
@@ -64,7 +67,10 @@ namespace SharpPress.Services.General
             email_port = config.email_port,
             email_username = config.email_username,
             email_password = config.email_password,
-            email_useSsl = config.email_useSsl
+            email_useSsl = config.email_useSsl,
+            email_security = config.email_security,
+            email_from = config.email_from,
+            email_fromName = config.email_fromName
         };
 
         public void ApplyTo(ServerConfig config)
@@ -83,6 +89,9 @@ namespace SharpPress.Services.General
             config.email_username = email_username;
             config.email_password = email_password;
             config.email_useSsl = email_useSsl;
+            config.email_security = email_security ?? string.Empty;
+            config.email_from = email_from ?? string.Empty;
+            config.email_fromName = email_fromName ?? string.Empty;
         }
     }
 }

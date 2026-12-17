@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 17, Patch = 12 };
+        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 18, Patch = 12 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -141,7 +141,7 @@ namespace SharpPress
             builder.Services.AddHttpContextAccessor();
 
             builder.Services.AddSingleton<ServiceOverrideRegistry>();
-            builder.Services.AddOverridable<IEmailService, EmailService>(provider => new EmailService(config: provider.GetRequiredService<ConfigManager>().Config));
+            builder.Services.AddOverridable<IEmailService, EmailService>(provider => new EmailService(() => provider.GetRequiredService<ConfigManager>().Config));
             builder.Services.AddSingleton<FilePaths>();
             builder.Services.AddSingleton(provider => new ServerSettings { httpPort = httpPort });
             builder.Services.AddOverridable<ICacheService, CacheService>();

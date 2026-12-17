@@ -79,6 +79,9 @@ namespace SharpPress.Models
         public string email_username { get; set; } = "your-smtp-email-username";
         public string email_password { get; set; } = "your-smtp-email-password";
         public bool email_useSsl { get; set; } = false;
+        public string email_security { get; set; } = "";
+        public string email_from { get; set; } = "";
+        public string email_fromName { get; set; } = "";
         public MySQL_Config MySQL_Config { get; set; } = new MySQL_Config();
     }
 
