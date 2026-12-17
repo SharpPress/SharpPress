@@ -2,6 +2,15 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.18.13] - 2026-12-17
+
+### Changed
+- Plugin settings pages can split settings into sections, show help text under a field, and set the lowest and highest number a field accepts. Text fields follow the direction of what is typed, so addresses read left to right on a Persian admin.
+- SpamGuard 1.0.1 uses this for a clearer settings page: Forms, Checks and Blocked words sections, short labels with help text, and one address or word per line.
+
+### Fixed
+- The dashboard's disk line no longer counts the disk's reserved space as used, so used space matches `df`.
+
 ## [3.18.12] - 2026-12-17
 
 ### Added
