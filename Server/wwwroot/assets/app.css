@@ -1177,6 +1177,24 @@ legend {
     accent-color: var(--accent);
 }
 
+.check + .field-help {
+    margin-top: calc(-1 * var(--space-2));
+    padding-inline-start: calc(18px + var(--space-2));
+}
+
+.number-input {
+    max-width: 10rem;
+}
+
+.plugin-settings .card h2 {
+    font-size: 1rem;
+    margin-bottom: var(--space-4);
+}
+
+.plugin-settings .card .field:last-child {
+    margin-bottom: 0;
+}
+
 .editor-toolbar {
     display: flex;
     flex-wrap: wrap;

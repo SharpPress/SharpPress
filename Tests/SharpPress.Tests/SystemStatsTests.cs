@@ -158,6 +158,8 @@ namespace SharpPress.Tests
             Assert.True(snapshot.DiskTotalGB > 0);
             Assert.InRange(snapshot.DiskFreeGB, 0, snapshot.DiskTotalGB);
             Assert.InRange(snapshot.DiskUsedGB, 0, snapshot.DiskTotalGB);
+            var drive = new DriveInfo(Path.GetPathRoot(AppContext.BaseDirectory)!);
+            Assert.Equal((drive.TotalSize - drive.TotalFreeSpace) / 1073741824.0, snapshot.DiskUsedGB, 0.01);
         }
     }
 }

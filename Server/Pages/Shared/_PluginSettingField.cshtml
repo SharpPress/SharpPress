@@ -5,23 +5,28 @@
     var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
     var display = property.GetCustomAttributes(typeof(DisplayAttribute), true).FirstOrDefault() as DisplayAttribute;
     var dataType = property.GetCustomAttributes(typeof(DataTypeAttribute), true).FirstOrDefault() as DataTypeAttribute;
+    var range = property.GetCustomAttributes(typeof(RangeAttribute), true).FirstOrDefault() as RangeAttribute;
     var label = Model.T[display?.Name ?? property.Name];
+    var help = string.IsNullOrEmpty(display?.Description) ? null : Model.T[display.Description];
     var value = property.GetValue(Model.Values);
     var id = "setting-" + property.Name;
+    var helpId = help == null ? null : id + "-help";
+    var whole = type == typeof(int) || type == typeof(long) || type == typeof(short) || type == typeof(byte);
+    string? Bound(object? bound) => bound == null ? null : Convert.ToString(bound, System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <div class="field">
     @if (type == typeof(bool))
     {
         <label class="check">
-            <input type="checkbox" name="@property.Name" value="true" checked="@(value is true)" />
+            <input type="checkbox" name="@property.Name" value="true" checked="@(value is true)" aria-describedby="@helpId" />
             @label
         </label>
     }
     else if (type.IsEnum)
     {
         <label for="@id">@label</label>
-        <select id="@id" name="@property.Name">
+        <select id="@id" name="@property.Name" aria-describedby="@helpId">
             @foreach (var option in Enum.GetNames(type))
             {
                 <option value="@option" selected="@(value?.ToString() == option)">@option</option>
@@ -31,16 +36,20 @@
     else if (dataType?.DataType == DataType.MultilineText)
     {
         <label for="@id">@label</label>
-        <textarea id="@id" name="@property.Name" rows="5">@value</textarea>
+        <textarea id="@id" name="@property.Name" rows="6" dir="auto" aria-describedby="@helpId">@value</textarea>
     }
     else if (type == typeof(string))
     {
         <label for="@id">@label</label>
-        <input id="@id" type="@(dataType?.DataType == DataType.Password ? "password" : "text")" name="@property.Name" value="@value" />
+        <input id="@id" type="@(dataType?.DataType == DataType.Password ? "password" : "text")" name="@property.Name" value="@value" dir="auto" aria-describedby="@helpId" />
     }
     else
     {
         <label for="@id">@label</label>
-        <input id="@id" type="number" step="any" name="@property.Name" value="@(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture))" />
+        <input id="@id" class="number-input" type="number" step="@(whole ? "1" : "any")" min="@Bound(range?.Minimum)" max="@Bound(range?.Maximum)" name="@property.Name" value="@(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture))" aria-describedby="@helpId" />
+    }
+    @if (help != null)
+    {
+        <p id="@helpId" class="field-help">@help</p>
     }
 </div>

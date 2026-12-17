@@ -327,7 +327,7 @@ namespace SharpPress.Services.General
 
                 var drive = new DriveInfo(root);
                 const double gb = 1024.0 * 1024.0 * 1024.0;
-                return ((drive.TotalSize - drive.AvailableFreeSpace) / gb, drive.TotalSize / gb, drive.AvailableFreeSpace / gb);
+                return ((drive.TotalSize - drive.TotalFreeSpace) / gb, drive.TotalSize / gb, drive.AvailableFreeSpace / gb);
             }
             catch (IOException)
             {

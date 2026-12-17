@@ -16,13 +16,24 @@
             <h1>@pluginT[Model.Section.Title]</h1>
         </header>
 
-        <form method="post" class="card">
-            @foreach (var property in PluginSettingsStore.EditableProperties(Model.Section.SettingsType))
+        <form method="post" class="plugin-settings">
+            @foreach (var group in PluginSettingsStore.EditableProperties(Model.Section.SettingsType).GroupBy(p => (p.GetCustomAttributes(typeof(DisplayAttribute), true).FirstOrDefault() as DisplayAttribute)?.GroupName ?? string.Empty))
             {
-                <partial name="_PluginSettingField" model="new SharpPress.Pages.PluginFieldView(property, Model.Values, pluginT)" />
+                <section class="card">
+                    @if (group.Key.Length > 0)
+                    {
+                        <h2>@pluginT[group.Key]</h2>
+                    }
+                    @foreach (var property in group)
+                    {
+                        <partial name="_PluginSettingField" model="new SharpPress.Pages.PluginFieldView(property, Model.Values, pluginT)" />
+                    }
+                </section>
             }
 
-            <button type="submit" class="btn btn-primary">@T["core.admin.common.save"]</button>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">@T["core.admin.common.save"]</button>
+            </div>
         </form>
     </div>
 }
