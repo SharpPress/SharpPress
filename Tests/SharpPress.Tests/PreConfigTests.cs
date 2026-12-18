@@ -290,5 +290,55 @@ namespace SharpPress.Tests
             Assert.Equal(4, _config.Config.SetupStep);
             Assert.Null(_config.Config.Language);
         }
+
+        [Fact]
+        public async Task AnEmailSectionSetsUpSmtp()
+        {
+            var preConfig = Create(setupStep: 4);
+
+            Assert.True(await preConfig.ApplyAsync(new PreConfigFile
+            {
+                Email = new PreConfigEmail { Host = " smtp.example.com ", Port = 465, Username = "mail@example.com", Password = "pw", Security = "SSL", FromName = " Shop " }
+            }));
+
+            var config = _config.Config;
+            Assert.Equal(("smtp.example.com", 465, "mail@example.com", "pw"), (config.email_host, config.email_port, config.email_username, config.email_password));
+            Assert.Equal("ssl", config.email_security);
+            Assert.True(config.email_useSsl);
+            Assert.Equal("", config.email_from);
+            Assert.Equal("Shop", config.email_fromName);
+            Assert.True(EmailService.IsConfigured(config));
+        }
+
+        [Fact]
+        public async Task AnEmailSectionWithoutLoginUsesTheFromAddress()
+        {
+            var preConfig = Create(setupStep: 4);
+
+            Assert.True(await preConfig.ApplyAsync(new PreConfigFile { Email = new PreConfigEmail { Host = "relay", Port = 25, Security = "none", From = "site@example.com" } }));
+
+            var config = _config.Config;
+            Assert.Equal("", config.email_username);
+            Assert.Equal("site@example.com", config.email_from);
+            Assert.False(config.email_useSsl);
+            Assert.Equal("none", config.email_security);
+        }
+
+        [Theory]
+        [InlineData("", 587, "starttls", "a@b.com")]
+        [InlineData("smtp", 0, "starttls", "a@b.com")]
+        [InlineData("smtp", 70000, "starttls", "a@b.com")]
+        [InlineData("smtp", 587, "tls", "a@b.com")]
+        [InlineData("smtp", 587, "starttls", "not-an-email")]
+        [InlineData("smtp", 587, "starttls", null)]
+        public async Task ABadEmailSectionIsSkippedButTheSetupFinishes(string host, int port, string security, string? from)
+        {
+            var preConfig = Create(setupStep: 4);
+            var before = _config.Config.email_host;
+
+            Assert.True(await preConfig.ApplyAsync(new PreConfigFile { Email = new PreConfigEmail { Host = host, Port = port, Security = security, From = from } }));
+
+            Assert.Equal(before, _config.Config.email_host);
+        }
     }
 }

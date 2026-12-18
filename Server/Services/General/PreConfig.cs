@@ -12,6 +12,18 @@ namespace SharpPress.Services.General
         public PreConfigDatabase? Database { get; set; }
         public PreConfigAdmin? Admin { get; set; }
         public PreConfigSite? Site { get; set; }
+        public PreConfigEmail? Email { get; set; }
+    }
+
+    public sealed class PreConfigEmail
+    {
+        public string Host { get; set; } = "";
+        public int Port { get; set; } = 587;
+        public string? Username { get; set; }
+        public string? Password { get; set; }
+        public string Security { get; set; } = "starttls";
+        public string? From { get; set; }
+        public string? FromName { get; set; }
     }
 
     public sealed class PreConfigDatabase
@@ -171,7 +183,34 @@ namespace SharpPress.Services.General
             if (!string.IsNullOrWhiteSpace(file.Site?.Template) && !await _actions.ApplyTemplate(file.Site.Template.Trim()))
                 _logger.LogError($"Template '{file.Site.Template.Trim()}' could not be applied, the site was set up without it.");
 
+            if (file.Email != null)
+                await EmailAsync(file.Email);
+
             return true;
+        }
+
+        private async Task EmailAsync(PreConfigEmail email)
+        {
+            var security = (email.Security ?? "").Trim().ToLowerInvariant();
+            var from = string.IsNullOrWhiteSpace(email.From) ? (email.Username ?? "").Trim() : email.From.Trim();
+            if (string.IsNullOrWhiteSpace(email.Host) || email.Port is < 1 or > 65535 || !EmailService.SecurityModes.Contains(security)
+                || from.Length == 0 || !new EmailAddressAttribute().IsValid(from))
+            {
+                _logger.LogError($"The Email section in {FileName} is not valid, it needs a Host, a Port from 1 to 65535, Security of none, ssl or starttls, and a From address or a Username that is an email. The site was set up without email.");
+                return;
+            }
+
+            var config = _config.Config;
+            config.email_host = email.Host.Trim();
+            config.email_port = email.Port;
+            config.email_username = (email.Username ?? "").Trim();
+            config.email_password = email.Password ?? "";
+            config.email_security = security;
+            config.email_useSsl = security != "none";
+            config.email_from = (email.From ?? "").Trim();
+            config.email_fromName = (email.FromName ?? "").Trim();
+            await _config.SaveConfig();
+            _logger.Log($"✅ Email set up from {FileName}: {config.email_host}:{config.email_port}");
         }
 
         private async Task<bool> DatabaseAsync(PreConfigDatabase? database)

@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 19, Patch = 14 };
+        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 20, Patch = 14 };
 
         public static Task<Version?> ToVersion(string? version)
         {

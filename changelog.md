@@ -2,6 +2,11 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.20.14] - 2026-12-18
+
+### Added
+- `pre.config` takes an optional `Email` section with the SMTP host, port, login, security and sender, so a hosted site can send mail from its first start. A section that isn't valid is skipped and the log says why. The fields and their patterns are in `Hosting.md`.
+
 ## [3.19.14] - 2026-12-18
 
 ### Added

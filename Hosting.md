@@ -47,9 +47,20 @@ If the site is already set up, `pre.config` is ignored and deleted.
     "AllowRegistration": false,
     "ForceHttps": true,
     "Template": ""
+  },
+  "Email": {
+    "Host": "smtp.example.com",
+    "Port": 587,
+    "Username": "mail@example.com",
+    "Password": "smtp password",
+    "Security": "starttls",
+    "From": "",
+    "FromName": "My Site"
   }
 }
 ```
+
+The `Email` section is optional. Leave it out and the owner can set up email later in **Settings → Email**.
 
 Property names are not case sensitive. Leave out any optional field to use its default.
 
@@ -86,14 +97,24 @@ Check values with these patterns in the panel before writing the file, and custo
 | `Site.AllowRegistration` | no | `false` | `true` or `false`, without quotes | JSON boolean |
 | `Site.ForceHttps` | no | `false` | `true` or `false`, without quotes. Use `true` when the site is served over HTTPS. | JSON boolean |
 | `Site.Template` | no | none | The id of a template in the SharpPress store | `^[a-z0-9][a-z0-9\-]{0,63}$` |
+| `Email.Host` | yes³ | | SMTP server host name or IP address, not empty | `^\S+$` |
+| `Email.Port` | no | `587` | Whole number from 1 to 65535. Usually `587` for `starttls`, `465` for `ssl` and `25` for `none`. | same as `Database.Port` |
+| `Email.Username` | no | empty | SMTP login. Leave empty for a server that needs no login. | none |
+| `Email.Password` | no | empty | SMTP password | none |
+| `Email.Security` | no | `starttls` | `starttls`, `ssl` or `none`, in any case | `^(?i:starttls\|ssl\|none)$` |
+| `Email.From` | yes⁴ | `Email.Username` | The address mail is sent from | `^[^@\s]+@[^@\s]+$` |
+| `Email.FromName` | no | empty | The name shown as the sender | none |
 
 ¹ Not needed when the database comes from the environment variables.<br>
-² Not needed when the database already has an admin account. In that case, that account is kept.
+² Not needed when the database already has an admin account. In that case, that account is kept.<br>
+³ Only when the `Email` section is given.<br>
+⁴ When `From` is empty, `Username` is used and must then be an email address.
 
 Notes:
 - The username and email must not already be used by an account in the database.
 - A `Language` that is not a valid culture code is ignored, and the site uses English.
 - A template that can't be found or applied doesn't stop the setup. The site is set up without it and the log says why.
+- An `Email` section that doesn't pass these rules doesn't stop the setup either. The site is set up without email and the log says which rule failed. The SMTP login is not tried at start, so send a test email from **Settings → Email** to check it.
 - The time zone pattern only checks the form of the name. SharpPress also checks the name against the server's time zone list.
 
 ## Security
