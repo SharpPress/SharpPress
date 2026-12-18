@@ -886,6 +886,8 @@ namespace SharpPress.Services
                 _partManager.ApplicationParts.Add(new AssemblyPart(assembly));
                 _partManager.ApplicationParts.Add(new CompiledRazorAssemblyPart(assembly));
             }
+
+            _serviceProvider.GetService<RazorCacheCleaner>()?.ResetViews();
         }
 
         private void RemoveApplicationPart(Assembly assembly)
@@ -900,6 +902,8 @@ namespace SharpPress.Services
                 foreach (var part in _partManager.ApplicationParts.OfType<CompiledRazorAssemblyPart>().Where(a => a.Assembly == assembly).ToList())
                     _partManager.ApplicationParts.Remove(part);
             }
+
+            _serviceProvider.GetService<RazorCacheCleaner>()?.ResetViews();
         }
 
         private static IEnumerable<string> Discover(string root)
@@ -1004,6 +1008,9 @@ namespace SharpPress.Services
             return null;
         }
 
+        private bool IsStillWaiting(PluginRecord record)
+            => PluginDependencies.StillWaiting(_records, record.Name, record, record.Enabled, record.Running, record.WaitingFor.Count);
+
         private async Task RetryWaitingLockedAsync()
         {
             bool progress;
@@ -1012,7 +1019,7 @@ namespace SharpPress.Services
                 progress = false;
                 foreach (var waiting in _records.Values.Where(r => r.Enabled && !r.Running && r.WaitingFor.Count > 0).ToList())
                 {
-                    if (PluginDependencies.Unmet(waiting.Requirements, RunningVersion).Count > 0)
+                    if (!IsStillWaiting(waiting) || PluginDependencies.Unmet(waiting.Requirements, RunningVersion).Count > 0)
                         continue;
 
                     var result = await ReloadRecordLockedAsync(waiting);

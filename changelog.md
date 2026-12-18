@@ -2,6 +2,13 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.20.15] - 2026-12-18
+
+### Fixed
+- Updating a plugin while the site runs no longer breaks its admin pages. Before, a page that uses a partial view, such as DigiShop's products list, gave an error until the site was restarted.
+- When a plugin that others depend on is updated, each dependent plugin now starts once. Before, some started more than once and one could fail with "route is already registered".
+- The Persian dashboard disk line now says the space is taken by the site.
+
 ## [3.20.14] - 2026-12-18
 
 ### Added

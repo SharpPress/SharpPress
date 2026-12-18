@@ -53,6 +53,34 @@ namespace SharpPress.Services
                 Guard(root.GetType().Name, () => PurgeGraph(root, assembly, visited, MaxDepth));
         }
 
+        public bool ResetViews()
+        {
+            var compiler = _serviceProvider.GetService<IViewCompilerProvider>()?.GetCompiler();
+            var engine = _serviceProvider.GetService<IRazorViewEngine>();
+            var cleared = ClearCache(compiler) & ClearCache(engine);
+            if (!cleared)
+                _logger.LogWarning("Could not reset the Razor view list after a plugin change; restart the site if a plugin page can't find its views.");
+            return cleared;
+        }
+
+        private bool ClearCache(object? target)
+        {
+            var clear = target?.GetType().GetMethod("ClearCache", AnyInstance, null, Type.EmptyTypes, null);
+            if (clear == null)
+                return false;
+
+            try
+            {
+                clear.Invoke(target, null);
+                return true;
+            }
+            catch (TargetInvocationException ex)
+            {
+                _logger.LogWarning($"Could not reset Razor caches ({target!.GetType().Name}): {ex.InnerException?.Message ?? ex.Message}");
+                return false;
+            }
+        }
+
         private static readonly Type[] SerializationAttributes =
         {
             typeof(System.Runtime.Serialization.DataContractAttribute),

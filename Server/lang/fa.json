@@ -310,7 +310,7 @@
         "megabytes": "{value} مگابایت",
         "disk": "دیسک",
         "diskOf": "{used} از {total} گیگابایت",
-        "diskApp": "{used} در اختیار سایت",
+        "diskApp": "{used} اشغال‌شده توسط سایت",
         "measuring": "در حال اندازه‌گیری…",
         "notAvailable": "در دسترس نیست",
         "received": "دریافت شبکه",

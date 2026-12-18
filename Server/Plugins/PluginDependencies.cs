@@ -62,6 +62,9 @@ namespace SharpPress.Services
                 .Select(pair => new UnmetRequirement(pair.requirement, pair.installed))
                 .ToList();
 
+        public static bool StillWaiting<T>(IReadOnlyDictionary<string, T> current, string name, T record, bool enabled, bool running, int waitingFor) where T : class
+            => current.TryGetValue(name, out var now) && ReferenceEquals(now, record) && enabled && !running && waitingFor > 0;
+
         public static IReadOnlyList<string> Dependents(string pluginName, IEnumerable<(string Name, IReadOnlyList<PluginRequirement> Requirements, IReadOnlyCollection<string> BoundTo)> plugins, bool includeOptional)
         {
             var result = new List<string>();
