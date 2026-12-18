@@ -2,6 +2,11 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.19.14] - 2026-12-18
+
+### Added
+- A `pre.config` file next to `config.json` sets up the site on start without the setup wizard: database, admin account, site name, address, time zone, language and an optional template. The file is deleted once the setup is done because it holds passwords. If something in it is wrong, the log says what and the rest can be finished at `/setup`.
+
 ## [3.18.14] - 2026-12-17
 
 ### Fixed

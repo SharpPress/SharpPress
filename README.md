@@ -194,6 +194,34 @@ Environment=ASPNETCORE_ENVIRONMENT=Production
 WantedBy=multi-user.target
 ```
 
+### Setting up a site without the setup wizard
+
+A host can hand out a finished site by putting a `pre.config` file next to `config.json` before the first start. On start, SharpPress connects the database, creates the admin account, saves the site settings, optionally applies a template from the store, and then deletes the file because it holds passwords.
+
+```json
+{
+  "Language": "en",
+  "Database": { "Host": "localhost", "Port": 3306, "Name": "sharppress", "User": "sharppress", "Password": "database password" },
+  "Admin": { "Username": "owner", "Email": "owner@example.com", "Password": "Str0ng!pass" },
+  "Site": {
+    "Name": "My Site",
+    "Description": "",
+    "Url": "https://example.com",
+    "Timezone": "UTC",
+    "AllowRegistration": false,
+    "ForceHttps": true,
+    "Template": ""
+  }
+}
+```
+
+- `Database` can be left out when the `SHARPPRESS_DB_*` environment variables are set.
+- The admin password needs at least 8 characters with a lower case letter, an upper case letter, a digit and a symbol.
+- If something is missing or wrong, the log says what. The file is kept, and the steps already done stay done. Fix the file and restart, or finish at `/setup`.
+- If the site is already set up, the file is ignored and deleted.
+
+See [Hosting.md](Hosting.md) for every field and the patterns a hosting panel can use to check them.
+
 ## Security
 
 - Passwords are hashed with PBKDF2-SHA256 (210,000 iterations).

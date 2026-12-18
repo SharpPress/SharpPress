@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 18, Patch = 14 };
+        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 19, Patch = 14 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -282,6 +282,7 @@ namespace SharpPress
 
             await pluginManager.LoadPluginsAsync();
             serviceProvider.GetRequiredService<ThemeManager>().StartWatching();
+            await PreConfigure(serviceProvider, configManager, database, logger);
             await Endpoints.RegisterServices(serviceProvider.GetRequiredService<ServerConfig>());
 
             app.MapControllers();
@@ -349,6 +350,19 @@ namespace SharpPress
             });
 
             await app.RunAsync();
+        }
+
+        private static async Task PreConfigure(IServiceProvider services, ConfigManager configManager, FeatherDatabase database, Logger logger)
+        {
+            var preConfig = new PreConfig(configManager, logger, PreConfig.ActionsFor(services, configManager, database, logger));
+            try
+            {
+                await preConfig.RunAsync(Path.GetFullPath(PreConfig.FileName));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                logger.LogError($"{PreConfig.FileName} could not be applied: {ex.Message}");
+            }
         }
 
         public static async Task PrepareDatabase(FeatherDatabase database, Logger logger)
