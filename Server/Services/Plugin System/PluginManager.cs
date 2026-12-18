@@ -31,6 +31,8 @@ namespace SharpPress.Services
     internal sealed class OwnerHolder
     {
         public string? Name { get; set; }
+        public IReadOnlyList<PluginRequirement> Requirements { get; set; } = Array.Empty<PluginRequirement>();
+        public HashSet<string> Bound { get; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     internal sealed class PluginRecord
@@ -529,6 +531,7 @@ namespace SharpPress.Services
                 var owner = new OwnerHolder();
                 context = new PluginLoadContext(path, $"{Path.GetFileNameWithoutExtension(path)}:{hash[..8]}", requested => ResolveShared(owner, requested));
                 var assembly = context.LoadMain(bytes, symbols);
+                owner.Requirements = PluginDependencies.Read(assembly);
 
                 var versionAttribute = assembly.GetCustomAttribute<PluginApiVersionAttribute>();
                 if (versionAttribute != null && versionAttribute.Version > PluginApi.Version)
@@ -576,8 +579,9 @@ namespace SharpPress.Services
                     Assembly = assembly,
                     Instance = plugin,
                     AssemblyKey = assembly.FullName,
-                    Requirements = PluginDependencies.Read(assembly)
+                    Requirements = owner.Requirements
                 };
+                record.BoundTo.UnionWith(owner.Bound);
                 owner.Name = name;
 
                 if (record.AssemblyKey != null) _assemblyToPlugin[record.AssemblyKey] = name;
@@ -610,9 +614,7 @@ namespace SharpPress.Services
                 var dependencies = PluginDependencies.Read(assembly).Select(requirement => requirement.Name).ToList();
                 foreach (var loaderException in ex.LoaderExceptions.Where(e => e != null).Select(e => e!.Message).Distinct())
                 {
-                    if (dependencies.Any(name => loaderException.Contains($"'{name},", StringComparison.OrdinalIgnoreCase)))
-                        _logger.Log($"Plugin types wait for a dependency: {loaderException}");
-                    else
+                    if (!dependencies.Any(name => loaderException.Contains($"'{name},", StringComparison.OrdinalIgnoreCase)))
                         _logger.LogError($"Plugin type load error: {loaderException}");
                 }
 
@@ -990,17 +992,20 @@ namespace SharpPress.Services
 
         private Assembly? ResolveShared(OwnerHolder owner, AssemblyName requested)
         {
-            if (owner.Name == null || !_records.TryGetValue(owner.Name, out var record))
-                return null;
+            var record = owner.Name != null && _records.TryGetValue(owner.Name, out var known) ? known : null;
+            var requirements = record?.Requirements ?? owner.Requirements;
 
-            foreach (var requirement in record.Requirements)
+            foreach (var requirement in requirements)
             {
                 if (_records.TryGetValue(requirement.Name, out var dependency)
                     && dependency.Running
                     && dependency.Assembly is { } assembly
                     && string.Equals(assembly.GetName().Name, requested.Name, StringComparison.OrdinalIgnoreCase))
                 {
-                    record.BoundTo.Add(dependency.Name);
+                    if (record != null)
+                        record.BoundTo.Add(dependency.Name);
+                    else
+                        owner.Bound.Add(dependency.Name);
                     return assembly;
                 }
             }

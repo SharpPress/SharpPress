@@ -2,6 +2,12 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.20.16] - 2026-12-18
+
+### Fixed
+- A plugin that needs another plugin, such as a DigiShop payment gateway, no longer writes a "Plugin types wait for a dependency" line on every start. The dependency is now found while the plugin is first read. A plugin that really is waiting still says so once.
+- AskUs, BackupKeeper, Bookings, Detour, LinkWatch, Newsletter, Replies and TranslationMap 1.0.1 show each saved or error message once. Before, their admin pages showed it twice.
+
 ## [3.20.15] - 2026-12-18
 
 ### Fixed
