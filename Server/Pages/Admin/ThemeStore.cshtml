@@ -23,8 +23,9 @@ else if (Model.Themes.Count == 0)
 }
 else
 {
+    <partial name="_StoreSearch" model="Model.Grid" />
     <ul class="theme-grid">
-        @foreach (var theme in Model.Themes)
+        @foreach (var theme in Model.Shown)
         {
             var state = Model.StateOf(theme);
 
@@ -84,6 +85,7 @@ else
             </li>
         }
     </ul>
+    <partial name="_StorePager" model="Model.Grid" />
 }
 
 @section Scripts {

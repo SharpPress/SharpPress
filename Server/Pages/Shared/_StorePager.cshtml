@@ -1,0 +1,34 @@
+@model SharpPress.Pages.StoreGridView
+@{
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+@if (Model.Pages > 1)
+{
+    <div class="sp-list-nav store-pager">
+        <div class="sp-list-pages">
+            <nav class="sp-pagination" aria-label="@T["core.admin.list.pages"]">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn" href="@Model.PageUrl(1)" aria-label="@T["core.admin.list.first"]">«</a>
+                    <a class="btn" href="@Model.PageUrl(Model.Page - 1)" aria-label="@T["core.admin.list.previous"]" rel="prev">‹</a>
+                }
+                else
+                {
+                    <span class="btn is-disabled" aria-hidden="true">«</span>
+                    <span class="btn is-disabled" aria-hidden="true">‹</span>
+                }
+                <span class="sp-page-of" aria-current="page">@T.Get("core.admin.list.pageOf", new { page = Model.Page.ToString(culture), total = Model.Pages.ToString(culture) })</span>
+                @if (Model.Page < Model.Pages)
+                {
+                    <a class="btn" href="@Model.PageUrl(Model.Page + 1)" aria-label="@T["core.admin.list.next"]" rel="next">›</a>
+                    <a class="btn" href="@Model.PageUrl(Model.Pages)" aria-label="@T["core.admin.list.last"]">»</a>
+                }
+                else
+                {
+                    <span class="btn is-disabled" aria-hidden="true">›</span>
+                    <span class="btn is-disabled" aria-hidden="true">»</span>
+                }
+            </nav>
+        </div>
+    </div>
+}

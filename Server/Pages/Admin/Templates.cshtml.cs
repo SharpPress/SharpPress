@@ -17,6 +17,9 @@ namespace SharpPress.Pages.Admin
         }
 
         public IReadOnlyList<SiteTemplate> Templates { get; private set; } = Array.Empty<SiteTemplate>();
+        public IReadOnlyList<SiteTemplate> Shown { get; private set; } = Array.Empty<SiteTemplate>();
+        public StoreGridView Grid { get; private set; } = new("/admin/templates", "template-store", string.Empty, 1, 1, 0, 0);
+        public const int PerPage = 6;
         public string? ErrorMessage { get; private set; }
 
         public bool IsIncompatible(SiteTemplate template) => _store.IsIncompatible(template);
@@ -31,6 +34,8 @@ namespace SharpPress.Pages.Admin
             try
             {
                 Templates = await _store.ListAsync(HttpContext.RequestAborted);
+                (Shown, Grid) = StoreGrid.Apply(Templates, Request.Query["s"], Request.Query["paged"], PerPage,
+                    template => StoreGrid.Texts(template.Name, template.Description, template.Author, template.Translations).Concat(template.Labels), Request.PathBase + "/admin/templates", "template-store");
             }
             catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
             {

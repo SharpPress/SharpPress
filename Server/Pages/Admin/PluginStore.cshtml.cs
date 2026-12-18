@@ -17,6 +17,9 @@ namespace SharpPress.Pages
         public List<StorePlugin> InstalledPlugins { get; set; } = new();
         public List<StorePlugin> IncompatiblePlugins { get; set; } = new();
         public List<StorePlugin> UpdatablePlugins { get; set; } = new();
+        public IReadOnlyList<StorePlugin> Shown { get; private set; } = Array.Empty<StorePlugin>();
+        public StoreGridView Grid { get; private set; } = new("/admin/plugins/store", "plugin-store", string.Empty, 1, 1, 0, 0);
+        public const int PerPage = 12;
 
         public PluginStoreModel(PluginStore store, IUserService _userService)
         {
@@ -35,6 +38,8 @@ namespace SharpPress.Pages
                 IncompatiblePlugins = Plugins.Where(_store.IsIncompatible).ToList();
                 InstalledPlugins = Plugins.Where(_store.IsInstalled).ToList();
                 UpdatablePlugins = Plugins.Where(_store.HasUpdate).ToList();
+                (Shown, Grid) = StoreGrid.Apply(Plugins, Request.Query["s"], Request.Query["paged"], PerPage,
+                    plugin => StoreGrid.Texts(plugin.Name, plugin.Description, plugin.Author, plugin.Translations), Request.PathBase + "/admin/plugins/store", "plugin-store");
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
             {

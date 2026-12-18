@@ -725,6 +725,11 @@
         "noUpdate": "There is no newer version of {name} in the store."
       },
       "store": {
+        "search": "Search",
+        "searchLabel": "Search the store",
+        "noMatch": "Nothing matches “{search}”.",
+        "clear": "Show all",
+        "found": "{count} of {total}",
         "title": "Plugin store",
         "back": "Back to plugins",
         "reload": "Reload the store",

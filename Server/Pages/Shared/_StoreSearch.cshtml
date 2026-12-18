@@ -1,0 +1,22 @@
+@model SharpPress.Pages.StoreGridView
+@{
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+<div class="sp-list-top store-tools">
+    <div class="sp-list-tools">
+        <form method="get" action="@Model.Path" class="sp-list-search" role="search">
+            <label class="visually-hidden" for="@(Model.Screen)-search">@T["core.admin.store.searchLabel"]</label>
+            <input type="search" id="@(Model.Screen)-search" name="s" value="@Model.Search" dir="auto" maxlength="@SharpPress.Pages.StoreGrid.MaxSearch" />
+            <button type="submit" class="btn">@T["core.admin.store.search"]</button>
+        </form>
+        @if (Model.Search.Length > 0)
+        {
+            <span class="sp-list-count" aria-live="polite">@T.Get("core.admin.store.found", new { count = Model.Total.ToString(culture), total = Model.AllCount.ToString(culture) })</span>
+            <a class="btn" href="@Model.Path">@T["core.admin.store.clear"]</a>
+        }
+    </div>
+</div>
+@if (Model.Search.Length > 0 && Model.Total == 0)
+{
+    <div class="empty"><p dir="auto">@T.Get("core.admin.store.noMatch", new { search = Model.Search })</p></div>
+}

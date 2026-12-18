@@ -18,6 +18,9 @@ namespace SharpPress.Pages.Admin
         }
 
         public IReadOnlyList<StoreTheme> Themes { get; private set; } = Array.Empty<StoreTheme>();
+        public IReadOnlyList<StoreTheme> Shown { get; private set; } = Array.Empty<StoreTheme>();
+        public StoreGridView Grid { get; private set; } = new("/admin/appearance/themes/store", "theme-store", string.Empty, 1, 1, 0, 0);
+        public const int PerPage = 6;
         public string? ErrorMessage { get; private set; }
 
         public StoreThemeState StateOf(StoreTheme theme) => _store.StateOf(theme);
@@ -35,6 +38,8 @@ namespace SharpPress.Pages.Admin
             try
             {
                 Themes = await _store.ListAsync(HttpContext.RequestAborted);
+                (Shown, Grid) = StoreGrid.Apply(Themes, Request.Query["s"], Request.Query["paged"], PerPage,
+                    theme => StoreGrid.Texts(theme.Name, theme.Description, theme.Author, theme.Translations), Request.PathBase + "/admin/appearance/themes/store", "theme-store");
             }
             catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
             {

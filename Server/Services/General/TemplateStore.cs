@@ -149,9 +149,11 @@ namespace SharpPress.Services
 
         public string Url { get; }
 
+        public SharpPress.Services.General.StoreFeedCache Feed { get; } = new();
+
         public async Task<IReadOnlyList<SiteTemplate>> ListAsync(CancellationToken cancellationToken = default)
         {
-            var json = await _http.GetStringAsync(Url, cancellationToken);
+            var json = await Feed.GetAsync(Url, token => _http.GetStringAsync(Url, token), cancellationToken);
             var manifest = JsonSerializer.Deserialize<Manifest>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             return (manifest?.Templates ?? new()).Where(template => ThemeManifestReader.IsValidId(template.Id) && !string.IsNullOrWhiteSpace(template.Name)).ToList();
         }

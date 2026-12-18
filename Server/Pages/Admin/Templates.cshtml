@@ -25,8 +25,9 @@ else if (Model.Templates.Count == 0)
 }
 else
 {
+    <partial name="_StoreSearch" model="Model.Grid" />
     <ul class="theme-grid">
-        @foreach (var template in Model.Templates)
+        @foreach (var template in Model.Shown)
         {
             <li class="card theme-card">
                 @if (ThemeStore.IsHttps(template.Screenshot))
@@ -95,6 +96,7 @@ else
             </li>
         }
     </ul>
+    <partial name="_StorePager" model="Model.Grid" />
 }
 
 @section Scripts {

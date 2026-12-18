@@ -22,8 +22,9 @@ else if (!Model.Plugins.Any())
 }
 else
 {
+    <partial name="_StoreSearch" model="Model.Grid" />
     <div class="media-grid store-grid">
-        @foreach (var plugin in Model.Plugins)
+        @foreach (var plugin in Model.Shown)
         {
             <article class="media-card media-body store-card">
                 <div class="store-head">
@@ -76,6 +77,7 @@ else
             </article>
         }
     </div>
+    <partial name="_StorePager" model="Model.Grid" />
 }
 
 @section Scripts {

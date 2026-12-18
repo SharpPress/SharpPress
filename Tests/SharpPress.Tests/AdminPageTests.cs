@@ -315,6 +315,12 @@ namespace SharpPress.Tests
             handler.Fail = true;
             page = Prepare(new ThemeStoreModel(Users(true), store), _services);
             await page.OnGetAsync();
+            Assert.Null(page.ErrorMessage);
+            Assert.Single(page.Themes);
+
+            store.Feed.Clear();
+            page = Prepare(new ThemeStoreModel(Users(true), store), _services);
+            await page.OnGetAsync();
             Assert.Equal("The theme store could not be loaded. Please try again later.", page.ErrorMessage);
 
             Assert.IsType<RedirectToPageResult>(await Prepare(new ThemeStoreModel(Users(false), store), _services).OnGetAsync());
@@ -911,6 +917,12 @@ namespace SharpPress.Tests
             Assert.True(pluginsPage.StatusIsError);
 
             handler.Responses.Remove("https://store.test/plugins.json");
+            page = Prepare(new SharpPress.Pages.PluginStoreModel(store, Users(true)), _services);
+            await page.OnGetAsync();
+            Assert.Null(page.ErrorMessage);
+            Assert.NotEmpty(page.Shown);
+
+            store.Feed.Clear();
             page = Prepare(new SharpPress.Pages.PluginStoreModel(store, Users(true)), _services);
             await page.OnGetAsync();
             Assert.Equal("The store could not be loaded. Please try again later.", page.ErrorMessage);

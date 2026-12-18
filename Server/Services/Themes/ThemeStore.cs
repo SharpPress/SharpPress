@@ -69,9 +69,11 @@ namespace SharpPress.Services.Themes
 
         public static bool IsHttps(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
+        public SharpPress.Services.General.StoreFeedCache Feed { get; } = new();
+
         public async Task<IReadOnlyList<StoreTheme>> ListAsync(CancellationToken cancellationToken = default)
         {
-            var json = await _http.GetStringAsync(Url, cancellationToken);
+            var json = await Feed.GetAsync(Url, token => _http.GetStringAsync(Url, token), cancellationToken);
             var manifest = JsonSerializer.Deserialize<Manifest>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             return (manifest?.Themes ?? new List<StoreTheme>())
                 .Where(theme => ThemeManifestReader.IsValidId(theme.Id) && !string.IsNullOrWhiteSpace(theme.Name))

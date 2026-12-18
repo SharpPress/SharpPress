@@ -2,6 +2,15 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.21.16] - 2026-12-18
+
+### Added
+- The plugin store, theme store and templates pages have a search box. It looks in names, descriptions, authors and their translations, every word must match, and Persian letters typed with Arabic forms such as ي and ك are found too.
+- The three pages are split into pages: 12 plugins, 6 themes or 6 templates per page.
+
+### Changed
+- The list from each store is kept for 30 seconds, so moving between pages or searching doesn't download it again.
+
 ## [3.20.16] - 2026-12-18
 
 ### Fixed
