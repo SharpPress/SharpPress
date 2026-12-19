@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 22, Patch = 17 };
+        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 23, Patch = 17 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -192,6 +192,7 @@ namespace SharpPress
             builder.Services.AddSingleton<SystemStats>();
             builder.Services.AddSingleton<Services.Updates.UpdateChecker>();
             builder.Services.AddSingleton<Services.Updates.UpdateInstaller>();
+            builder.Services.AddSingleton<Services.Updates.ForcedUpdates>();
             builder.Services.AddOverridable<IFilterPipeline, FilterPipeline>();
             builder.Services.AddOverridable<IPostMetaService, PostMetaService>();
             builder.Services.AddOverridable<IDashboardService, DashboardService>();
@@ -331,6 +332,11 @@ namespace SharpPress
                     using var scope = serviceProvider.CreateScope();
                     await scope.ServiceProvider.GetRequiredService<PostTrash>().EmptyAsync(expiredOnly: true);
                 }
+            }, runImmediately: true);
+
+            serviceProvider.GetRequiredService<IScheduler>().Every("core:security-updates", Services.Updates.ForcedUpdates.CheckEvery, async _ =>
+            {
+                await serviceProvider.GetRequiredService<Services.Updates.ForcedUpdates>().RunAsync();
             }, runImmediately: true);
 
             serviceProvider.GetRequiredService<IScheduler>().Every("core:auto-updates", TimeSpan.FromHours(12), async _ =>

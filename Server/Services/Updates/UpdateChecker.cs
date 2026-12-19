@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace SharpPress.Services.Updates
 {
-    public sealed record ReleaseInfo(string Version, string Url, string AssetUrl, string Sha256, long Size, DateTimeOffset? PublishedAt);
+    public sealed record ReleaseInfo(string Version, string Url, string AssetUrl, string Sha256, long Size, DateTimeOffset? PublishedAt, bool Forced = false, string Reason = "");
 
     public sealed record UpdateCheck(string State, string Current, ReleaseInfo? Latest)
     {
@@ -15,6 +15,8 @@ namespace SharpPress.Services.Updates
         public const string ReleasePrefix = "https://github.com/SharpPress/SharpPress/releases/";
         public const string AssetName = "SharpPress.zip";
         public const string ChecksumName = AssetName + ".sha256";
+        public const string ForceName = "force-update.txt";
+        public const int MaxReason = 300;
         public const string LatestPage = ReleasePrefix + "latest";
         public const long MaxPackageBytes = 200L * 1024 * 1024;
 
@@ -113,7 +115,21 @@ namespace SharpPress.Services.Updates
                 return null;
 
             var sha = ChecksumFrom(await answer.Content.ReadAsStringAsync(token));
-            return sha == null ? null : new ReleaseInfo(Normalize(tag)!, $"{ReleasePrefix}tag/{tag}", $"{ReleasePrefix}download/{tag}/{AssetName}", sha, 0, null);
+            if (sha == null)
+                return null;
+
+            using var force = new HttpRequestMessage(HttpMethod.Get, $"{ReleasePrefix}download/{tag}/{ForceName}");
+            force.Headers.UserAgent.ParseAdd("SharpPress");
+            using var forced = await _http.SendAsync(force, token);
+            var reason = forced.IsSuccessStatusCode ? ReasonFrom(await forced.Content.ReadAsStringAsync(token)) : null;
+            return new ReleaseInfo(Normalize(tag)!, $"{ReleasePrefix}tag/{tag}", $"{ReleasePrefix}download/{tag}/{AssetName}", sha, 0, null, reason != null, reason ?? string.Empty);
+        }
+
+        public static string ReasonFrom(string text)
+        {
+            var line = string.Join(' ', text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries).Select(part => part.Trim())).Trim();
+            var clean = new string(line.Where(c => !char.IsControl(c)).ToArray());
+            return clean.Length > MaxReason ? clean[..MaxReason] : clean;
         }
 
         private async Task<ReleaseInfo?> FromApiAsync(CancellationToken token)

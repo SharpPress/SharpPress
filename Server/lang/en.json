@@ -377,6 +377,7 @@
         "noSupervisor": "SharpPress is not running under its own supervisor (SHARPPRESS_SUPERVISOR=0 or a version older than 2.11.4), so after installing it stops and must be started again by your service manager or by hand.",
         "install": "Install {version}",
         "rolledBack": "The update to {to} could not start, so {from} was put back.",
+        "security": "SharpPress was updated from {from} to {to} automatically to fix a security problem. {reason}",
         "progress": {
           "downloading": "Downloading… {percent}%",
           "checking": "Checking the download…",

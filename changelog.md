@@ -2,6 +2,11 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.23.17] - 2026-12-19
+
+### Added
+- Security updates can be installed on every site without an admin's click. When a GitHub release carries a file named `force-update.txt`, each site checks for it once an hour, downloads that release, checks it and installs it the same way as the Update button, with the usual backup and roll back. The text of the file is the reason, and the dashboard shows it to admins for a week: "SharpPress was updated from A to B automatically to fix a security problem." Only a newer version is installed, only from the SharpPress GitHub releases, and a version that was rolled back once is not retried. Sites that run without the built-in supervisor only log a warning, because they would not restart on their own. The check uses the release page and download links, not the GitHub API, so many sites on one host don't run into GitHub's limits.
+
 ## [3.22.17] - 2026-12-19
 
 ### Added

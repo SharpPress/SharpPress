@@ -139,6 +139,54 @@ namespace SharpPress.Tests
             Assert.Equal(sha.ToUpperInvariant(), check.Latest.Sha256);
             Assert.Equal("https://github.com/SharpPress/SharpPress/releases/download/v2.14.0/SharpPress.zip", check.Latest.AssetUrl);
             Assert.Equal("https://github.com/SharpPress/SharpPress/releases/tag/v2.14.0", check.Latest.Url);
+            Assert.False(check.Latest.Forced);
+
+            web.Routes["https://github.com/SharpPress/SharpPress/releases/download/v2.14.0/force-update.txt"] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("Fixes a sign-in\r\nbypass.\u0007\n") };
+            check = await new UpdateChecker(new HttpClient(web), () => DateTime.UtcNow, "2.13.6").RefreshAsync();
+            Assert.True(check.Latest!.Forced);
+            Assert.Equal("Fixes a sign-in bypass.", check.Latest.Reason);
+            Assert.Equal(UpdateChecker.MaxReason, UpdateChecker.ReasonFrom(new string('a', 500)).Length);
+        }
+
+        private static UpdateCheck Offer(string current, string version, bool forced)
+            => new("ready", current, new ReleaseInfo(version, "u", "a", new string('a', 64), 0, null, forced, "Fixes a bug."));
+
+        [Fact]
+        public async Task ForcedReleasesInstallWithoutAClickOnlyWhenSafe()
+        {
+            var started = new List<string>();
+            var now = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
+            var check = Offer("3.22.17", "3.22.18", true);
+            var canInstall = true;
+            FailedUpdate? failure = null;
+            var busy = false;
+            var forced = new ForcedUpdates(() => Task.FromResult(check), release => { if (busy) return false; started.Add(release.Version); return true; }, () => canInstall, () => failure, _root, () => now);
+
+            check = Offer("3.22.17", "3.22.18", false);
+            Assert.Equal("none", await forced.RunAsync());
+            check = Offer("3.22.18", "3.22.18", true);
+            Assert.Equal("none", await forced.RunAsync());
+            check = new UpdateCheck("failed", "3.22.17", null);
+            Assert.Equal("none", await forced.RunAsync());
+
+            check = Offer("3.22.17", "3.22.18", true);
+            failure = new FailedUpdate { From = "3.22.17", To = "3.22.18" };
+            Assert.Equal("failedBefore", await forced.RunAsync());
+            failure = null;
+            canInstall = false;
+            Assert.Equal("cannotInstall", await forced.RunAsync());
+            canInstall = true;
+            busy = true;
+            Assert.Equal("busy", await forced.RunAsync());
+            busy = false;
+            Assert.Equal("started", await forced.RunAsync());
+            Assert.Equal("3.22.18", Assert.Single(started));
+
+            var notice = forced.Notice("3.22.18")!;
+            Assert.Equal(("3.22.17", "Fixes a bug."), (notice.From, notice.Reason));
+            Assert.Null(forced.Notice("3.22.17"));
+            now = now.AddDays(8);
+            Assert.Null(forced.Notice("3.22.18"));
         }
 
         [Fact]

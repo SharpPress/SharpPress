@@ -51,7 +51,8 @@
 
 <div id="update-notice" class="sp-notice sp-notice-info inline update-notice" role="status" hidden
      data-available="@T["core.admin.update.available"]"
-     data-failed="@T["core.admin.update.rolledBack"]">
+     data-failed="@T["core.admin.update.rolledBack"]"
+     data-security="@T["core.admin.update.security"]">
     <p id="update-notice-text"></p>
     <p class="update-notice-actions" id="update-notice-actions" hidden>
         <a id="update-notice-notes" href="#" target="_blank" rel="noopener noreferrer">@T["core.admin.update.notesShort"]</a>
@@ -71,6 +72,10 @@
             } catch { return; }
             if (check.state === "checking" && ++tries <= 5) { setTimeout(ask, 3000); return; }
             const text = document.getElementById("update-notice-text");
+            if (check.security) {
+                text.textContent = notice.dataset.security.replace("{to}", check.security.to).replace("{from}", check.security.from).replace("{reason}", check.security.reason || "");
+                notice.hidden = false;
+            }
             if (check.failed) {
                 text.textContent = notice.dataset.failed.replace("{to}", check.failed.to).replace("{from}", check.failed.from);
                 notice.classList.add("sp-notice-error");

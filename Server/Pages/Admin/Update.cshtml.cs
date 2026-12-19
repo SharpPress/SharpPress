@@ -56,7 +56,8 @@ namespace SharpPress.Pages
                 latest = check.Latest?.Version,
                 newer = check.Newer,
                 url = check.Latest?.Url,
-                failed = failure == null ? null : new { from = failure.From, to = failure.To }
+                failed = failure == null ? null : new { from = failure.From, to = failure.To },
+                security = HttpContext.RequestServices.GetService<ForcedUpdates>()?.Notice(check.Current) is { } forced ? new { from = forced.From, to = forced.To, reason = forced.Reason } : null
             });
         }
 
