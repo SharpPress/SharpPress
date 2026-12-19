@@ -33,13 +33,32 @@ namespace SharpPress.Pages.Admin
         public SharpPress.Localization.ITranslator StepT { get; private set; } = null!;
         public IReadOnlyList<PluginFieldView> PluginFields { get; private set; } = Array.Empty<PluginFieldView>();
         public IReadOnlyList<ThemeFieldView> ThemeFields { get; private set; } = Array.Empty<ThemeFieldView>();
+        public string PageHtml { get; private set; } = string.Empty;
+        public IReadOnlyList<string> PageErrors { get; private set; } = Array.Empty<string>();
+
+        [BindProperty(SupportsGet = true)]
+        public string? Open { get; set; }
+
+        public const string StayField = SharpPress.Plugins.ISetupPage.StayField;
+
+        public bool IsOpened => OpenedStep() != null;
+
+        private SetupStep? OpenedStep()
+        {
+            if (string.IsNullOrWhiteSpace(Open) || !Open.Contains('/'))
+                return null;
+            var step = new SetupStep(SetupStep.Page, Open);
+            return _queue.FindPage(step) != null ? step : null;
+        }
+
+        private SetupStep? CurrentStep() => OpenedStep() ?? _queue.Current;
 
         public async Task<IActionResult> OnGetAsync()
         {
             if (!await IsAdminAsync())
                 return RedirectToPage("/Login");
 
-            if (!Load())
+            if (!await LoadAsync(null, Array.Empty<string>()))
                 return Redirect(Request.PathBase + "/admin");
 
             return Page();
@@ -50,11 +69,32 @@ namespace SharpPress.Pages.Admin
             if (!await IsAdminAsync())
                 return RedirectToPage("/Login");
 
-            var step = _queue.Current;
+            var step = CurrentStep();
             if (step == null)
                 return Redirect(Request.PathBase + "/admin");
 
-            if (step.Kind == SetupStep.Plugin && _pluginSettings.FindSection(step.Id) is { } section)
+            if (step.Kind == SetupStep.Page && _queue.FindPage(step) is { } page)
+            {
+                var errors = await page.SaveAsync(new SharpPress.Plugins.SetupPageRequest(HttpContext, Request.Form, Array.Empty<string>()));
+                if (errors.Count > 0)
+                {
+                    await LoadAsync(Request.Form, errors);
+                    return Page();
+                }
+
+                if (Request.Form.ContainsKey(StayField))
+                {
+                    await LoadAsync(null, Array.Empty<string>());
+                    return Page();
+                }
+
+                if (IsOpened)
+                {
+                    TempData["Flash"] = T["core.admin.setupWizard.saved"];
+                    return Redirect(Request.PathBase + "/admin");
+                }
+            }
+            else if (step.Kind == SetupStep.Plugin && _pluginSettings.FindSection(step.Id) is { } section)
             {
                 var values = _pluginSettings.Get(step.Id, section.SettingsType);
                 var invalid = SharpPress.Pages.PluginSettingsModel.Apply(section.SetupProperties, values, Request.Form);
@@ -94,6 +134,9 @@ namespace SharpPress.Pages.Admin
             if (!await IsAdminAsync())
                 return RedirectToPage("/Login");
 
+            if (IsOpened)
+                return Redirect(Request.PathBase + "/admin");
+
             if (_queue.Current is { } step)
                 _queue.Complete(step);
             return Next();
@@ -117,14 +160,22 @@ namespace SharpPress.Pages.Admin
             return Redirect(Request.PathBase + "/admin");
         }
 
-        private bool Load()
+        private async Task<bool> LoadAsync(IFormCollection? form, IReadOnlyList<string> errors)
         {
-            Step = _queue.Current;
-            Total = _queue.Steps.Count;
+            Step = CurrentStep();
+            Total = IsOpened ? 1 : _queue.Steps.Count;
             if (Step == null)
                 return false;
 
-            if (Step.Kind == SetupStep.Plugin)
+            if (Step.Kind == SetupStep.Page)
+            {
+                var page = _queue.FindPage(Step)!;
+                StepT = _translations.ForPlugin(Step.PageParts.Plugin);
+                Title = StepT[page.Title];
+                PageErrors = errors;
+                PageHtml = await page.HtmlAsync(new SharpPress.Plugins.SetupPageRequest(HttpContext, form, errors));
+            }
+            else if (Step.Kind == SetupStep.Plugin)
             {
                 var section = _pluginSettings.FindSection(Step.Id)!;
                 StepT = _translations.ForPlugin(Step.Id);

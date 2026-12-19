@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 21, Patch = 17 };
+        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 22, Patch = 17 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -112,6 +112,7 @@ namespace SharpPress
             builder.Services.AddControllersWithViews(options =>
             {
                 options.Filters.Add<PluginEnabledFilter>();
+                options.Filters.Add<SharpPress.Middlewares.LoginReturnFilter>();
             });
 
             builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizerFactory, SharpPress.Services.Localization.RegistryStringLocalizerFactory>();

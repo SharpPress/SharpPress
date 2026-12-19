@@ -23,6 +23,8 @@ namespace SharpPress.Pages
         [BindProperty(SupportsGet = true)]
         public string? ReturnUrl { get; set; }
 
+        public bool HasReturn => ScreenOptionsModel.IsLocal(ReturnUrl) && (Url == null || Url.IsLocalUrl(ReturnUrl));
+
         private SharpPress.Localization.ITranslator T => HttpContext.RequestServices.GetRequiredService<SharpPress.Localization.ITranslator>();
 
         public LoginModel(FeatherDatabase database, IAuthenticationService authService, Logger logger)
@@ -36,7 +38,7 @@ namespace SharpPress.Pages
         {
             var isLoggedIn = await _database.GetByColumn<User>("Username", User.Identity?.Name);
             if (isLoggedIn != null)
-                return Redirect("/");
+                return HasReturn ? LocalRedirect(ReturnUrl!) : Redirect("/");
 
             return Page();
         }
@@ -101,7 +103,7 @@ namespace SharpPress.Pages
                 string token = _authService.GenerateJwtToken(user);
                 Response.Cookies.Append("X-Access-Token", token, _authService.CreateAuthCookieOptions());
 
-                if (ScreenOptionsModel.IsLocal(ReturnUrl) && Url.IsLocalUrl(ReturnUrl))
+                if (HasReturn)
                     return LocalRedirect(ReturnUrl!);
 
                 return Redirect(user.HasRole(UserRole.Admin) ? "/admin" : "/");

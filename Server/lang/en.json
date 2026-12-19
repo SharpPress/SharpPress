@@ -34,6 +34,7 @@
       "resetEmailSubject": "Reset your password",
       "resetEmailBody": "Hello {name},\n\nWe received a request to reset your password. Open this link within 24 hours to choose a new one:\n{link}\n\nIf you did not ask for this, you can ignore this email.",
       "backToSignIn": "Back to sign in",
+      "continueTo": "Sign in to continue to",
       "resetTitle": "Choose a new password",
       "resetHelp": "Enter a new password for your account. The reset link works once and for 24 hours.",
       "newPassword": "New password",
@@ -824,7 +825,8 @@
         "save": "Save and continue",
         "skip": "Skip this step",
         "skipAll": "Skip all",
-        "done": "Setup is finished."
+        "done": "Setup is finished.",
+        "saved": "Saved."
       },
       "themeStore": {
         "title": "Theme store",

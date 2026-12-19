@@ -2,6 +2,12 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.22.17] - 2026-12-19
+
+### Added
+- Plugins can add their own steps to the setup screen that opens after a template or plugin is installed, with their own form, error messages next to what was typed, a Skip button, and a button that saves and stays on the step. A step can be opened again later from a link such as `/admin/setup?open=RankRun/connect`. RankRun 1.1.0 uses this to connect your Pufferland server and create your first ranks.
+- When a signed-out visitor opens a page that needs signing in, such as the admin, the sign-in page shows where they were going and takes them back there after signing in.
+
 ## [3.21.17] - 2026-12-19
 
 ### Fixed

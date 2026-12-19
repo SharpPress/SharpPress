@@ -9,13 +9,29 @@
     <header class="page-header">
         <div>
             <p class="field-help">@T.Get("core.admin.setupWizard.progress", new { count = Model.Total })</p>
-            <h1>@T.Get("core.admin.setupWizard.heading", new { name = Model.Title })</h1>
+            <h1>@(Model.Step?.Kind == SharpPress.Services.SetupStep.Page ? Model.Title : T.Get("core.admin.setupWizard.heading", new { name = Model.Title }))</h1>
         </div>
     </header>
 
     <p class="field-help">@T["core.admin.setupWizard.help"]</p>
 
     <form method="post" class="card">
+        @if (Model.PageErrors.Count > 0)
+        {
+            <div class="alert alert-danger" role="alert">
+                <ul>
+                    @foreach (var error in Model.PageErrors)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (Model.IsOpened)
+        {
+            <input type="hidden" name="open" value="@Model.Open" />
+        }
+        @Html.Raw(Model.PageHtml)
         @foreach (var field in Model.PluginFields)
         {
             <partial name="_PluginSettingField" model="field" />
@@ -28,7 +44,10 @@
         <div class="form-actions">
             <button type="submit" class="btn btn-primary" asp-page-handler="Save">@T["core.admin.setupWizard.save"]</button>
             <button type="submit" class="btn" asp-page-handler="Skip" formnovalidate>@T["core.admin.setupWizard.skip"]</button>
-            <button type="submit" class="btn" asp-page-handler="SkipAll" formnovalidate>@T["core.admin.setupWizard.skipAll"]</button>
+            @if (!Model.IsOpened)
+            {
+                <button type="submit" class="btn" asp-page-handler="SkipAll" formnovalidate>@T["core.admin.setupWizard.skipAll"]</button>
+            }
         </div>
     </form>
 </div>

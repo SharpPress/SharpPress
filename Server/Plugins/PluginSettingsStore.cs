@@ -44,6 +44,35 @@ namespace SharpPress.Plugins
 
         public PluginSettingsSection? FindSection(string plugin) => _sections.TryGetValue(plugin, out var section) ? section : null;
 
+        private readonly ConcurrentDictionary<string, List<ISetupPage>> _pages = new(StringComparer.OrdinalIgnoreCase);
+
+        public IReadOnlyList<ISetupPage> PagesOf(string plugin)
+        {
+            lock (_lock)
+                return _pages.TryGetValue(plugin, out var pages) ? pages.ToList() : Array.Empty<ISetupPage>();
+        }
+
+        public ISetupPage? FindPage(string plugin, string key) => PagesOf(plugin).FirstOrDefault(page => string.Equals(page.Key, key, StringComparison.OrdinalIgnoreCase));
+
+        public IDisposable AddPage(string plugin, ISetupPage page)
+        {
+            lock (_lock)
+            {
+                var pages = _pages.GetOrAdd(plugin, _ => new List<ISetupPage>());
+                pages.RemoveAll(existing => string.Equals(existing.Key, page.Key, StringComparison.OrdinalIgnoreCase));
+                pages.Add(page);
+            }
+
+            return new Removal(() =>
+            {
+                lock (_lock)
+                {
+                    if (_pages.TryGetValue(plugin, out var pages))
+                        pages.Remove(page);
+                }
+            });
+        }
+
         public IDisposable Expose(string plugin, string title, Type type)
         {
             var section = new PluginSettingsSection { Plugin = plugin, Title = title, SettingsType = type };
@@ -166,6 +195,12 @@ namespace SharpPress.Plugins
         {
             var section = _store.FindSection(_plugin) ?? throw new InvalidOperationException("Call Expose before Setup.");
             section.SetupFields = properties.ToList();
+        }
+
+        public void SetupPage(ISetupPage page)
+        {
+            var registration = _store.AddPage(_plugin, page);
+            _scope.OnDispose(registration.Dispose);
         }
     }
 }

@@ -8,6 +8,18 @@ namespace SharpPress.Services
     {
         public const string Plugin = "plugin";
         public const string Theme = "theme";
+        public const string Page = "page";
+
+        public static SetupStep ForPage(string plugin, string key) => new(Page, plugin + "/" + key);
+
+        public (string Plugin, string Key) PageParts
+        {
+            get
+            {
+                var cut = Id.IndexOf('/');
+                return cut < 0 ? (Id, string.Empty) : (Id[..cut], Id[(cut + 1)..]);
+            }
+        }
     }
 
     public class SetupQueue
@@ -46,8 +58,17 @@ namespace SharpPress.Services
         {
             SetupStep.Plugin => _plugins.FindSection(step.Id)?.SetupProperties.Count > 0,
             SetupStep.Theme => ThemeFields(step.Id).Count > 0,
+            SetupStep.Page => FindPage(step) != null,
             _ => false
         };
+
+        public ISetupPage? FindPage(SetupStep step)
+        {
+            if (step.Kind != SetupStep.Page)
+                return null;
+            var (plugin, key) = step.PageParts;
+            return _plugins.FindPage(plugin, key);
+        }
 
         public IReadOnlyList<SharpPress.Themes.ThemeSetting> ThemeFields(string themeId)
         {
@@ -55,7 +76,13 @@ namespace SharpPress.Services
             return _themes.SettingsFor(themeId).Where(setting => setup.Contains(setting.Key, StringComparer.OrdinalIgnoreCase)).ToList();
         }
 
-        public bool AddPlugin(string name) => Add(new SetupStep(SetupStep.Plugin, name));
+        public bool AddPlugin(string name)
+        {
+            var added = Add(new SetupStep(SetupStep.Plugin, name));
+            foreach (var page in _plugins.PagesOf(name).Where(page => page.Needed))
+                added |= Add(SetupStep.ForPage(name, page.Key));
+            return added;
+        }
 
         public bool AddTheme(string id) => Add(new SetupStep(SetupStep.Theme, id));
 

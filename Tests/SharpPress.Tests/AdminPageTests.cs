@@ -1002,6 +1002,94 @@ namespace SharpPress.Tests
             Assert.Equal("sample.menu", registry.ForPlugin("SamplePlugin")["sample.menu"]);
         }
 
+        private sealed class FakeSetupPage : ISetupPage
+        {
+            public string Key { get; init; } = "connect";
+            public string Title => "Connect";
+            public bool Needed { get; init; } = true;
+            public List<string?> Saved { get; } = new();
+
+            public Task<string> HtmlAsync(SetupPageRequest request)
+                => Task.FromResult($"<input name=\"key\" value=\"{request.Posted("key")}\" data-errors=\"{request.Errors.Count}\">");
+
+            public Task<IReadOnlyList<string>> SaveAsync(SetupPageRequest request)
+            {
+                var key = request.Posted("key");
+                if (string.IsNullOrWhiteSpace(key))
+                    return Task.FromResult<IReadOnlyList<string>>(new[] { "Enter a key." });
+                Saved.Add(key);
+                return Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+            }
+        }
+
+        [Fact]
+        public async Task PluginSetupPagesRunInTheWizard()
+        {
+            var registry = new TranslationRegistry();
+            var store = new PluginSettingsStore(Fake<IEventBus>.Create().Instance, Log);
+            var connect = new FakeSetupPage();
+            var later = new FakeSetupPage { Key = "later", Needed = false };
+            var scope = new PluginScope();
+            var settings = new PluginSettings(store, scope, "Shop", (_, _) => { });
+            settings.SetupPage(new FakeSetupPage());
+            settings.SetupPage(later);
+            settings.SetupPage(connect);
+            Assert.Equal(2, store.PagesOf("Shop").Count);
+            Assert.Same(later, store.FindPage("shop", "LATER"));
+            Assert.Null(store.FindPage("other", "connect"));
+
+            var queue = new SetupQueue(store, _themes, Path.Combine(_root, "page-queue.json"));
+            Assert.True(queue.AddPlugin("Shop"));
+            var step = Assert.Single(queue.Steps);
+            Assert.Equal(SetupStep.Page, step.Kind);
+            Assert.Equal(("Shop", "connect"), step.PageParts);
+            Assert.Equal(("odd", string.Empty), new SetupStep(SetupStep.Page, "odd").PageParts);
+            Assert.Null(queue.FindPage(new SetupStep(SetupStep.Theme, "Shop/connect")));
+
+            var wizard = Prepare(new SetupWizardModel(Users(true), queue, store, _themes, _settings, registry), _services);
+            Assert.IsType<PageResult>(await wizard.OnGetAsync());
+            Assert.Contains("name=\"key\"", wizard.PageHtml);
+            Assert.Equal("Connect", wizard.Title);
+
+            wizard = Prepare(new SetupWizardModel(Users(true), queue, store, _themes, _settings, registry), _services, Form(("key", " ")));
+            Assert.IsType<PageResult>(await wizard.OnPostSaveAsync());
+            Assert.Equal("Enter a key.", Assert.Single(wizard.PageErrors));
+            Assert.Contains("data-errors=\"1\"", wizard.PageHtml);
+            Assert.Single(queue.Steps);
+
+            wizard = Prepare(new SetupWizardModel(Users(true), queue, store, _themes, _settings, registry), _services, Form(("key", "first"), (ISetupPage.StayField, "1")));
+            Assert.IsType<PageResult>(await wizard.OnPostSaveAsync());
+            Assert.Empty(wizard.PageErrors);
+            Assert.Single(queue.Steps);
+            connect.Saved.Clear();
+
+            wizard = Prepare(new SetupWizardModel(Users(true), queue, store, _themes, _settings, registry), _services, Form(("key", "abc")));
+            Assert.IsType<RedirectResult>(await wizard.OnPostSaveAsync());
+            Assert.Equal("abc", Assert.Single(connect.Saved));
+            Assert.Empty(queue.Steps);
+
+            wizard = Prepare(new SetupWizardModel(Users(true), queue, store, _themes, _settings, registry), _services);
+            wizard.Open = "Shop/later";
+            Assert.True(wizard.IsOpened);
+            Assert.IsType<PageResult>(await wizard.OnGetAsync());
+            Assert.Equal(1, wizard.Total);
+            wizard = Prepare(new SetupWizardModel(Users(true), queue, store, _themes, _settings, registry), _services, Form(("key", "xyz")));
+            wizard.Open = "Shop/later";
+            Assert.IsType<RedirectResult>(await wizard.OnPostSaveAsync());
+            Assert.Equal("xyz", Assert.Single(later.Saved));
+            wizard = Prepare(new SetupWizardModel(Users(true), queue, store, _themes, _settings, registry), _services);
+            wizard.Open = "Shop/later";
+            Assert.IsType<RedirectResult>(await wizard.OnPostSkipAsync());
+            wizard.Open = "Shop/missing";
+            Assert.False(wizard.IsOpened);
+            wizard.Open = "nothing";
+            Assert.False(wizard.IsOpened);
+
+            scope.Dispose();
+            Assert.Empty(store.PagesOf("Shop"));
+            Assert.False(queue.AddPlugin("Shop"));
+        }
+
         [Fact]
         public async Task ContentPagesUseTheirServices()
         {
