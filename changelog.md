@@ -2,6 +2,15 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.21.17] - 2026-12-19
+
+### Fixed
+- On phones the admin bar's account menu opened partly off the screen. It now opens toward the inside of the screen in both left-to-right and right-to-left languages.
+- On phones the Screen options panel on admin list pages ran past the screen edge. It now fits the screen width.
+- Tapping a link or button on a phone no longer flashes the browser's blue highlight, on the site and in the admin.
+- Form fields use at least 16px text on touch screens, so phones don't zoom in when a field is tapped.
+- Default theme 2.2.1: a drop-down menu that would open past the screen edge opens to the other side, the share bar's Copy link button is easier to tap, and the announcement bar and breadcrumbs show mixed Persian and English text in the right order.
+
 ## [3.21.16] - 2026-12-18
 
 ### Added

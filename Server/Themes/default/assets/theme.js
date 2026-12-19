@@ -44,6 +44,23 @@
         if (open) open.querySelector("a")?.focus();
     });
 
+    const fit = event => {
+        const item = event.target.closest && event.target.closest(".site-nav .has-children");
+        if (!item || item.contains(event.relatedTarget)) return;
+        const sub = item.querySelector(":scope > .sub-menu");
+        if (!sub) return;
+        sub.classList.remove("is-flipped");
+        requestAnimationFrame(() => {
+            const box = sub.getBoundingClientRect();
+            if (!box.width) return;
+            const width = document.documentElement.clientWidth;
+            if (box.right > width || box.left < 0) sub.classList.add("is-flipped");
+        });
+    };
+
+    document.addEventListener("mouseover", fit);
+    document.addEventListener("focusin", fit);
+
     document.addEventListener("change", event => {
         const box = event.target.closest("[data-show-password]");
         if (!box) return;

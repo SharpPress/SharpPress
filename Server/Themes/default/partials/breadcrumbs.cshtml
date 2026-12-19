@@ -7,11 +7,11 @@
                 var crumb = Model.Breadcrumbs[i];
                 if (i == Model.Breadcrumbs.Count - 1)
                 {
-                    <li><span aria-current="page">@crumb.Label</span></li>
+                    <li><span aria-current="page" dir="auto">@crumb.Label</span></li>
                 }
                 else
                 {
-                    <li><a href="@crumb.Url">@(i == 0 ? Model.T("theme.nav.home") : crumb.Label)</a></li>
+                    <li><a href="@crumb.Url" dir="auto">@(i == 0 ? Model.T("theme.nav.home") : crumb.Label)</a></li>
                 }
             }
         </ol>

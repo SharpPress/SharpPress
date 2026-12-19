@@ -19,6 +19,7 @@ body.sp-has-admin-bar {
     background: #1d2327;
     color: #f0f0f1;
     font: 13px/1.4 system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .sp-admin-bar ul {
@@ -69,9 +70,15 @@ body.sp-has-admin-bar {
     z-index: 1;
     display: grid;
     min-inline-size: 10rem;
+    max-inline-size: calc(100vw - 1.5rem);
     padding: 0.25rem 0;
     background: #1d2327;
     border: 1px solid #3c434a;
+}
+
+.sp-admin-bar-account > ul {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
 }
 
 .sp-admin-bar-menu > ul a {

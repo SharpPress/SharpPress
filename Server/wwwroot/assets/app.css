@@ -2321,6 +2321,17 @@ progress::-moz-progress-bar {
     border-radius: var(--radius);
 }
 
+@media (max-width: 720px) {
+    .sp-screen-options {
+        position: static;
+    }
+
+    .sp-screen-options-panel {
+        inset-inline: var(--space-4);
+        width: auto;
+    }
+}
+
 .sp-screen-options-panel fieldset {
     display: grid;
     gap: var(--space-2);
@@ -2526,3 +2537,9 @@ tr:focus-within .sp-row-actions {
 .sp-menu-field input { min-width: 0; }
 .sp-menu-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 @media (max-width: 960px) { .sp-menus-layout { grid-template-columns: minmax(0, 1fr); } .sp-menu-item { grid-template-columns: minmax(0, 1fr); } .sp-menu-handle { display: none; } }
+
+html { -webkit-tap-highlight-color: transparent; }
+
+@media (pointer: coarse) {
+    :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"]), select, textarea) { font-size: max(16px, 1em); }
+}

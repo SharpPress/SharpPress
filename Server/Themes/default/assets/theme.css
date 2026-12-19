@@ -222,6 +222,7 @@ summary,
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
     scroll-padding-block-start: var(--space-5);
 }
 
@@ -515,6 +516,15 @@ a:hover {
 .site-nav .sub-menu-nested {
     inset-block-start: 0;
     inset-inline-start: 100%;
+}
+
+.site-nav .sub-menu.is-flipped {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+
+.site-nav .sub-menu-nested.is-flipped {
+    inset-inline-end: 100%;
 }
 
 .site-nav .has-children > a::after {
@@ -1825,4 +1835,16 @@ html.is-loading button {
     html.is-loading body::before { animation: none; transform: scaleX(1); opacity: 0.6; }
     [data-loading]::after { animation-duration: 2s; }
     :where(.btn, .menu-item, .tab, button, .shop-button):active { transform: none; }
+}
+
+@media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    select,
+    textarea {
+        font-size: max(16px, 1em);
+    }
+
+    .link-button {
+        min-block-size: 44px;
+    }
 }
