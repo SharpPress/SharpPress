@@ -447,6 +447,7 @@ namespace SharpPress.Tests
             Assert.IsType<UnauthorizedResult>(await guest.OnGetCheckAsync());
             Assert.IsType<UnauthorizedResult>(await guest.OnGetStatusAsync());
             Assert.IsType<UnauthorizedResult>(await guest.OnPostInstallAsync());
+            Assert.IsType<UnauthorizedResult>(await guest.OnPostDismissAsync());
 
             var admin = PageHarness.Prepare(new SharpPress.Pages.UpdateModel(PageHarness.Users(true), checker, installer), services);
             Assert.IsType<PageResult>(await admin.OnGetAsync());
@@ -460,6 +461,11 @@ namespace SharpPress.Tests
             var check = JsonSerializer.Serialize(((JsonResult)await admin.OnGetCheckAsync()).Value);
             Assert.Contains("\"newer\":true", check);
             Assert.Contains("\"latest\":\"1.1.0\"", check);
+
+            var noticeFile = ForcedUpdates.NoticePath(AppContext.BaseDirectory);
+            UpdateFiles.Write(noticeFile, new ForcedUpdate { From = "1.0.0", To = "1.1.0", At = DateTime.UtcNow });
+            Assert.IsType<JsonResult>(await admin.OnPostDismissAsync());
+            Assert.False(File.Exists(noticeFile));
 
             var install = JsonSerializer.Serialize(((JsonResult)await admin.OnPostInstallAsync()).Value);
             Assert.Contains("\"started\":true", install);

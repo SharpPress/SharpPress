@@ -5,7 +5,7 @@ All notable changes to SharpPress will be documented in this file.
 ## [3.25.18] - 2026-12-20
 
 ### Changed
-- The notice on the dashboard about an automatic update now goes away 5 minutes after an admin first sees it, instead of staying for 7 days.
+- The notice on the dashboard about an automatic update now goes away 5 minutes after an admin first sees it, instead of staying for 7 days. It also has a close button (X) so admins can dismiss it at any time.
 
 ## [3.25.17] - 2026-12-20
 

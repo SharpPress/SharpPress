@@ -53,6 +53,7 @@
      data-available="@T["core.admin.update.available"]"
      data-failed="@T["core.admin.update.rolledBack"]"
      data-security="@T["core.admin.update.security"]">
+    @Html.AntiForgeryToken()
     <p id="update-notice-text"></p>
     <p class="update-notice-actions" id="update-notice-actions" hidden>
         <a id="update-notice-notes" href="#" target="_blank" rel="noopener noreferrer">@T["core.admin.update.notesShort"]</a>
@@ -75,6 +76,18 @@
             if (check.security) {
                 text.textContent = notice.dataset.security.replace("{to}", check.security.to).replace("{from}", check.security.from).replace("{reason}", check.security.reason || "");
                 notice.hidden = false;
+                if (!check.failed && !check.newer && !notice.querySelector(".sp-notice-dismiss")) {
+                    notice.classList.add("is-dismissible");
+                    const close = document.createElement("button");
+                    close.type = "button";
+                    close.className = "sp-notice-dismiss";
+                    close.setAttribute("aria-label", document.getElementById("admin-notices")?.dataset.dismissLabel || "Dismiss this notice.");
+                    close.addEventListener("click", () => {
+                        const token = notice.querySelector("input[name=__RequestVerificationToken]")?.value ?? "";
+                        fetch("/admin/update?handler=Dismiss", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ __RequestVerificationToken: token }) }).catch(() => { });
+                    });
+                    notice.append(close);
+                }
             }
             if (check.failed) {
                 text.textContent = notice.dataset.failed.replace("{to}", check.failed.to).replace("{from}", check.failed.from);

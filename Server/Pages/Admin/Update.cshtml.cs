@@ -79,6 +79,15 @@ namespace SharpPress.Pages
             });
         }
 
+        public async Task<IActionResult> OnPostDismissAsync()
+        {
+            if (!await IsAdminAsync())
+                return Unauthorized();
+
+            UpdateFiles.Delete(ForcedUpdates.NoticePath(AppContext.BaseDirectory));
+            return new JsonResult(new { dismissed = true });
+        }
+
         public async Task<IActionResult> OnPostInstallAsync()
         {
             var user = await _users.GetUserAsync(User);
