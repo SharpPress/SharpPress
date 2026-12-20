@@ -2,6 +2,11 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.24.17] - 2026-12-20
+
+### Changed
+- Thumbnails and image sizes are now made with Magick.NET instead of SkiaSharp. SkiaSharp shipped debug files of about 100 MB for each Windows build and native files for many platforms, which made the program folder about 520 MB. Only images that really are JPEG, PNG, GIF, WebP, BMP, AVIF, HEIC, TIFF or ICO are read, and thumbnails now follow the photo's rotation. Windows x64, Linux x64 (including Alpine) and macOS on Apple silicon are included. Linux on ARM, Windows on ARM and 32-bit Windows can't use image features such as thumbnails. The ImageOptimizer plugin 1.1.0 uses the same library and needs this version.
+
 ## [3.23.17] - 2026-12-19
 
 ### Added

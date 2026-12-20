@@ -25,16 +25,21 @@
 		<ProjectReference Include="..\Abstractions\SharpPress.Abstractions.csproj" />
 	</ItemGroup>
 
+	<Target Name="TrimNativeImageFiles" AfterTargets="ResolvePackageAssets">
+		<ItemGroup>
+			<RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="$([System.String]::new('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('Magick.NET')) And $([System.Text.RegularExpressions.Regex]::IsMatch('%(RuntimeTargetsCopyLocalItems.DestinationSubPath)', 'win-x86|win-arm64|linux-(musl-)?arm64'))" />
+		</ItemGroup>
+	</Target>
+
 	<ItemGroup>
 	  <PackageReference Include="MailKit" Version="4.17.0" />
+	  <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
 	  <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.*" />
 	  <PackageReference Include="MimeKit" Version="4.17.0" />
 	  <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="8.0.1" />
 	  <PackageReference Include="MySqlConnector" Version="2.6.2" />
 	  <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 	  <PackageReference Include="RazorLight" Version="2.3.1" />
-	  <PackageReference Include="SkiaSharp" Version="4.159.0" />
-	  <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
 	  <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
 	  <PackageReference Include="System.Text.Json" Version="8.0.6" />
 	</ItemGroup>

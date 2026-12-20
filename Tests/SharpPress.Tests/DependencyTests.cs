@@ -309,12 +309,9 @@ namespace SharpPress.Tests
         {
             var folder = Directory.CreateTempSubdirectory().FullName;
             var source = Path.Combine(folder, "wide.png");
-            using (var bitmap = new SkiaSharp.SKBitmap(600, 300))
+            using (var bitmap = new ImageMagick.MagickImage(ImageMagick.MagickColors.SteelBlue, 600, 300))
             {
-                bitmap.Erase(SkiaSharp.SKColors.SteelBlue);
-                using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
-                using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-                File.WriteAllBytes(source, data.ToArray());
+                bitmap.Write(source, ImageMagick.MagickFormat.Png);
             }
 
             var thumb = Path.Combine(folder, "thumb.jpg");

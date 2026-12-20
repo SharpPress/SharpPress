@@ -1,7 +1,7 @@
 using SharpPress.Events;
 using SharpPress.Models;
 using SharpPress.Services.Database;
-using SkiaSharp;
+using ImageMagick;
 
 namespace SharpPress.Services.General
 {
@@ -231,25 +231,64 @@ namespace SharpPress.Services.General
 
     public static class ImageTools
     {
+        private static readonly HashSet<MagickFormat> Readable = new()
+        {
+            MagickFormat.Jpeg, MagickFormat.Jpg, MagickFormat.Png, MagickFormat.Png8, MagickFormat.Png24, MagickFormat.Png32,
+            MagickFormat.Png48, MagickFormat.Png64, MagickFormat.Gif, MagickFormat.WebP, MagickFormat.Bmp, MagickFormat.Avif,
+            MagickFormat.Heic, MagickFormat.Tiff, MagickFormat.Ico,
+        };
+
         public static string Thumbnail(string sourcePath, string targetPath, int maxSize)
         {
-            using var source = SKBitmap.Decode(sourcePath) ?? throw new InvalidDataException("The image could not be read.");
-            var ratio = Math.Min((double)maxSize / source.Width, (double)maxSize / source.Height);
-            var width = Math.Max(1, (int)(source.Width * ratio));
-            var height = Math.Max(1, (int)(source.Height * ratio));
+            MagickImage source;
+            try
+            {
+                source = Open(sourcePath);
+            }
+            catch (MagickException ex)
+            {
+                throw new InvalidDataException("The image could not be read.", ex);
+            }
 
-            using var resized = source.Resize(new SKImageInfo(width, height), new SKSamplingOptions(SKCubicResampler.Mitchell)) ?? throw new InvalidDataException("The image could not be resized.");
-            using var output = SKImage.FromBitmap(resized);
-            using var data = output.Encode(SKEncodedImageFormat.Jpeg, 85);
-            using var file = File.Create(targetPath);
-            data.SaveTo(file);
+            using (source)
+            {
+                source.AutoOrient();
+                var ratio = Math.Min((double)maxSize / source.Width, (double)maxSize / source.Height);
+                var width = Math.Max(1, (int)(source.Width * ratio));
+                var height = Math.Max(1, (int)(source.Height * ratio));
+
+                source.FilterType = FilterType.Mitchell;
+                source.Resize(new MagickGeometry((uint)width, (uint)height) { IgnoreAspectRatio = true });
+                source.ColorAlpha(MagickColors.White);
+                source.Quality = 85;
+                source.Write(targetPath, MagickFormat.Jpeg);
+            }
+
             return Path.GetFileName(targetPath);
         }
 
         public static (int Width, int Height) Dimensions(string filePath)
         {
-            using var codec = SKCodec.Create(filePath);
-            return codec == null ? (0, 0) : (codec.Info.Width, codec.Info.Height);
+            try
+            {
+                var info = new MagickImageInfo(filePath);
+                return Readable.Contains(info.Format) ? ((int)info.Width, (int)info.Height) : (0, 0);
+            }
+            catch (MagickException)
+            {
+                return (0, 0);
+            }
+        }
+
+        private static MagickImage Open(string path)
+        {
+            var info = new MagickImageInfo(path);
+            if (!Readable.Contains(info.Format))
+            {
+                throw new MagickCorruptImageErrorException("This kind of file is not an image that can be read.");
+            }
+
+            return new MagickImage(path, new MagickReadSettings { Format = info.Format });
         }
     }
 }
