@@ -185,7 +185,9 @@ namespace SharpPress.Tests
             var notice = forced.Notice("3.22.18")!;
             Assert.Equal(("3.22.17", "Fixes a bug."), (notice.From, notice.Reason));
             Assert.Null(forced.Notice("3.22.17"));
-            now = now.AddDays(8);
+            now = now.AddMinutes(4);
+            Assert.NotNull(forced.Notice("3.22.18"));
+            now = now.AddMinutes(2);
             Assert.Null(forced.Notice("3.22.18"));
         }
 

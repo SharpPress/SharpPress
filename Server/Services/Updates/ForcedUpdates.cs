@@ -6,6 +6,7 @@ namespace SharpPress.Services.Updates
         public string To { get; set; } = string.Empty;
         public string Reason { get; set; } = string.Empty;
         public DateTime At { get; set; }
+        public DateTime? SeenAt { get; set; }
     }
 
     public sealed class ForcedUpdates
@@ -13,6 +14,7 @@ namespace SharpPress.Services.Updates
         public const string User = "security-update";
         public static readonly TimeSpan CheckEvery = TimeSpan.FromHours(1);
         public static readonly TimeSpan NoticeFor = TimeSpan.FromDays(7);
+        public static readonly TimeSpan NoticeAfterSeen = TimeSpan.FromMinutes(5);
 
         private readonly Func<Task<UpdateCheck>> _refresh;
         private readonly Func<ReleaseInfo, bool> _start;
@@ -42,7 +44,19 @@ namespace SharpPress.Services.Updates
         public static string NoticePath(string baseDir) => Path.Combine(UpdateFiles.Folder(baseDir), "forced.json");
 
         public ForcedUpdate? Notice(string current)
-            => UpdateFiles.Read<ForcedUpdate>(NoticePath(_baseDir)) is { } notice && notice.To == current && _clock() - notice.At < NoticeFor ? notice : null;
+        {
+            if (UpdateFiles.Read<ForcedUpdate>(NoticePath(_baseDir)) is not { } notice || notice.To != current || _clock() - notice.At >= NoticeFor)
+                return null;
+
+            if (notice.SeenAt is not { } seen)
+            {
+                notice.SeenAt = _clock();
+                UpdateFiles.Write(NoticePath(_baseDir), notice);
+                return notice;
+            }
+
+            return _clock() - seen < NoticeAfterSeen ? notice : null;
+        }
 
         public async Task<string> RunAsync()
         {
