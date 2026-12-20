@@ -208,7 +208,8 @@ namespace SharpPress.Services.Themes
                 CoreStylesheet = CoreAssetUrl(environment, "assets/app.css", version),
                 CoreScript = CoreAssetUrl(environment, "assets/app.js", version),
                 Head = _filters.Apply(FilterKeys.PageHead, string.Empty) ?? string.Empty,
-                Footer = _filters.Apply(FilterKeys.PageFooter, string.Empty) ?? string.Empty
+                Footer = _filters.Apply(FilterKeys.PageFooter, string.Empty) ?? string.Empty,
+                FooterBadges = _filters.Apply(FilterKeys.PageFooterBadges, string.Empty) ?? string.Empty
             };
             if (general?.DiscourageSearchEngines == true)
                 view.Robots = "noindex,nofollow";

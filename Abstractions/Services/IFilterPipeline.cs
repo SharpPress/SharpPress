@@ -7,6 +7,7 @@ namespace SharpPress.Services
         public const string PostExcerpt = "post.excerpt";
         public const string PageHead = "page.head";
         public const string PageFooter = "page.footer";
+        public const string PageFooterBadges = "page.footer.badges";
         public const string RssItemDescription = "rss.item.description";
         public const string SitemapUrls = "sitemap.urls";
         public const string StructuredData = "seo.structured-data";

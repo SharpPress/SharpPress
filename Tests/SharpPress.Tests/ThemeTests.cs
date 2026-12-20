@@ -186,6 +186,24 @@ namespace SharpPress.Tests
             Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "<h1[ >]"));
         }
 
+        [Fact]
+        public async Task FooterBadgesShowInsideTheFooterOnlyWhenThereAreSome()
+        {
+            var renderer = new ThemeRenderer(new ThemeManager(), new Logger(Path.Combine(Path.GetTempPath(), "sharppress-tests")));
+
+            var without = await renderer.RenderPageAsync(FullView("home"));
+            Assert.DoesNotContain("footer-badges", without);
+
+            var view = FullView("home");
+            view.FooterBadges = "<a class=\"seal\" href=\"/s\">Seal</a>";
+            var with = await renderer.RenderPageAsync(view);
+
+            var footerStart = with.IndexOf("<footer", StringComparison.Ordinal);
+            var footerEnd = with.IndexOf("</footer>", StringComparison.Ordinal);
+            var badges = with.IndexOf("<div class=\"footer-badges\"><a class=\"seal\" href=\"/s\">Seal</a></div>", StringComparison.Ordinal);
+            Assert.True(footerStart >= 0 && badges > footerStart && badges < footerEnd);
+        }
+
         [Theory]
         [InlineData("home", "empty-state")]
         [InlineData("post", "site-footer")]

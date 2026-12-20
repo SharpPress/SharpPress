@@ -107,6 +107,7 @@ namespace SharpPress.Services.Themes
         public string Body { get; set; } = string.Empty;
         public string Head { get; set; } = string.Empty;
         public string Footer { get; set; } = string.Empty;
+        public string FooterBadges { get; set; } = string.Empty;
         public string AdminBarHtml { get; set; } = string.Empty;
         public bool AdminBarActive { get; set; }
         public string CssVariables { get; set; } = string.Empty;

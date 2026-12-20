@@ -2,6 +2,11 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.25.17] - 2026-12-20
+
+### Added
+- Plugins can show small badges, such as a trust seal, inside the footer of every theme. A plugin adds its badge to the new `page.footer.badges` filter, and the footer shows it in a centered row that wraps on phones. Nothing is added when no plugin has a badge. The default theme (2.3.1) shows it, and so do the themes built on it. Themes with their own footer need to show `Model.FooterBadges` to support it.
+
 ## [3.24.17] - 2026-12-20
 
 ### Changed

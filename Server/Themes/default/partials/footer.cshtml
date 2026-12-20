@@ -32,6 +32,10 @@
                 </nav>
             }
         </div>
+        @if (!string.IsNullOrEmpty(Model.FooterBadges))
+        {
+            <div class="footer-badges">@Raw(Model.FooterBadges)</div>
+        }
         <div class="footer-legal">
             <p>@Raw("&copy;") @DateTime.UtcNow.Year @Model.Site.Name</p>
             <p><a href="/rss.xml">@Model.T("theme.footer.rss")</a></p>

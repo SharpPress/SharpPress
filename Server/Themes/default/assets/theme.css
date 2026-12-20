@@ -1714,6 +1714,30 @@ label {
     text-decoration: underline;
 }
 
+.footer-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    border-block-start: 1px solid var(--border);
+}
+
+.footer-badges a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+}
+
+.footer-badges img,
+.footer-badges svg {
+    max-inline-size: 100%;
+    block-size: auto;
+}
+
 .footer-legal {
     display: flex;
     flex-wrap: wrap;
