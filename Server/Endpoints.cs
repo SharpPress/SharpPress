@@ -121,6 +121,18 @@ namespace SharpPress
             });
         }
 
+        public static object PublicSummary(Post post)
+        {
+            var excerpt = PostPasswords.IsProtected(post) ? string.Empty : post.Excerpt;
+            return new { post.Id, post.Title, post.Slug, Excerpt = excerpt, post.AuthorUsername, post.PublishedAt, post.Type };
+        }
+
+        public static object PublicPost(Post post)
+        {
+            var locked = PostPasswords.IsProtected(post);
+            return new { post.Id, post.Title, post.Slug, Content = locked ? string.Empty : post.Content, Excerpt = locked ? string.Empty : post.Excerpt, post.AuthorUsername, post.PublishedAt, post.Type };
+        }
+
         public static void Map(WebApplication app, PluginManager pluginManager)
         {
             app.Use(async (context, next) =>
@@ -321,14 +333,14 @@ namespace SharpPress
             app.MapGet("/api/posts", async ([FromServices] IPostService postService) =>
             {
                 var posts = await postService.GetPublishedPostsAsync();
-                return Results.Ok(posts.Select(p => new { p.Id, p.Title, p.Slug, p.Excerpt, p.AuthorUsername, p.PublishedAt, p.Type }).ToList());
+                return Results.Ok(posts.Select(PublicSummary).ToList());
             });
 
             app.MapGet("/api/posts/{slug}", async (string slug, [FromServices] IPostService postService) =>
             {
                 var post = await postService.GetPostBySlugAsync(slug);
                 if (post == null || post.Status != PostStatus.Published) return Results.NotFound();
-                return Results.Ok(new { post.Id, post.Title, post.Slug, post.Content, post.Excerpt, post.AuthorUsername, post.PublishedAt, post.Type });
+                return Results.Ok(PublicPost(post));
             });
 
             app.MapGet("/api/stats", (HttpRequest request, [FromServices] IAuthenticationService authService, [FromServices] SharpPress.Services.General.SystemStats systemStats) =>

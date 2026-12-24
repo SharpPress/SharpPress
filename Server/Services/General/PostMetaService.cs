@@ -52,6 +52,17 @@ namespace SharpPress.Services
             return items.ToDictionary(m => m.MetaKey, m => m.MetaValue);
         }
 
+        public async Task<Dictionary<int, string>> GetForKeyAsync(string key)
+            => ByPost(await _db.GetListByLinq<PostMeta>(m => m.MetaKey == key));
+
+        public static Dictionary<int, string> ByPost(IEnumerable<PostMeta> rows)
+        {
+            var values = new Dictionary<int, string>();
+            foreach (var row in rows.OrderBy(row => row.Id))
+                values[row.PostId] = row.MetaValue;
+            return values;
+        }
+
         public async Task SetAsync(int postId, string key, string? value)
         {
             var existing = await _db.GetByLinq<PostMeta>(m => m.PostId == postId && m.MetaKey == key);

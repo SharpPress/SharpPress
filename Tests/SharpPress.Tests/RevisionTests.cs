@@ -96,6 +96,37 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public void OneFieldIsListedForEveryPostThatHasIt()
+        {
+            var values = PostMetaService.ByPost(new[]
+            {
+                new PostMeta { Id = 3, PostId = 1, MetaValue = "newest" },
+                new PostMeta { Id = 1, PostId = 1, MetaValue = "older" },
+                new PostMeta { Id = 2, PostId = 7, MetaValue = "other" }
+            });
+
+            Assert.Equal(2, values.Count);
+            Assert.Equal("newest", values[1]);
+            Assert.Equal("other", values[7]);
+        }
+
+        [Theory]
+        [InlineData("", "secret text", "teaser")]
+        [InlineData("hash", "", "")]
+        public void ThePublicApiHidesProtectedPosts(string password, string content, string excerpt)
+        {
+            var post = new Post { Id = 4, Title = "Title", Content = "secret text", Excerpt = "teaser", Password = password };
+            var json = System.Text.Json.JsonSerializer.SerializeToElement(Endpoints.PublicPost(post));
+            var summary = System.Text.Json.JsonSerializer.SerializeToElement(Endpoints.PublicSummary(post));
+
+            Assert.Equal(excerpt, summary.GetProperty("Excerpt").GetString());
+            Assert.False(summary.TryGetProperty("Content", out _));
+            Assert.Equal("Title", json.GetProperty("Title").GetString());
+            Assert.Equal(content, json.GetProperty("Content").GetString());
+            Assert.Equal(excerpt, json.GetProperty("Excerpt").GetString());
+        }
+
+        [Fact]
         public void PostPasswordsUnlockOnlyWithTheRightPassword()
         {
             var protection = new EphemeralDataProtectionProvider();

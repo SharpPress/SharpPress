@@ -1,5 +1,6 @@
 @page "/admin/posts/{id?}/edit"
 @model SharpPress.Pages.PostEditorModel
+@inject SharpPress.Services.Localization.TranslationRegistry translations
 
 @{
     Layout = "_AdminLayout";
@@ -160,28 +161,29 @@
                 {
                     Model.Meta.TryGetValue(field.Key, out var metaValue);
                     var fieldId = "meta-" + field.Key.Replace('.', '-');
+                    var words = translations.ForPlugin(field.Owner);
 
                     <div class="field">
                         @if (field.Type == SharpPress.Services.MetaFieldType.Checkbox)
                         {
                             <label class="check">
                                 <input type="checkbox" name="Meta[@field.Key]" value="true" checked="@(metaValue == "true")" />
-                                @T[field.Label]
+                                @words[field.Label]
                             </label>
                         }
                         else if (field.Type == SharpPress.Services.MetaFieldType.TextArea)
                         {
-                            <label for="@fieldId">@T[field.Label]</label>
+                            <label for="@fieldId">@words[field.Label]</label>
                             <textarea id="@fieldId" name="Meta[@field.Key]" dir="auto">@metaValue</textarea>
                         }
                         else
                         {
-                            <label for="@fieldId">@T[field.Label]</label>
+                            <label for="@fieldId">@words[field.Label]</label>
                             <input id="@fieldId" type="@(field.Type == SharpPress.Services.MetaFieldType.Number ? "number" : field.Type == SharpPress.Services.MetaFieldType.Url ? "url" : "text")" name="Meta[@field.Key]" value="@metaValue" dir="auto" />
                         }
                         @if (!string.IsNullOrEmpty(field.Description))
                         {
-                            <p class="field-help">@T[field.Description]</p>
+                            <p class="field-help">@words[field.Description]</p>
                         }
                     </div>
                 }
