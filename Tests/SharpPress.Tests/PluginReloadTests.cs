@@ -53,6 +53,46 @@ namespace SharpPress.Tests
         }
 
         [Fact]
+        public void RoutesCanBeReadWhileAChangeIsAnnounced()
+        {
+            var routes = new SharpPress.Plugins.PluginEndpointDataSource(new ServiceCollection().BuildServiceProvider(), Log);
+            var counts = new List<int>();
+            void Watch() => routes.GetChangeToken().RegisterChangeCallback(_ =>
+            {
+                Watch();
+                var read = Task.Run(() => routes.Endpoints.Count);
+                counts.Add(read.Wait(TimeSpan.FromSeconds(5)) ? read.Result : -1);
+            }, null);
+            Watch();
+
+            var endpoint = routes.Add("Shop", "GET", "/shop", () => "ok", null);
+            Assert.Throws<InvalidOperationException>(() => routes.Add("Other", "GET", "/SHOP", () => "ok", null));
+            routes.Remove(endpoint);
+            routes.Remove(endpoint);
+
+            Assert.Equal(new[] { 1, 0 }, counts);
+            Assert.Empty(routes.Endpoints);
+        }
+
+        [Fact]
+        public void PurgeEmptiesTheModelMetadataCache()
+        {
+            var builder = WebApplication.CreateBuilder();
+            builder.Services.AddRazorPages();
+            using var app = builder.Build();
+            var provider = app.Services.GetRequiredService<Microsoft.AspNetCore.Mvc.ModelBinding.IModelMetadataProvider>();
+            var before = provider.GetMetadataForType(typeof(SharpPress.Models.Post));
+            Assert.Same(before, provider.GetMetadataForType(typeof(SharpPress.Models.Post)));
+            var cleaner = new RazorCacheCleaner(app.Services, Log);
+
+            cleaner.Purge();
+            Assert.Same(before, provider.GetMetadataForType(typeof(SharpPress.Models.Post)));
+
+            cleaner.Purge(typeof(PluginReloadTests).Assembly, typeof(SamplePlugin.SampleDemoPlugin).Assembly);
+            Assert.NotSame(before, provider.GetMetadataForType(typeof(SharpPress.Models.Post)));
+        }
+
+        [Fact]
         public void ResetViewsReportsWhenRazorIsMissing()
         {
             var services = new ServiceCollection().BuildServiceProvider();

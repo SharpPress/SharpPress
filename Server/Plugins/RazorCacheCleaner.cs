@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Razor.Compilation;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages.Infrastructure;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Caching.Memory;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Reflection;
 
 namespace SharpPress.Services
@@ -41,16 +43,20 @@ namespace SharpPress.Services
             "SharpPress"
         };
 
-        public void Purge(Assembly assembly)
+        public void Purge(params Assembly[] assemblies)
         {
+            if (assemblies.Length == 0) return;
+
+            var stopped = new HashSet<Assembly>(assemblies);
             var visited = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
-            Guard("type descriptors", () => System.ComponentModel.TypeDescriptor.Refresh(assembly));
-            Guard("update handlers", () => RunUpdateHandlers(assembly));
-            Guard("static caches", () => PurgeStatics(assembly, visited));
-            Guard("Newtonsoft attribute caches", () => PurgeGenericStatics(assembly, visited));
+            foreach (var assembly in stopped)
+                Guard("type descriptors", () => System.ComponentModel.TypeDescriptor.Refresh(assembly));
+            Guard("update handlers", () => RunUpdateHandlers(stopped));
+            Guard("static caches", () => PurgeStatics(stopped, visited));
+            Guard("Newtonsoft attribute caches", () => PurgeGenericStatics(stopped, visited));
 
             foreach (var root in Roots().Reverse())
-                Guard(root.GetType().Name, () => PurgeGraph(root, assembly, visited, MaxDepth));
+                Guard(root.GetType().Name, () => PurgeGraph(root, stopped, visited, MaxDepth));
         }
 
         public bool ResetViews()
@@ -89,7 +95,7 @@ namespace SharpPress.Services
             typeof(SerializableAttribute)
         };
 
-        private static void PurgeGenericStatics(Assembly target, Dictionary<object, int> visited)
+        private static void PurgeGenericStatics(HashSet<Assembly> stopped, Dictionary<object, int> visited)
         {
             var newtonsoft = typeof(Newtonsoft.Json.JsonConvert).Assembly;
             var getter = newtonsoft.GetType("Newtonsoft.Json.Serialization.CachedAttributeGetter`1");
@@ -120,7 +126,7 @@ namespace SharpPress.Services
                     catch (TargetInvocationException) { continue; }
                     catch (FieldAccessException) { continue; }
 
-                    PurgeGraph(value, target, visited, MaxDepth);
+                    PurgeGraph(value, stopped, visited, MaxDepth);
                 }
             }
         }
@@ -137,11 +143,11 @@ namespace SharpPress.Services
             }
         }
 
-        private void RunUpdateHandlers(Assembly target)
+        private void RunUpdateHandlers(HashSet<Assembly> stopped)
         {
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                if (assembly == target || assembly.IsDynamic || assembly.IsCollectible) continue;
+                if (stopped.Contains(assembly) || assembly.IsDynamic || assembly.IsCollectible) continue;
 
                 IEnumerable<System.Reflection.Metadata.MetadataUpdateHandlerAttribute> attributes;
                 try { attributes = assembly.GetCustomAttributes<System.Reflection.Metadata.MetadataUpdateHandlerAttribute>().ToList(); }
@@ -168,11 +174,11 @@ namespace SharpPress.Services
             }
         }
 
-        private void PurgeStatics(Assembly target, Dictionary<object, int> visited)
+        private void PurgeStatics(HashSet<Assembly> stopped, Dictionary<object, int> visited)
         {
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                if (assembly == target || assembly.IsDynamic || assembly.IsCollectible) continue;
+                if (stopped.Contains(assembly) || assembly.IsDynamic || assembly.IsCollectible) continue;
 
                 var name = assembly.GetName().Name;
                 if (name == null || !StaticCachePrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal))) continue;
@@ -198,7 +204,7 @@ namespace SharpPress.Services
                         try { value = field.GetValue(null); }
                         catch { continue; }
 
-                        PurgeGraph(value, target, visited, MaxDepth);
+                        PurgeGraph(value, stopped, visited, MaxDepth);
                     }
                 }
             }
@@ -238,7 +244,7 @@ namespace SharpPress.Services
             if (compiler != null) yield return compiler;
         }
 
-        private static void PurgeGraph(object? node, Assembly assembly, Dictionary<object, int> visited, int depth)
+        private static void PurgeGraph(object? node, HashSet<Assembly> stopped, Dictionary<object, int> visited, int depth)
         {
             if (node == null || depth < 0) return;
 
@@ -255,7 +261,7 @@ namespace SharpPress.Services
 
             if (node is IDictionary dictionary)
             {
-                PurgeDictionary(dictionary, assembly);
+                PurgeDictionary(dictionary, stopped);
 
                 var values = new List<object?>();
                 try
@@ -268,7 +274,7 @@ namespace SharpPress.Services
                 }
 
                 foreach (var value in values)
-                    PurgeGraph(value, assembly, visited, depth - 1);
+                    PurgeGraph(value, stopped, visited, depth - 1);
 
                 return;
             }
@@ -276,7 +282,7 @@ namespace SharpPress.Services
             if (node is Array array)
             {
                 foreach (var item in array)
-                    if (item != null && IsMvcType(item.GetType())) PurgeGraph(item, assembly, visited, depth - 1);
+                    if (item != null && IsMvcType(item.GetType())) PurgeGraph(item, stopped, visited, depth - 1);
                 return;
             }
 
@@ -293,7 +299,7 @@ namespace SharpPress.Services
                     try { value = field.GetValue(node); }
                     catch { continue; }
 
-                    PurgeGraph(value, assembly, visited, depth - 1);
+                    PurgeGraph(value, stopped, visited, depth - 1);
                 }
             }
         }
@@ -308,16 +314,22 @@ namespace SharpPress.Services
                     || type.Namespace.StartsWith("MySqlConnector", StringComparison.Ordinal)
                     || type.Namespace.StartsWith("SharpPress", StringComparison.Ordinal));
 
-        private static void PurgeDictionary(IDictionary dictionary, Assembly assembly)
+        private static void PurgeDictionary(IDictionary dictionary, HashSet<Assembly> stopped)
         {
             if (dictionary.IsFixedSize || dictionary.IsReadOnly) return;
+
+            if (IsMetadataCache(dictionary.GetType()))
+            {
+                dictionary.Clear();
+                return;
+            }
 
             var stale = new List<object>();
             try
             {
                 foreach (DictionaryEntry entry in dictionary)
                 {
-                    if (References(entry.Key, assembly, 3) || References(entry.Value, assembly, 3))
+                    if (References(entry.Key, stopped, 3) || References(entry.Value, stopped, 3))
                         stale.Add(entry.Key);
                 }
             }
@@ -330,32 +342,37 @@ namespace SharpPress.Services
                 dictionary.Remove(key);
         }
 
-        private static bool References(object? value, Assembly assembly, int depth)
+        private static bool IsMetadataCache(Type type)
+            => type.IsGenericType
+                && type.GetGenericTypeDefinition() == typeof(ConcurrentDictionary<,>)
+                && (type.GetGenericArguments()[0] == typeof(ModelMetadataIdentity) || type.GetGenericArguments()[0] == typeof(ModelMetadata));
+
+        private static bool References(object? value, HashSet<Assembly> stopped, int depth)
         {
             if (value == null || depth < 0) return false;
 
             var type = value.GetType();
             if (type.IsPrimitive || type.IsEnum || value is string) return false;
 
-            if (value is Type t) return TypeBelongs(t, assembly);
+            if (value is Type t) return TypeBelongs(t, stopped);
             if (value is MemberInfo member)
-                return (member.DeclaringType != null && TypeBelongs(member.DeclaringType, assembly))
-                    || (member is MethodInfo { IsGenericMethod: true } genericMethod && genericMethod.GetGenericArguments().Any(a => TypeBelongs(a, assembly)));
+                return (member.DeclaringType != null && TypeBelongs(member.DeclaringType, stopped))
+                    || (member is MethodInfo { IsGenericMethod: true } genericMethod && genericMethod.GetGenericArguments().Any(a => TypeBelongs(a, stopped)));
 
             if (value is ParameterInfo parameter)
-                return TypeBelongs(parameter.ParameterType, assembly) || References(parameter.Member, assembly, depth - 1);
+                return TypeBelongs(parameter.ParameterType, stopped) || References(parameter.Member, stopped, depth - 1);
 
-            if (value is Module module) return module.Assembly == assembly;
-            if (value is Assembly assemblyValue) return assemblyValue == assembly;
-            if (type.Assembly == assembly) return true;
+            if (value is Module module) return stopped.Contains(module.Assembly);
+            if (value is Assembly assemblyValue) return stopped.Contains(assemblyValue);
+            if (stopped.Contains(type.Assembly)) return true;
 
             if (value is Delegate del)
-                return TypeBelongs(del.Method.DeclaringType, assembly) || References(del.Target, assembly, depth - 1);
+                return TypeBelongs(del.Method.DeclaringType, stopped) || References(del.Target, stopped, depth - 1);
 
             if (value is Task task)
             {
                 if (!task.IsCompletedSuccessfully || !task.GetType().IsGenericType) return false;
-                return References(task.GetType().GetProperty("Result")?.GetValue(task), assembly, depth - 1);
+                return References(task.GetType().GetProperty("Result")?.GetValue(task), stopped, depth - 1);
             }
 
             if (value is IEnumerable)
@@ -366,7 +383,7 @@ namespace SharpPress.Services
                 try
                 {
                     foreach (var item in collection)
-                        if (References(item, assembly, depth - 1)) return true;
+                        if (References(item, stopped, depth - 1)) return true;
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
                 {
@@ -388,22 +405,22 @@ namespace SharpPress.Services
                     try { fieldValue = field.GetValue(value); }
                     catch { continue; }
 
-                    if (References(fieldValue, assembly, depth - 1)) return true;
+                    if (References(fieldValue, stopped, depth - 1)) return true;
                 }
             }
 
             return false;
         }
 
-        private static bool TypeBelongs(Type? type, Assembly assembly)
+        private static bool TypeBelongs(Type? type, HashSet<Assembly> stopped)
         {
             if (type == null) return false;
-            if (type.Assembly == assembly) return true;
-            if (type.HasElementType) return TypeBelongs(type.GetElementType(), assembly);
+            if (stopped.Contains(type.Assembly)) return true;
+            if (type.HasElementType) return TypeBelongs(type.GetElementType(), stopped);
             if (type.IsGenericType)
             {
                 foreach (var argument in type.GetGenericArguments())
-                    if (TypeBelongs(argument, assembly)) return true;
+                    if (TypeBelongs(argument, stopped)) return true;
             }
 
             return false;

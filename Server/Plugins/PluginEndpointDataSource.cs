@@ -30,11 +30,11 @@ namespace SharpPress.Plugins
         };
 
         private readonly object _lock = new();
-        private readonly List<Endpoint> _endpoints = new();
         private readonly IServiceProvider _serviceProvider;
         private readonly Logger _logger;
+        private volatile Endpoint[] _endpoints = Array.Empty<Endpoint>();
         private CancellationTokenSource _cts = new();
-        private IChangeToken _changeToken;
+        private volatile IChangeToken _changeToken;
 
         public PluginEndpointDataSource(IServiceProvider serviceProvider, Logger logger)
         {
@@ -43,14 +43,7 @@ namespace SharpPress.Plugins
             _changeToken = new CancellationChangeToken(_cts.Token);
         }
 
-        public override IReadOnlyList<Endpoint> Endpoints
-        {
-            get
-            {
-                lock (_lock)
-                    return _endpoints.ToList();
-            }
-        }
+        public override IReadOnlyList<Endpoint> Endpoints => _endpoints;
 
         public override IChangeToken GetChangeToken() => _changeToken;
 
@@ -130,6 +123,7 @@ namespace SharpPress.Plugins
             builder.Metadata.Add(new PluginEndpointMetadata(owner, method, pattern));
             var endpoint = builder.Build();
 
+            CancellationTokenSource previous;
             lock (_lock)
             {
                 var duplicate = _endpoints.OfType<RouteEndpoint>().FirstOrDefault(e =>
@@ -143,28 +137,39 @@ namespace SharpPress.Plugins
                     throw new InvalidOperationException($"Route {method} {pattern} is already registered by plugin '{existing.Owner}'.");
                 }
 
-                _endpoints.Add(endpoint);
-                Notify();
+                previous = Swap(_endpoints.Append(endpoint).ToArray());
             }
 
+            Notify(previous);
             _logger.Log($"🔗 Route registered: {method} {pattern} (Plugin: {owner})");
             return endpoint;
         }
 
         public void Remove(Endpoint endpoint)
         {
+            CancellationTokenSource previous;
             lock (_lock)
             {
-                if (_endpoints.Remove(endpoint))
-                    Notify();
+                if (!_endpoints.Contains(endpoint))
+                    return;
+
+                previous = Swap(_endpoints.Where(item => item != endpoint).ToArray());
             }
+
+            Notify(previous);
         }
 
-        private void Notify()
+        private CancellationTokenSource Swap(Endpoint[] endpoints)
         {
             var previous = _cts;
+            _endpoints = endpoints;
             _cts = new CancellationTokenSource();
             _changeToken = new CancellationChangeToken(_cts.Token);
+            return previous;
+        }
+
+        private static void Notify(CancellationTokenSource previous)
+        {
             previous.Cancel();
             previous.Dispose();
         }

@@ -72,6 +72,7 @@ namespace SharpPress.Services
 
         private readonly SemaphoreSlim _lifecycle = new(1, 1);
         private readonly ConcurrentDictionary<string, PluginRecord> _records = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<Assembly> _stoppedAssemblies = new();
         private readonly ConcurrentDictionary<string, string> _assemblyToPlugin = new();
         private readonly ConcurrentDictionary<string, CancellationTokenSource> _pendingFileEvents = new();
 
@@ -346,8 +347,7 @@ namespace SharpPress.Services
             await _lifecycle.WaitAsync();
             try
             {
-                foreach (var record in _records.Values.ToList())
-                    await RemoveRecordLockedAsync(record);
+                await RemoveAllRecordsLockedAsync();
 
                 foreach (var file in Discover(root))
                 {
@@ -371,8 +371,7 @@ namespace SharpPress.Services
             await _lifecycle.WaitAsync();
             try
             {
-                foreach (var record in _records.Values.ToList())
-                    await RemoveRecordLockedAsync(record);
+                await RemoveAllRecordsLockedAsync();
 
                 _logger.Log("🧹 Plugins unloaded");
             }
@@ -686,6 +685,12 @@ namespace SharpPress.Services
 
         private async Task StopLockedAsync(PluginRecord record, bool callUnload)
         {
+            await StopWithoutPurgeLockedAsync(record, callUnload);
+            PurgeStopped();
+        }
+
+        private async Task StopWithoutPurgeLockedAsync(PluginRecord record, bool callUnload)
+        {
             var wasRunning = record.Running;
             if (wasRunning)
                 await StopDependentsLockedAsync(record);
@@ -704,9 +709,13 @@ namespace SharpPress.Services
                 var scope = record.Scope;
                 record.Scope = null;
                 record.HostContext = null;
-                scope?.Dispose();
-                _changeProvider.NotifyChange();
-                PurgeCaches(record);
+                if (scope != null)
+                {
+                    scope.Dispose();
+                    _changeProvider.NotifyChange();
+                }
+
+                QueuePurge(record);
             }
             finally
             {
@@ -720,11 +729,20 @@ namespace SharpPress.Services
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private void PurgeCaches(PluginRecord record)
+        private void QueuePurge(PluginRecord record)
         {
-            var assembly = record.Assembly;
-            if (assembly != null)
-                _serviceProvider.GetRequiredService<RazorCacheCleaner>().Purge(assembly);
+            if (record.Assembly != null)
+                _stoppedAssemblies.Add(record.Assembly);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void PurgeStopped()
+        {
+            if (_stoppedAssemblies.Count == 0) return;
+
+            var stopped = _stoppedAssemblies.ToArray();
+            _stoppedAssemblies.Clear();
+            _serviceProvider.GetRequiredService<RazorCacheCleaner>().Purge(stopped);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -766,6 +784,17 @@ namespace SharpPress.Services
         {
             await StopLockedAsync(record, callUnload: true);
             _records.TryRemove(record.Name, out _);
+        }
+
+        private async Task RemoveAllRecordsLockedAsync()
+        {
+            foreach (var record in _records.Values.ToList())
+            {
+                await StopWithoutPurgeLockedAsync(record, callUnload: true);
+                _records.TryRemove(record.Name, out _);
+            }
+
+            PurgeStopped();
         }
 
         private Task ReleaseContextAsync(PluginRecord record)
@@ -1044,7 +1073,7 @@ namespace SharpPress.Services
                     continue;
 
                 _logger.Log($"⏸️ Stopping '{dependent.Name}' because it depends on '{record.Name}'");
-                await StopLockedAsync(dependent, callUnload: true);
+                await StopWithoutPurgeLockedAsync(dependent, callUnload: true);
                 dependent.WaitingFor.Clear();
                 dependent.WaitingFor.Add(record.Name);
                 dependent.Error = null;
