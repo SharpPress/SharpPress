@@ -29,6 +29,13 @@ namespace SharpPress.Tests
             => Assert.Equal(tooOld, TemplateStore.IsTooOld(installed, needed));
 
         [Fact]
+        public void PluginsWithSpacesInTheirNameAreInstalledToo()
+        {
+            var template = new SiteTemplate { Plugins = { Plugin("Bookings"), Plugin("Form Builder"), Plugin("SMS.ir Notifications"), Plugin(" ") } };
+            Assert.Equal(new[] { "Bookings", "Form Builder", "SMS.ir Notifications" }, TemplateStore.NamedPlugins(template).Select(plugin => plugin.Name));
+        }
+
+        [Fact]
         public async Task HandlersReceiveTheContentAndTheUser()
         {
             var registry = new PluginTemplateRegistry();

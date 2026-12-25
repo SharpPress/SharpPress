@@ -451,7 +451,7 @@ namespace SharpPress.Services
             var store = _services.GetRequiredService<PluginStore>();
             var settings = _services.GetRequiredService<PluginSettingsStore>();
 
-            foreach (var plugin in template.Plugins.Where(item => PluginPaths.IsSafeName(item.Name)))
+            foreach (var plugin in NamedPlugins(template))
             {
                 if (!plugins.PluginToAssemblyPath.ContainsKey(plugin.Name))
                 {
@@ -491,6 +491,9 @@ namespace SharpPress.Services
                     queue.AddPlugin(plugin.Name);
             }
         }
+
+        public static IReadOnlyList<TemplatePlugin> NamedPlugins(SiteTemplate template)
+            => template.Plugins.Where(plugin => !string.IsNullOrWhiteSpace(plugin.Name)).ToList();
 
         public static bool IsTooOld(string? installed, string? needed)
             => System.Version.TryParse(needed, out var minimum)

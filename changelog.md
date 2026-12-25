@@ -2,6 +2,11 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.25.20] - 2026-12-25
+
+### Fixed
+- Templates didn't install plugins that have a space in their name, such as Form Builder or Gift Cards.
+
 ## [3.25.19] - 2026-12-25
 
 ### Changed
