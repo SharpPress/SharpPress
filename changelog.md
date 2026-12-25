@@ -2,10 +2,10 @@
 
 All notable changes to SharpPress will be documented in this file.
 
-## [3.25.18] - 2026-12-20
+## [3.25.19] - 2026-12-25
 
 ### Changed
-- The notice on the dashboard about an automatic update now goes away 5 minutes after an admin first sees it, instead of staying for 7 days. It also has a close button (X) so admins can dismiss it at any time.
+- The notice on the dashboard about an automatic update has a close button (X), so admins can dismiss it at any time.
 - Updating a plugin that other plugins depend on is much faster. Memory is now cleaned once for the whole group instead of once per plugin, and that cleaning no longer gets slower with every update. With 15 dependent plugins, a second update in a row went from 79 to under 10 seconds.
 - For plugin authors: `IPostMetaService.GetForKeyAsync(key)` lists the value of one extra field for every post that has it.
 
@@ -15,6 +15,11 @@ All notable changes to SharpPress will be documented in this file.
 
 ### Security
 - The public addresses `/api/posts` and `/api/posts/{slug}` gave out the excerpt and full text of password-protected posts. Both are now left empty for those posts.
+
+## [3.25.18] - 2026-12-20
+
+### Changed
+- The notice on the dashboard about an automatic update now goes away 5 minutes after an admin first sees it, instead of staying for 7 days.
 
 ## [3.25.17] - 2026-12-20
 
