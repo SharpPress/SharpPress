@@ -18,7 +18,7 @@ namespace SharpPress.Plugins
         }
 
         public string SiteUrl(HttpContext http)
-            => ThemePages.SiteUrl(_services.GetService<ServerConfig>()?.PanelDomain, http.Request);
+            => ThemePages.SiteUrl(SharpPress.Middlewares.ProxyKey.HasForwardedHost(http) ? null : _services.GetService<ServerConfig>()?.PanelDomain, http.Request);
 
         public IDisposable Share(string key, Func<HttpContext, Task<object?>> provider)
         {

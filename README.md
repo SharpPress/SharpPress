@@ -194,6 +194,16 @@ Environment=ASPNETCORE_ENVIRONMENT=Production
 WantedBy=multi-user.target
 ```
 
+### A reverse proxy on another machine
+
+SharpPress uses `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` when the request also has the right `X-Proxy-Key` header. This works from any address. The key is made from `JwtSecret` in `config.json`:
+
+```text
+X-Proxy-Key = lowercase_hex( SHA256( UTF8( "sharppress-proxy-key:" + JwtSecret ) ) )
+```
+
+The proxy must replace these four headers on every request, not pass on what the visitor sent. Send the key only to SharpPress and keep it secret.
+
 ### Setting up a site without the setup wizard
 
 A host can hand out a finished site by putting a `pre.config` file next to `config.json` before the first start. On start, SharpPress connects the database, creates the admin account, saves the site settings, optionally applies a template from the store, and then deletes the file because it holds passwords.

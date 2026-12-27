@@ -21,7 +21,7 @@ namespace SharpPress
 {
     public static class AppVersion
     {
-        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 25, Patch = 20 };
+        public static Version Version { get; private set; } = new Version() { Major = 3, Minor = 25, Patch = 21 };
 
         public static Task<Version?> ToVersion(string? version)
         {
@@ -258,6 +258,7 @@ namespace SharpPress
             SharpPress.Localization.SiteTime.Use(configManager.Config.SiteSettings?.General?.Timezone);
             SharpPress.Helpers.Permalinks.Use(configManager.Config.SiteSettings?.General?.Permalink);
 
+            SharpPress.Middlewares.ProxyKey.UseProxyKey(app, () => configManager.Config.JwtSecret);
             app.UseCors("DynamicPolicy");
 
             app.UseAuthentication();

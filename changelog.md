@@ -2,6 +2,14 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.25.21] - 2026-12-27
+
+### Added
+- A reverse proxy on another machine can prove itself with the `X-Proxy-Key` header. SharpPress then uses its `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-For` headers. The readme explains how to make the key.
+
+### Fixed
+- Behind such a proxy, the link in the password reset email had the server's IP and port instead of the domain the visitor used. Links that plugins make, such as those in their emails, now use that domain too.
+
 ## [3.25.20] - 2026-12-25
 
 ### Fixed
