@@ -96,7 +96,6 @@
         "passwordHelp": "At least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.",
         "submit": "Create account and continue",
         "siteNameRequired": "Site name is required.",
-        "siteNameLength": "The site name must be 2 to 100 characters.",
         "descriptionLength": "The description can be at most 300 characters.",
         "usernameLength": "The username must be 3 to 48 characters."
       },

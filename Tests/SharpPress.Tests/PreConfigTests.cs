@@ -261,6 +261,24 @@ namespace SharpPress.Tests
             Assert.Equal(4, _config.Config.SetupStep);
         }
 
+        [Theory]
+        [InlineData(1)]
+        [InlineData(150)]
+        public async Task ASiteNameOfAnyLengthIsAccepted(int length)
+        {
+            var name = new string('X', length);
+            var preConfig = Create();
+            File.WriteAllText(PreConfigPath, Full.Replace("My Site", name));
+
+            Assert.True(await preConfig.RunAsync(PreConfigPath));
+            Assert.Equal(name, _config.Config.SiteSettings!.General!.SiteName);
+
+            var input = new SharpPress.Pages.SetupModel.AdminInput { SiteName = name };
+            var problems = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+            System.ComponentModel.DataAnnotations.Validator.TryValidateObject(input, new System.ComponentModel.DataAnnotations.ValidationContext(input), problems, true);
+            Assert.DoesNotContain(problems, problem => problem.MemberNames.Contains(nameof(input.SiteName)));
+        }
+
         [Fact]
         public async Task AMissingSiteNameStops()
         {

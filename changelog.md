@@ -2,6 +2,11 @@
 
 All notable changes to SharpPress will be documented in this file.
 
+## [3.25.22] - 2026-12-27
+
+### Changed
+- The site name can have any length. Setup and `pre.config` refused names shorter than 2 or longer than 100 characters; now only an empty name is refused.
+
 ## [3.25.21] - 2026-12-27
 
 ### Added

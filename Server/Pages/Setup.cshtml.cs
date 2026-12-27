@@ -382,7 +382,6 @@ namespace SharpPress.Pages
         public class AdminInput
         {
             [Required(ErrorMessage = "core.setup.step2.siteNameRequired")]
-            [StringLength(100, MinimumLength = 2, ErrorMessage = "core.setup.step2.siteNameLength")]
             public string SiteName { get; set; } = "";
 
             [StringLength(300, ErrorMessage = "core.setup.step2.descriptionLength")]

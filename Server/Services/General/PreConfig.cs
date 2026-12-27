@@ -251,9 +251,15 @@ namespace SharpPress.Services.General
         {
             var config = _config.Config;
             var site = file.Site;
-            if (site == null || string.IsNullOrWhiteSpace(site.Name) || site.Name.Trim().Length is < 2 or > 100 || (site.Description?.Length ?? 0) > 300)
+            if (site == null || string.IsNullOrWhiteSpace(site.Name))
             {
-                _logger.LogError($"{FileName} needs a Site section with a Name of 2 to 100 characters.");
+                _logger.LogError($"{FileName} needs a Site section with a Name.");
+                return false;
+            }
+
+            if ((site.Description?.Length ?? 0) > 300)
+            {
+                _logger.LogError($"{FileName} has a site Description that is longer than 300 characters.");
                 return false;
             }
 
